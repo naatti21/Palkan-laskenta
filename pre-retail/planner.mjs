@@ -1,4 +1,5 @@
 // Module dependencies and the parsed planner DOM are ready before the frame load event.
+import "./pre-retail-tax-reference-2027.mjs";
 import "./ab-summary-v6.mjs";
 
 if (window.parent !== window) {
