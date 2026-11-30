@@ -191,10 +191,22 @@ function mountPreview() {
     const base=readFinite("baseGross"),raise=readFinite("raise"),raiseMonth=readFinite("raiseMonth");
     const included=document.getElementById("netref26IncludeExtra").checked;
     const year=readFinite("planYear");
+    const reference=taxReferenceForPlanningYear(year), yearRef=reference.year;
+    const forecast=!!reference.forecast;
     const info=document.getElementById("netref26Overtime");
-    const yearNote=year===REFERENCE_YEAR
-      ? `Verovuoden ${REFERENCE_YEAR} yleinen vertailu, ei henkilökohtainen verokortti.`
-      : `Huom: suunnitteluvuosi ${year||"?"}. Tämä vertailu käyttää vain vuoden ${REFERENCE_YEAR} viitetasoa; se EI ennusta vuoden ${year||"?"} verotusta.`;
+    put("netref26YearBadge",forecast?yearRef+" ENNAKKOARVIO":yearRef+" viitearvio");
+    put("netref26Intro","Koko vuoden perusansio ilman ylityöviikonloppuja. Vuoden "+yearRef+" "+(forecast?"ennakkoviite":"viite")+" sisältää verot ja työntekijämaksut; ei oma verokortti.");
+    put("netref26SourceMethod",forecast
+      ? "Vuoden 2027 arvio perustuu Veronmaksajien 20.11.2026 julkaisuun. Vuoden 2026 bruttoansiot on kerrottu lähteen 3,2 %:n palkkakehitysoletuksella. Vuoden 2027 arvioitu kokonaisveroaste on vähennetty vastaavasta vuoden 2027 brutosta. Prosentit on julkaistu 0,1 prosenttiyksikön tarkkuudella. Välitulot interpoloidaan. Mukana ovat verot, TyEL ja työttömyysvakuutusmaksu; niitä ei vähennetä uudelleen. Ei lopullinen veropäätös."
+      : "Vuoden 2026 viite perustuu Veronmaksajien julkaisemiin vuosinettopisteisiin. Mukana ovat keskimääräinen kunnallis- ja kirkollisvero, tavalliset automaattiset vähennykset sekä työntekijämaksut. Välitulot interpoloidaan; maksuja ei vähennetä kahdesti.");
+    const sourceLink=document.getElementById("netref26SourceLink");
+    sourceLink.href=reference.sourceUrl;
+    sourceLink.textContent=forecast?"Lähde: Veronmaksajat, arvio 20.11.2026 (2027)":"Lähde: Veronmaksajat, veroprosentit 2026";
+    const yearNote=year===yearRef
+      ? (forecast
+        ? "Vuoden 2027 ennakkoarvio, ei vahvistettu henkilökohtainen vero eikä verokortin ennakonpidätys."
+        : "Verovuoden "+yearRef+" yleinen vertailu, ei henkilökohtainen verokortti.")
+      : "Huom: suunnitteluvuosi "+(year||"?")+". Tämä vertailu käyttää vain vuoden "+yearRef+" "+(forecast?"ennakkoarviota":"viitetasoa")+"; se EI ennusta vuoden "+(year||"?")+" verotusta.";
     put("netref26YearWarning",yearNote);
     if(!(base>0&&base<=1000000&&raise!=null&&raise>=0&&raise<=50&&
          raiseMonth!=null&&Number.isInteger(raiseMonth)&&raiseMonth>=1&&raiseMonth<=12)){
@@ -215,10 +227,10 @@ function mountPreview() {
       extra=fields.reduce((a,b)=>a+b,0);
     }
     const annualGross=baseAfterRaise+extra;
-    const annual=ACTIVE_TAX_REFERENCE.netAt(annualGross);
+    const annual=reference.netAt(annualGross);
     if(!annual){
       resetAnnual();
-      put("netref26Summary",`Vuositulo on ${REFERENCE_YEAR}-viitteen alueen ulkopuolella.`);
+      put("netref26Summary",`Vuositulo on ${yearRef}-viitteen alueen ulkopuolella.`);
       info.hidden=true;return;
     }
     put("netref26GrossAnnual",eur(annualGross));
@@ -228,7 +240,7 @@ function mountPreview() {
     put("netref26Summary",`Verojen ja työntekijämaksujen arvioitu yhteisosuus ${pct(annual.effectiveAllInPercent)}. Ei verokortin perusprosentti. ${included?"Valitut lisät mukana.":"Lomarahat, bonukset ja muut erilliset tulot eivät ole mukana."}`);
     const addGross=getWeekendGross();
     if(!(addGross>0)){info.hidden=true;return;}
-    const plus=ACTIVE_TAX_REFERENCE.netAt(annualGross+addGross);
+    const plus=reference.netAt(annualGross+addGross);
     if(!plus){
       info.hidden=false;
       put("netref26OvertimeTitle","Ylityövertailu tämän viitetaulukon ulkopuolella");
