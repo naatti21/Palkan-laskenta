@@ -85,13 +85,13 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const y=v=>T+(60-v)/60*plotH;
   const svg=progressSvg('svg',{viewBox:'0 0 600 310',role:'img',
     'aria-label':`Vuoden ${referenceYear} vertailu: kokonaisveroaste, marginaalivero sekä A:n ja B:n laskurivähennykset. Valittu C-tavoite näkyy ${referenceYear}-viitepisteenä.`});
-  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · vertailukuva`));
+  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · ${referenceForecast?'ennakkoarvio':'vertailukuva'}`));
   for(let p=0;p<=60;p+=15){
     const yy=y(p);
     svg.append(progressSvg('line',{x1:L,y1:yy,x2:W-R,y2:yy,stroke:'#394858','stroke-width':1}));
     svg.append(progressSvg('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:'#c3cfdd','font-size':12},p+' %'));
   }
-  for(let t=20000;t<=140000;t+=20000){
+  for(let t=Math.ceil(low/20000)*20000;t<=high;t+=20000){
     const xx=x(t);
     svg.append(progressSvg('text',{x:xx,y:H-26,'text-anchor':'middle',fill:'#c3cfdd','font-size':12},(t/1000)+'k'));
   }
@@ -149,7 +149,8 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const shift=(Math.abs(rowA.gross-baseline)>.5||Math.abs(rowB.gross-baseline)>.5)&&baseRef
     ?' Ilman valittuja työviikonloppuja: '+money(baseline)+
       ' → viiteveroaste '+progressPct(baseRef.effectiveAllInPercent)+'.':'';
-  const yearWarning=Number(year)===referenceYear?''
+  const forecastNote=referenceForecast?' Vuoden 2027 veroaste ja C-netto ovat Veronmaksajien ennusteita (20.11.2026), eivät lopullisia verokorttilukuja.':'';
+  const yearWarning=Number(year)===referenceYear?forecastNote
     :' Suunnitteluvuosi '+year+` — vertailukäyrä on silti vuoden ${referenceYear} tasoa.`;
   if(nA===nB){
     note.textContent='Valittu vuosibrutto '+money(rowA.gross)+
@@ -701,7 +702,7 @@ function mount() {
         money(next.gain)+' lisää käteen koko viikonlopusta. A/B käyttävät omia ennakonpidätysprosentteja.');
     const tag=reference.provisional
       ?`Suunnitteluvuosi ${year} · C-veroviite ${referenceYear}.`
-      :`C-veroviite ${referenceYear}.`;
+      :`C-veroviite ${referenceYear}${referenceForecast?' (ennakkoarvio)':''}.`;
     putSafe('betaCCompare',tag);
     putSafe('betaCFormula','Vuoden lähtöbrutto '+money(rows[0].gross)+
       ' + '+money(reference.perWeekend)+' / työviikonloppu. C näyttää jokaisen kokonaisen lisäviikonlopun arvioidun neton.');
@@ -871,6 +872,7 @@ function mount() {
     if(summary)summary.textContent='Täytä kelvolliset laskurin lähtöarvot, niin vertailukäyrä ilmestyy.';
   };
   const update=()=>{
+    selectTaxReference(Number(document.getElementById('planYear')?.value));
     const sharedGross=displayedEuro('grossResult');
     const sharedA=displayedEuro('netA'),sharedB=displayedEuro('netB');
     if(sharedGross==null||sharedA==null||sharedB==null||sharedGross<0){
