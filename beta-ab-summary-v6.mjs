@@ -2,10 +2,45 @@
 // Reads the planner's displayed annual gross / annual after-withholding net.
 // Monthly and fortnight values are arithmetic annual averages, never pay-date promises.
 import { SUMMARY_INPUT_FIELDS, parseDisplayedEuro, parseWeekendCount, summaryBreakdown, cashFlowDifference, calculateTaxKnee, referenceWeekendAnalysis, optimizeWeekendWorkload } from './ab-summary-model.mjs';
-import { ACTIVE_TAX_REFERENCE, referenceNet2026 } from './net-reference-2026.mjs';
+import { ACTIVE_TAX_REFERENCE, referenceNet2026, taxReferenceForPlanningYear } from './net-reference-2026.mjs';
 
-const { year: referenceYear, sourceUrl, netAnchors, marginalAnchors, netAt } = ACTIVE_TAX_REFERENCE;
-const referenceRange = `${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+let { year: referenceYear, sourceUrl, netAnchors, marginalAnchors, netAt } = ACTIVE_TAX_REFERENCE;
+let referenceForecast = false;
+let referenceRange = `${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+
+// A/B uses only the user's card assumptions. C and the PUBLIC progress
+// comparison pick the verified/labelled tax-year dataset independently.
+function selectTaxReference(planningYear) {
+  const ref=taxReferenceForPlanningYear(planningYear);
+  referenceYear=ref.year;
+  sourceUrl=ref.sourceUrl;
+  netAnchors=ref.netAnchors;
+  marginalAnchors=ref.marginalAnchors;
+  netAt=ref.netAt;
+  referenceForecast=!!ref.forecast;
+  referenceRange=`${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+  const heading=document.getElementById('betaProgressTitle');
+  if(heading)heading.textContent='Veroprogressio '+referenceYear+(referenceForecast?' · ennakkoarvio':' · vertailukuva');
+  const marginal=document.getElementById('betaProgressMarginalLegend');
+  if(marginal)marginal.textContent=referenceForecast?'Pistevälin lisäveroaste (arvio)':'Marginaalivero';
+  const cLegend=document.getElementById('betaProgressCLabel');
+  if(cLegend)cLegend.textContent='C · '+referenceYear+'-viite'+(referenceForecast?'arvio':'');
+  const source=document.getElementById('betaProgressSource');
+  if(source){
+    source.href=sourceUrl;
+    source.textContent=referenceForecast
+      ?'Lähde: Veronmaksajat, 20.11.2026 ennakkolaskelma 2027'
+      :'Lähde: Veronmaksajat, palkansaajan veroprosentit 2026';
+  }
+  const caveat=document.getElementById('betaProgressCaveat');
+  if(caveat)caveat.textContent=referenceForecast
+    ?'Vuoden 2027 kokonaisveroaste on Veronmaksajien ennuste 3,2 %:n palkkakehityksellä. Käyrän katkoviiva on julkaistujen nettoarviopisteiden välinen lisäveroaste — ei tarkka marginaaliveroprosentti. Välitulot interpoloidaan. A/B-pisteet ovat erillisiä käyttäjän ennakonpidätysarvioita, eivät lopullista veroastetta.'
+    :'A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden. Viite sisältää verot ja työntekijämaksut sekä käyttää keskimääräisiä kunta- ja kirkollisveroja. Marginaalivero kuvaa seuraavan euron verorasitusta. Välitulot arvioidaan viitepisteiden väliltä.';
+  const abCaveat=document.getElementById('betaABReferenceCaveat');
+  if(abCaveat)abCaveat.textContent='A/B kertoo arvion kassavirrasta, ei lopullisesta verosta. C käyttää vuoden '+referenceYear+
+    (referenceForecast?' alustavaa netto- ja veroastetta.':' yleistä veroviitettä.')+
+    ' Kuukausi- ja kahden viikon nettoluvut ovat vuosikeskiarvoja.';
+}
 
 export function progressComparison2026(gross, netA, netB) {
   return progressComparison(gross, netA, netB, referenceNet2026);
@@ -212,7 +247,7 @@ function mount() {
     </div>
     <p class="beta-ab-difference" id="betaABDifference" role="status">Täytä laskurin lähtöarvot vertailua varten.</p>
     <p class="beta-ab-breakdown" id="betaABBreakdown"></p>
-    <p class="beta-ab-caveat">A/B kertoo arvion kassavirrasta, ei lopullisesta verosta.
+    <p class="beta-ab-caveat" id="betaABReferenceCaveat">A/B kertoo arvion kassavirrasta, ei lopullisesta verosta.
     C käyttää vuoden ${referenceYear} yleistä veroviitettä. Kuukausi- ja kahden viikon nettoluvut ovat vuosikeskiarvoja.</p>
     <div class="beta-progress" aria-labelledby="betaProgressTitle">
       <h3 id="betaProgressTitle">Veroprogressio ${referenceYear} · vertailukuva</h3>
@@ -220,21 +255,21 @@ function mount() {
         <div class="beta-progress-legend-group" aria-label="Käyrät">
           <strong>Käyrät</strong>
           <span class="p-ref">Kokonaisveroaste</span>
-          <span class="p-marg">Marginaalivero</span>
+          <span class="p-marg" id="betaProgressMarginalLegend">Marginaalivero</span>
         </div>
         <div class="beta-progress-legend-group" aria-label="Vertailupisteet">
           <strong>Vertailupisteet</strong>
           <span class="p-a">Laskuri A</span>
           <span class="p-b">Laskuri B</span>
-          <span class="p-c">C · ${referenceYear}-viite</span>
+          <span class="p-c" id="betaProgressCLabel">C · ${referenceYear}-viite</span>
         </div>
       </div>
       <div id="betaProgressChart" class="beta-progress-chart"></div>
       <p id="betaProgressSummary" class="beta-progress-summary" role="status">Käyrä näkyy laskurin lukujen valmistuttua.</p>
-      <p class="beta-progress-caveat">A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden.
+      <p class="beta-progress-caveat" id="betaProgressCaveat">A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden.
       Viite sisältää verot ja työntekijämaksut sekä käyttää keskimääräisiä kunta- ja kirkollisveroja. Marginaalivero kuvaa seuraavan euron verorasitusta.
       Välitulot arvioidaan viitepisteiden väliltä.</p>
-      <a class="beta-progress-source" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, palkansaajan veroprosentit ${referenceYear}</a>
+      <a class="beta-progress-source" id="betaProgressSource" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, palkansaajan veroprosentit ${referenceYear}</a>
     </div>`;
   // The independent A/B choices are the planner's main workflow, not a
   // second calculator bolted on after the charts.
