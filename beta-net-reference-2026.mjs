@@ -65,6 +65,7 @@ export function registerYearReference(reference) {
       throw new Error("Invalid 2027 reference progression");
   }
   yearReferences.set(reference.year, Object.freeze(reference));
+  if (typeof document !== "undefined") document.dispatchEvent(new Event("palkka:reference-year-added"));
 }
 export function taxReferenceForPlanningYear(year) {
   return yearReferences.get(Number(year)) || ACTIVE_TAX_REFERENCE;
@@ -255,6 +256,7 @@ function mountPreview() {
   };
   document.addEventListener("input",update);
   document.addEventListener("change",update);
+  document.addEventListener("palkka:reference-year-added",update);
   document.addEventListener("click",()=>queueMicrotask(update));
   const observe=document.getElementById("histBase");
   if(observe)new MutationObserver(update).observe(observe,{subtree:true,childList:true,characterData:true});
