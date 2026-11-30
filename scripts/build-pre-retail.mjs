@@ -29,6 +29,7 @@ const inputs = {
   "pre-retail-entry.mjs": "pre-retail/entry.mjs",
   "pre-retail-navigation.mjs": "pre-retail/navigation.mjs",
   "experiments/year-planner/pre-retail-planner.mjs": "pre-retail/planner.mjs",
+  "experiments/year-planner/pre-retail-tax-reference-2027.mjs": "pre-retail/tax-reference-2027.mjs",
   "experiments/year-planner/net-reference-2026.mjs": "beta-net-reference-2026.mjs",
   "experiments/year-planner/ab-summary-model.mjs": "beta-ab-summary-model.mjs",
   "experiments/year-planner/ab-summary-v6.mjs": "beta-ab-summary-v6.mjs"
