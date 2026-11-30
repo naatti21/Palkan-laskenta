@@ -49,6 +49,27 @@ const REFERENCE_2026 = Object.freeze({
 export const ACTIVE_TAX_REFERENCE = REFERENCE_2026;
 export const REFERENCE_YEAR = ACTIVE_TAX_REFERENCE.year;
 
+// Only a separately selected build registers the 2027 forecast.
+// The stable Beta's 2026 reference is unchanged.
+const yearReferences = new Map([[REFERENCE_2026.year, REFERENCE_2026]]);
+export function registerYearReference(reference) {
+  if (!reference || reference.year !== 2027 || !reference.forecast ||
+      !Array.isArray(reference.netAnchors) || reference.netAnchors.length < 3 ||
+      !Array.isArray(reference.marginalAnchors) ||
+      typeof reference.netAt !== "function" || !reference.sourceUrl)
+    throw new Error("Invalid 2027 forecast reference");
+  for(let i=0;i<reference.netAnchors.length;i++) {
+    const [gross,net]=reference.netAnchors[i];
+    if (!Number.isFinite(gross) || !Number.isFinite(net) || net<0 || net>gross ||
+        (i && (gross<=reference.netAnchors[i-1][0] || net<=reference.netAnchors[i-1][1])))
+      throw new Error("Invalid 2027 reference progression");
+  }
+  yearReferences.set(reference.year, Object.freeze(reference));
+}
+export function taxReferenceForPlanningYear(year) {
+  return yearReferences.get(Number(year)) || ACTIVE_TAX_REFERENCE;
+}
+
 const eur = amount => Math.round(amount).toLocaleString("fi-FI")+" €";
 const pct = amount => amount.toLocaleString("fi-FI",{maximumFractionDigits:1})+" %";
 function readFinite(id) {
@@ -88,8 +109,8 @@ function mountPreview() {
   host.className="card netref26";
   host.setAttribute("aria-labelledby","netref26Title");
   host.innerHTML=`
-    <div class="netref26-head"><h2 id="netref26Title">Perusansio: brutto → netto</h2><span>${REFERENCE_YEAR} viitearvio</span></div>
-    <p class="muted">Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden ${REFERENCE_YEAR} vero- ja maksuarvio, ei oma verokorttisi.</p>
+    <div class="netref26-head"><h2 id="netref26Title">Perusansio: brutto → netto</h2><span id="netref26YearBadge">${REFERENCE_YEAR} viitearvio</span></div>
+    <p class="muted" id="netref26Intro">Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden ${REFERENCE_YEAR} vero- ja maksuarvio, ei oma verokorttisi.</p>
     <div class="netref26-annual" aria-label="Vuoden brutto ja arvioitu netto">
       <div><small>Vuosibrutto</small><strong id="netref26GrossAnnual">–</strong></div>
       <div><small>Arvioitu vuosinetto</small><strong id="netref26NetAnnual">–</strong></div>
@@ -111,7 +132,7 @@ function mountPreview() {
     <p class="netref26-yearnote" id="netref26YearWarning"></p>
     <details class="netref26-source">
       <summary>Mistä vero- ja nettoarvio tulee?</summary>
-      <p>Viite perustuu vuoden ${REFERENCE_YEAR} verojen ja työntekijämaksujen yhteenlaskettuun
+      <p id="netref26SourceMethod">Viite perustuu vuoden ${REFERENCE_YEAR} verojen ja työntekijämaksujen yhteenlaskettuun
       vaikutukseen. Vertailutaulukossa on keskimääräinen kunnallisvero ja
       kirkollisvero sekä tavalliset automaattiset vähennykset. Välitulot
       arvioidaan taulukon pisteiden väliltä. TyEL ja työttömyysvakuutusmaksu
@@ -120,7 +141,7 @@ function mountPreview() {
       Henkilökohtainen tulos muuttuu asuinkunnan, kirkon jäsenyyden, vähennysten,
       muiden tulojen ja vuoden mukaan. Luvut ovat vuotuinen keskiarvo,
       eivät yhden palkkakauden toteutunutta ennakonpidätystä.</p>
-      <p><a href="${ACTIVE_TAX_REFERENCE.sourceUrl}"
+      <p><a id="netref26SourceLink" href="${ACTIVE_TAX_REFERENCE.sourceUrl}"
         target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, veroprosentit ${REFERENCE_YEAR}</a>.
       Tarkista oma <a href="https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosenttilaskuri/"
         target="_blank" rel="noopener noreferrer">veroprosentti Verohallinnolta</a>.</p>
