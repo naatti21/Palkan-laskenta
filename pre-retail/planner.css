@@ -1,8 +1,47 @@
 html.beta-integrated [hidden] { display:none !important; }
 html.beta-integrated .shell label,html.beta-integrated .shell button { overflow-wrap:anywhere; }
 html.beta-integrated .shell :is(input,button,summary,a):focus-visible {
-  outline:2px solid #8cecff; outline-offset:2px;
+  outline:2px solid #9bc8ff; outline-offset:2px;
 }
 
 .retail-planner-intro { display:grid; gap:8px; }
 .retail-planner-intro :is(h2,p) { margin:0; }
+
+/* Same near-black semantic scheme as Pre-retail shell. Applies only to
+   the isolated Pre-retail planner, never to the stable Beta calculator. */
+html.beta-integrated {
+  color-scheme:dark; background:#09090b; color:#fafafa;
+  --canvas:#09090b; --surface:#17181b; --raised:#222328;
+  --well:#111216; --ink:#fafafa; --sub:#c5c6cb;
+  --edge:#484a52; --mint:#70e0a1; --cyan:#9bc8ff;
+  --amber:#ffc66d; --warn:#ff828b;
+}
+html.beta-integrated body { background:#09090b!important; color:#fafafa; }
+html.beta-integrated :is(.card,.netref26,.beta-ab-summary,.beta-c-goal) {
+  background:#17181b!important; border:1px solid #484a52!important; box-shadow:none!important;
+}
+html.beta-integrated :is(.netref26-annual>div,.netref26-cards>div,
+  .netref26-overtime,.beta-ab-option,.beta-ab-a,.beta-ab-b,.beta-ab-c,
+  .fact,.status) {
+  background:#222328!important; border-color:#484a52!important;
+  box-shadow:none!important;
+}
+html.beta-integrated .netref26-annual>div:last-child {
+  background:#222328!important; border-color:#484a52!important;
+}
+html.beta-integrated .netref26-head span {
+  color:#fafafa!important; background:#282a30!important; border-color:#555861!important;
+}
+html.beta-integrated :is(.netref26-annual strong,.netref26-cards strong,
+  .beta-ab-card-gross,.beta-ab-option b) { color:#fafafa; }
+html.beta-integrated :is(.netref26-annual>div:last-child strong,
+  .netref26-cards>div:first-child strong) { color:#70e0a1!important; }
+html.beta-integrated :is(.netref26-summary,.netref26-source p,.muted,.hint,
+  .netref26-annual small,.netref26-cards small) { color:#c5c6cb; }
+html.beta-integrated :is(.netref26-source summary,.netref26-source a) { color:#aed3ff; }
+html.beta-integrated :is(input,select) {
+  background:#1b1c21; border-color:#585b64; color:#fafafa;
+}
+html.beta-integrated :is(button,input,select,a,summary):focus-visible {
+  outline:2px solid #9bc8ff; outline-offset:2px;
+}
