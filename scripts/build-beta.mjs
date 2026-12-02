@@ -25,7 +25,8 @@ const files = ['beta-compact.mjs', 'beta-salary-comparison.mjs', 'beta-weekend-t
 const hash = createHash('sha256').update(rawOrigin);
 for (const file of files) hash.update(await readFile(file));
 hash.update(await readFile(new URL(import.meta.url)));
-hash.update(await readFile('beta-net-reference-2026.mjs')); // Beta-only tax benchmark invalidates cache
+hash.update(await readFile('beta-net-reference-2026.mjs')); // Year-specific net benchmark
+hash.update(await readFile('beta-tax-reference-2027.mjs')); // Published official 2027 examples invalidate offline cache
 hash.update(await readFile('beta-ab-summary-model.mjs'));
 hash.update(await readFile('beta-salary-comparison.css'));
 hash.update(await readFile('scripts/beta-build-anchors.mjs'));
@@ -40,6 +41,7 @@ await mkdir(`${output}/vendor/pdfjs`, { recursive: true });
 await mkdir(`${output}/experiments/year-planner`, { recursive: true });
 for (const file of files) await copyFile(file, `${output}/${file}`);
 await copyFile('beta-net-reference-2026.mjs', `${output}/experiments/year-planner/net-reference-2026.mjs`);
+await copyFile('beta-tax-reference-2027.mjs', `${output}/experiments/year-planner/tax-reference-2027.mjs`);
 await copyFile('beta-ab-summary-model.mjs', `${output}/experiments/year-planner/ab-summary-model.mjs`);
 await copyFile('beta-ab-summary-v6.mjs', `${output}/experiments/year-planner/ab-summary-v6.mjs`);
 let html = await readFile('index.html', 'utf8');
@@ -386,10 +388,17 @@ const plannerLayout = replaceUnique(plannerHtml.replace(yearField, ''), '<sectio
   .replace('<h2 id="tax-title">3. Vertaile kahta verokorttia</h2>', '<h2 id="tax-title">3. Vertaile kahta verokorttia</h2><a href="#betaABHeading">Siirry tuloksiin</a>');
 const plannerNavigationCss = `
   html.beta-integrated a[href^="#"] { display:inline-flex;align-items:center;min-height:44px;color:var(--cyan) }
+  /* Published 2027 source badge must wrap naturally on a 320px phone. */
+  html.beta-integrated .netref26-head {flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;}
+  html.beta-integrated .netref26-head h2 {min-width:0;flex:1 1 11rem;}
+  html.beta-integrated .netref26-head span {
+    flex:0 1 auto;min-width:0;max-width:100%;
+    white-space:normal!important;overflow-wrap:anywhere;
+  }
 `;
 const plannerWithTheme = replaceUnique(plannerLayout, '</style>', '\n' + plannerV2Theme + '\n' + precisionTokens + '\n' + plannerBlackV5 + plannerNavigationCss + '\n</style>', 'planner style');
 await writeFile(plannerPath, replaceUnique(plannerWithTheme, '</body>',
-  '<script type="module" src="./net-reference-2026.mjs"></script>\n<script type="module" src="./ab-summary-v6.mjs"></script>\n</body>', 'planner scripts'));
+  '<script type="module" src="./net-reference-2026.mjs"></script>\n<script type="module" src="./tax-reference-2027.mjs"></script>\n<script type="module" src="./ab-summary-v6.mjs"></script>\n</body>', 'planner scripts'));
 html = replaceUnique(html, '<div id="history"></div>', `<div class="ledger-switch" role="group" aria-label="Historian näkymä">
   <button data-ledger-mode="list">Lista</button><button data-ledger-mode="calendar">Kalenteri</button>
 </div><section id="ledgerCalendar" hidden></section><div id="history"></div>`, 'history ledger');
@@ -430,7 +439,7 @@ sw = replaceUnique(sw, 'const CACHE_PREFIX = "palkka-pwa-v";', 'const CACHE_PREF
 sw = replaceUnique(sw, 'const CACHE = `${CACHE_PREFIX}19`;', `const CACHE = '${'palkka-beta-v' + revision}';`, 'service worker dependency');
 sw = replaceUnique(sw, '"./", "./index.html",', '"./", "./index.html", "./beta-entry.mjs", "./beta-ledger.mjs", "./beta-compact.mjs", "./beta-salary-comparison.mjs", "./beta-weekend-tracker.mjs",', 'service worker dependency');
 sw = replaceUnique(sw, '"./app.js", "./parser.js",', '"./app.js", "./taxcard-forecast.js", "./parser.js",', 'service worker dependency');
-sw = replaceUnique(sw, '"./icon-192.png", "./icon-512.png"', '"./icon-192.png", "./icon-512.png", "./experiments/year-planner/index.html", "./experiments/year-planner/net-reference-2026.mjs", "./experiments/year-planner/ab-summary-v6.mjs", "./experiments/year-planner/ab-summary-model.mjs"', 'service worker dependency');
+sw = replaceUnique(sw, '"./icon-192.png", "./icon-512.png"', '"./icon-192.png", "./icon-512.png", "./experiments/year-planner/index.html", "./experiments/year-planner/net-reference-2026.mjs", "./experiments/year-planner/tax-reference-2027.mjs", "./experiments/year-planner/ab-summary-v6.mjs", "./experiments/year-planner/ab-summary-model.mjs"', 'service worker dependency');
 sw = replaceUnique(sw, '"./model.js", "./analytics.js",', '"./model.js", "./analytics.js", "./insights.js", "./insights-ui.js", "./scenario-model.js", "./scenario-ui.js",', 'service worker dependency');
 // Enforce the same origin before any worker event handlers can register.
 sw = `if (self.location.origin !== ${JSON.stringify(rawOrigin)}) throw new Error('Beta origin mismatch');\n` + sw;

@@ -2,10 +2,45 @@
 // Reads the planner's displayed annual gross / annual after-withholding net.
 // Monthly and fortnight values are arithmetic annual averages, never pay-date promises.
 import { SUMMARY_INPUT_FIELDS, parseDisplayedEuro, parseWeekendCount, summaryBreakdown, cashFlowDifference, calculateTaxKnee, referenceWeekendAnalysis, optimizeWeekendWorkload } from './ab-summary-model.mjs';
-import { ACTIVE_TAX_REFERENCE, referenceNet2026 } from './net-reference-2026.mjs';
+import { ACTIVE_TAX_REFERENCE, referenceNet2026, taxReferenceForPlanningYear } from './net-reference-2026.mjs';
 
-const { year: referenceYear, sourceUrl, netAnchors, marginalAnchors, netAt } = ACTIVE_TAX_REFERENCE;
-const referenceRange = `${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+let { year: referenceYear, sourceUrl, netAnchors, marginalAnchors, netAt } = ACTIVE_TAX_REFERENCE;
+let referenceExample = false;
+let referenceRange = `${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+
+// A/B uses only the user's card assumptions. C and the PUBLIC progress
+// comparison pick the verified/labelled tax-year dataset independently.
+function selectTaxReference(planningYear) {
+  const ref=taxReferenceForPlanningYear(planningYear);
+  referenceYear=ref.year;
+  sourceUrl=ref.sourceUrl;
+  netAnchors=ref.netAnchors;
+  marginalAnchors=ref.marginalAnchors;
+  netAt=ref.netAt;
+  referenceExample=!!ref.publishedExample;
+  referenceRange=`${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
+  const heading=document.getElementById('betaProgressTitle');
+  if(heading)heading.textContent='Veroprogressio '+referenceYear+(referenceExample?' · Verohallinnon esimerkki':' · vertailukuva');
+  const marginal=document.getElementById('betaProgressMarginalLegend');
+  if(marginal)marginal.textContent=referenceExample?'Pistevälin lisäveroaste (ei marginaalivero)':'Marginaalivero';
+  const cLegend=document.getElementById('betaProgressCLabel');
+  if(cLegend)cLegend.textContent='C · '+referenceYear+'-viite'+(referenceExample?' (Helsinki-esimerkki)':'');
+  const source=document.getElementById('betaProgressSource');
+  if(source){
+    source.href=sourceUrl;
+    source.textContent=referenceExample
+      ?'Lähde: Verohallinto, esimerkkipalkan verotus 2027'
+      :'Lähde: Veronmaksajat, palkansaajan veroprosentit 2026';
+  }
+  const caveat=document.getElementById('betaProgressCaveat');
+  if(caveat)caveat.textContent=referenceExample
+    ?'Vuoden 2027 käyrä perustuu Verohallinnon julkaistuihin veroeuroesimerkkeihin: Helsinki, ev.lut. jäsen, 17–64 v, vain palkkaa, ei alaikäisiä huollettavia. Työntekijämaksut (8,04 %) on vähennetty erikseen kerran. Katkoviiva on esimerkkipisteiden välinen lisäveroaste, ei tarkka marginaalivero. A/B-pisteet ovat käyttäjän ennakonpidätysarvioita. Vuoden 2026 viitteen oletukset eroavat, joten vuosien nettoero ei ole suoraan vertailukelpoinen.'
+    :'A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden. Viite sisältää verot ja työntekijämaksut sekä käyttää keskimääräisiä kunta- ja kirkollisveroja. Marginaalivero kuvaa seuraavan euron verorasitusta. Välitulot arvioidaan viitepisteiden väliltä.';
+  const abCaveat=document.getElementById('betaABReferenceCaveat');
+  if(abCaveat)abCaveat.textContent='A/B kertoo arvion kassavirrasta, ei lopullisesta verosta. C käyttää vuoden '+referenceYear+
+    (referenceExample?' Verohallinnon rajattua Helsinki-esimerkkiä (10 000–70 000 €).':' yleistä veroviitettä.')+
+    ' Kuukausi- ja kahden viikon nettoluvut ovat vuosikeskiarvoja.';
+}
 
 export function progressComparison2026(gross, netA, netB) {
   return progressComparison(gross, netA, netB, referenceNet2026);
@@ -50,13 +85,13 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const y=v=>T+(60-v)/60*plotH;
   const svg=progressSvg('svg',{viewBox:'0 0 600 310',role:'img',
     'aria-label':`Vuoden ${referenceYear} vertailu: kokonaisveroaste, marginaalivero sekä A:n ja B:n laskurivähennykset. Valittu C-tavoite näkyy ${referenceYear}-viitepisteenä.`});
-  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · vertailukuva`));
+  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · ${referenceExample?'Verohallinnon esimerkki':'vertailukuva'}`));
   for(let p=0;p<=60;p+=15){
     const yy=y(p);
     svg.append(progressSvg('line',{x1:L,y1:yy,x2:W-R,y2:yy,stroke:'#394858','stroke-width':1}));
     svg.append(progressSvg('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:'#c3cfdd','font-size':12},p+' %'));
   }
-  for(let t=20000;t<=140000;t+=20000){
+  for(let t=Math.ceil(low/20000)*20000;t<=high;t+=20000){
     const xx=x(t);
     svg.append(progressSvg('text',{x:xx,y:H-26,'text-anchor':'middle',fill:'#c3cfdd','font-size':12},(t/1000)+'k'));
   }
@@ -114,7 +149,8 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const shift=(Math.abs(rowA.gross-baseline)>.5||Math.abs(rowB.gross-baseline)>.5)&&baseRef
     ?' Ilman valittuja työviikonloppuja: '+money(baseline)+
       ' → viiteveroaste '+progressPct(baseRef.effectiveAllInPercent)+'.':'';
-  const yearWarning=Number(year)===referenceYear?''
+  const forecastNote=referenceExample?' Vuoden 2027 veroaste ja C-netto ovat Verohallinnon julkaistuun Helsinki-esimerkkiin perustuvia arvioita, eivät omaan kuntaan tai verokorttiin perustuvia.':'';
+  const yearWarning=Number(year)===referenceYear?forecastNote
     :' Suunnitteluvuosi '+year+` — vertailukäyrä on silti vuoden ${referenceYear} tasoa.`;
   if(nA===nB){
     note.textContent='Valittu vuosibrutto '+money(rowA.gross)+
@@ -212,7 +248,7 @@ function mount() {
     </div>
     <p class="beta-ab-difference" id="betaABDifference" role="status">Täytä laskurin lähtöarvot vertailua varten.</p>
     <p class="beta-ab-breakdown" id="betaABBreakdown"></p>
-    <p class="beta-ab-caveat">A/B kertoo arvion kassavirrasta, ei lopullisesta verosta.
+    <p class="beta-ab-caveat" id="betaABReferenceCaveat">A/B kertoo arvion kassavirrasta, ei lopullisesta verosta.
     C käyttää vuoden ${referenceYear} yleistä veroviitettä. Kuukausi- ja kahden viikon nettoluvut ovat vuosikeskiarvoja.</p>
     <div class="beta-progress" aria-labelledby="betaProgressTitle">
       <h3 id="betaProgressTitle">Veroprogressio ${referenceYear} · vertailukuva</h3>
@@ -220,21 +256,21 @@ function mount() {
         <div class="beta-progress-legend-group" aria-label="Käyrät">
           <strong>Käyrät</strong>
           <span class="p-ref">Kokonaisveroaste</span>
-          <span class="p-marg">Marginaalivero</span>
+          <span class="p-marg" id="betaProgressMarginalLegend">Marginaalivero</span>
         </div>
         <div class="beta-progress-legend-group" aria-label="Vertailupisteet">
           <strong>Vertailupisteet</strong>
           <span class="p-a">Laskuri A</span>
           <span class="p-b">Laskuri B</span>
-          <span class="p-c">C · ${referenceYear}-viite</span>
+          <span class="p-c" id="betaProgressCLabel">C · ${referenceYear}-viite</span>
         </div>
       </div>
       <div id="betaProgressChart" class="beta-progress-chart"></div>
       <p id="betaProgressSummary" class="beta-progress-summary" role="status">Käyrä näkyy laskurin lukujen valmistuttua.</p>
-      <p class="beta-progress-caveat">A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden.
+      <p class="beta-progress-caveat" id="betaProgressCaveat">A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden.
       Viite sisältää verot ja työntekijämaksut sekä käyttää keskimääräisiä kunta- ja kirkollisveroja. Marginaalivero kuvaa seuraavan euron verorasitusta.
       Välitulot arvioidaan viitepisteiden väliltä.</p>
-      <a class="beta-progress-source" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, palkansaajan veroprosentit ${referenceYear}</a>
+      <a class="beta-progress-source" id="betaProgressSource" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, palkansaajan veroprosentit ${referenceYear}</a>
     </div>`;
   // The independent A/B choices are the planner's main workflow, not a
   // second calculator bolted on after the charts.
@@ -666,7 +702,7 @@ function mount() {
         money(next.gain)+' lisää käteen koko viikonlopusta. A/B käyttävät omia ennakonpidätysprosentteja.');
     const tag=reference.provisional
       ?`Suunnitteluvuosi ${year} · C-veroviite ${referenceYear}.`
-      :`C-veroviite ${referenceYear}.`;
+      :`C-veroviite ${referenceYear}${referenceExample?' (Verohallinnon esimerkki)':''}.`;
     putSafe('betaCCompare',tag);
     putSafe('betaCFormula','Vuoden lähtöbrutto '+money(rows[0].gross)+
       ' + '+money(reference.perWeekend)+' / työviikonloppu. C näyttää jokaisen kokonaisen lisäviikonlopun arvioidun neton.');
@@ -735,7 +771,7 @@ function mount() {
     const year=Number(document.getElementById('planYear')?.value);
     if(!Number.isInteger(year)||year<2020||year>2100)return;
     if(window.parent===window){
-      cStatus.textContent='C-tavoitteen tallennus on käytettävissä Palkka Betassa.';
+      cStatus.textContent='C-tavoitteen voi tallentaa Palkan Laskurissa.';
       return;
     }
     cStatus.textContent='Tallennetaan C-tavoite Analyysiin…';
@@ -836,6 +872,7 @@ function mount() {
     if(summary)summary.textContent='Täytä kelvolliset laskurin lähtöarvot, niin vertailukäyrä ilmestyy.';
   };
   const update=()=>{
+    selectTaxReference(Number(document.getElementById('planYear')?.value));
     const sharedGross=displayedEuro('grossResult');
     const sharedA=displayedEuro('netA'),sharedB=displayedEuro('netB');
     if(sharedGross==null||sharedA==null||sharedB==null||sharedGross<0){

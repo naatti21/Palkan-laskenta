@@ -153,12 +153,12 @@ test('C remains a distinct net-goal optimizer after A/B: no arbitrary optimum, t
 
   await p.locator('#planYear').fill('2027');
   await p.locator('#betaCTarget').fill('3000');
-  await expect(p.locator('#betaCCount')).toHaveText('17 viikonloppua');
-  await expect(p.locator('#betaCCompare')).toHaveText('Suunnitteluvuosi 2027 · C-veroviite 2026.');
-  await expect(p.locator('#betaProgressTitle')).toContainText('2026');
-  await expect(p.locator('.beta-progress-legend .p-c')).toHaveText('C · 2026-viite');
-  await expect(p.locator('#betaProgressChart circle[data-series="C"] title')).toContainText('yleinen 2026 vero- ja maksutaso');
-  await expect(p.locator('#betaCUseGoal')).toBeDisabled();
+  await expect(p.locator('#betaCCount')).toHaveText('13 viikonloppua');
+  await expect(p.locator('#betaCCompare')).toHaveText('C-veroviite 2027 (Verohallinnon esimerkki).');
+  await expect(p.locator('#betaProgressTitle')).toContainText('2027');
+  await expect(p.locator('.beta-progress-legend .p-c')).toHaveText('C · 2027-viite (Helsinki-esimerkki)');
+  await expect(p.locator('#betaProgressChart circle[data-series="C"] title')).toContainText('yleinen 2027 vero- ja maksutaso');
+  await expect(p.locator('#betaCUseGoal')).toBeEnabled();
 });
 
 test('C reference curve does not hide unrepresented income ranges or compare as a tax-card rate',async({page})=>{

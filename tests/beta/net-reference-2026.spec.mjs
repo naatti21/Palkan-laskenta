@@ -24,13 +24,14 @@ test('Beta planner converts gross annual baseline to month and fortnight net usi
   expect(over).toBe(false);
 });
 
-test('Overtime extra and 2027 warning remain separate from unverified tax card scenarios',async({page})=>{
+test('Overtime extra and published 2027 example stay separate from tax-card assumptions',async({page})=>{
   await page.goto('/index.html');
   await page.getByRole('button',{name:'Laskuri'}).click();
   const frame=page.frameLocator('#plannerFrame');
   await frame.locator('#baseGross').fill('52000');
-  await expect(frame.locator('#netref26YearWarning')).toContainText('EI ennusta vuoden 2027 verotusta');
-  await expect(frame.locator('#netref26Monthly')).toHaveText('3 030 €');
+  await expect(frame.locator('#netref26YearWarning')).toContainText('HELSINKI');
+  await expect(frame.locator('#netref26YearBadge')).toContainText('2027 VEROTTAJAN ESIMERKKI');
+  await expect(frame.locator('#netref26Monthly')).toHaveText('3 178 €');
   await frame.locator('#weekendGross').fill('1000');
   await frame.locator('#betaWeekendsA').fill('3');
   await expect(frame.locator('#netref26Overtime')).toBeVisible();
@@ -40,9 +41,9 @@ test('Overtime extra and 2027 warning remain separate from unverified tax card s
   await expect(frame.locator('#rateB')).toHaveValue('33');
   await expect(frame.locator('#rateConfirmedA')).not.toBeChecked();
   await frame.locator('#holiday').fill('3400');
-  await expect(frame.locator('#netref26Monthly')).toHaveText('3 030 €');
+  await expect(frame.locator('#netref26Monthly')).toHaveText('3 178 €');
   await frame.locator('#netref26IncludeExtra').check();
-  await expect(frame.locator('#netref26Monthly')).not.toHaveText('3 030 €');
+  await expect(frame.locator('#netref26Monthly')).not.toHaveText('3 178 €');
   await expect(frame.locator('#netref26Summary')).toContainText('Valitut lisät mukana');
 });
 

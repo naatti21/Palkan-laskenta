@@ -7,8 +7,8 @@ test('2026 progress chart follows annual income and overtime without extra field
   await page.getByRole('button',{name:'Laskuri'}).click();
   const frame=page.frameLocator('#plannerFrame');
   const chart=frame.locator('#betaProgressChart');
-  await expect(frame.locator('#betaProgressTitle')).toContainText('2026');
   await frame.locator('#planYear').fill('2026');
+  await expect(frame.locator('#betaProgressTitle')).toContainText('2026');
   await frame.locator('#baseGross').fill('52000');
   await expect(chart.locator('svg')).toHaveCount(1);
   await expect(frame.locator('#betaProgressSummary')).toContainText('30,1 %');
@@ -30,7 +30,8 @@ test('The year warning and out-of-range handling are explicit',async({page})=>{
   await page.getByRole('button',{name:'Laskuri'}).click();
   const frame=page.frameLocator('#plannerFrame');
   await frame.locator('#baseGross').fill('52000');
-  await expect(frame.locator('#betaProgressSummary')).toContainText('Suunnitteluvuosi 2027');
+  await frame.locator('#planYear').fill('2028');
+  await expect(frame.locator('#betaProgressSummary')).toContainText('Suunnitteluvuosi 2028');
   await expect(frame.locator('#betaProgressSummary')).toContainText('vuoden 2026 tasoa');
   await frame.locator('#baseGross').fill('180000');
   await expect(frame.locator('#betaProgressChart svg')).toHaveCount(0);
