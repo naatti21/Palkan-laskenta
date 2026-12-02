@@ -27,7 +27,7 @@ test('Final A/B comparison presents annual gross, actual model net and period av
   await expect(frame.locator('#betaABPeriodA')).toHaveText(shown(readEuros(annualA)/26));
   await expect(frame.locator('#betaABPeriodB')).toHaveText(shown(readEuros(annualB)/26));
   await expect(frame.locator('.beta-ab-caveat').first()).toContainText('ei lopullisesta verosta');
-  await expect(frame.locator('.beta-ab-caveat').last()).toContainText('2026');
+  await expect(frame.locator('.beta-ab-caveat').last()).toContainText('2027');
 
   // Change the model — the presentation must follow, not stale or recompute its own A/B tax.
   await frame.locator('#rateB').fill('41');
@@ -45,6 +45,7 @@ test('Gross/net front cards and final A/B summary fit phone widths without horiz
     await page.getByRole('button',{name:'Laskuri'}).click();
     const frame=page.frameLocator('#plannerFrame');
     await frame.locator('#baseGross').fill('52000');
+    await frame.locator('#planYear').fill('2026');
     await expect(frame.locator('#netref26GrossAnnual')).toHaveText('52 000 €');
     await expect(frame.locator('#netref26NetAnnual')).toHaveText('36 363 €');
     const result=await frame.locator('#betaAnnualABSummary').evaluate(el=>({
@@ -91,6 +92,7 @@ test('Beta service worker caches both local presentation modules',async({page})=
     return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);
   })).toEqual(expect.arrayContaining([
     '/experiments/year-planner/net-reference-2026.mjs',
+    '/experiments/year-planner/tax-reference-2027.mjs',
     '/experiments/year-planner/ab-summary-v6.mjs'
   ]));
 });
