@@ -18,7 +18,7 @@ async function start() {
   document.getElementById("retailVersion").textContent = `${version} · ${revision}`;
   document.getElementById("ledgerCalendar").addEventListener("ledger-render", event => renderCalendar(event.detail));
   installCompact();
-  installNavigation();
+  const startNavigation = installNavigation();
   const empty = document.getElementById("retailWelcome");
   document.addEventListener("compact-payments", ({detail}) => {
     empty.hidden = detail.records.length > 0;
@@ -44,6 +44,7 @@ async function start() {
   await import("./app.js");
   // Never accept a tap or a file before the shared module binds its handlers.
   for (const control of document.querySelectorAll(".tabs [data-view-target], #pdfInput")) control.disabled = false;
+  startNavigation();
 }
 
 start().catch(() => showError("Sovelluksen käynnistys epäonnistui. Lataa sivu uudelleen."));

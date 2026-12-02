@@ -1905,7 +1905,7 @@ function installPdfBatchQueue() {
   const headingTitle = document.createElement("h2");
   headingTitle.textContent = "Palkkalaskelmien tuonti";
   const headingSubtitle = document.createElement("p");
-  headingSubtitle.textContent = "Valitse PDF:t, tulolähde ja vahvista. Epäselvät maksut tarkistetaan erikseen.";
+  headingSubtitle.textContent = "Valitse PDF:t ja tulolähde. Jos jokin palkkalaskelma vaatii tarkistusta, tuonti pysähtyy.";
   heading.append(headingTitle, headingSubtitle);
   header.append(back, heading);
 
@@ -1937,7 +1937,7 @@ function installPdfBatchQueue() {
   pickerLabel.firstChild.textContent = "1. Valitse PDF-tiedostot";
   auto.checked = false; // Legacy single-step tests remain available; the visible action enables bulk flow.
   autoLabel.classList.add("beta-import-legacy-control");
-  next.textContent = "Tallenna selkeät palkkalaskelmat";
+  next.textContent = "Tallenna palkkalaskelmat";
   note.textContent = "Kaikki käsitellään vain tällä laitteella. Erilliset työnantajat tarkistetaan omana eränään.";
   disclaimer.textContent = "Alkuperäiset PDF:t eivät tallennu sovellukseen. Kesken jääneen jonon voit valita uudelleen; jo tallennettu laskelma tunnistetaan.";
   function openWorkspace() {
