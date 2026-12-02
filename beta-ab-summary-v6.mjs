@@ -5,7 +5,7 @@ import { SUMMARY_INPUT_FIELDS, parseDisplayedEuro, parseWeekendCount, summaryBre
 import { ACTIVE_TAX_REFERENCE, referenceNet2026, taxReferenceForPlanningYear } from './net-reference-2026.mjs';
 
 let { year: referenceYear, sourceUrl, netAnchors, marginalAnchors, netAt } = ACTIVE_TAX_REFERENCE;
-let referenceForecast = false;
+let referenceExample = false;
 let referenceRange = `${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
 
 // A/B uses only the user's card assumptions. C and the PUBLIC progress
@@ -17,28 +17,28 @@ function selectTaxReference(planningYear) {
   netAnchors=ref.netAnchors;
   marginalAnchors=ref.marginalAnchors;
   netAt=ref.netAt;
-  referenceForecast=!!ref.forecast;
+  referenceExample=!!ref.publishedExample;
   referenceRange=`${netAnchors[0][0].toLocaleString('fi-FI')}–${netAnchors.at(-1)[0].toLocaleString('fi-FI')} €`;
   const heading=document.getElementById('betaProgressTitle');
-  if(heading)heading.textContent='Veroprogressio '+referenceYear+(referenceForecast?' · ennakkoarvio':' · vertailukuva');
+  if(heading)heading.textContent='Veroprogressio '+referenceYear+(referenceExample?' · Verohallinnon esimerkki':' · vertailukuva');
   const marginal=document.getElementById('betaProgressMarginalLegend');
-  if(marginal)marginal.textContent=referenceForecast?'Pistevälin lisäveroaste (arvio)':'Marginaalivero';
+  if(marginal)marginal.textContent=referenceExample?'Pistevälin lisäveroaste (ei marginaalivero)':'Marginaalivero';
   const cLegend=document.getElementById('betaProgressCLabel');
-  if(cLegend)cLegend.textContent='C · '+referenceYear+'-viite'+(referenceForecast?'arvio':'');
+  if(cLegend)cLegend.textContent='C · '+referenceYear+'-viite'+(referenceExample?' (Helsinki-esimerkki)':'');
   const source=document.getElementById('betaProgressSource');
   if(source){
     source.href=sourceUrl;
-    source.textContent=referenceForecast
-      ?'Lähde: Veronmaksajat, 20.11.2026 ennakkolaskelma 2027'
+    source.textContent=referenceExample
+      ?'Lähde: Verohallinto, esimerkkipalkan verotus 2027'
       :'Lähde: Veronmaksajat, palkansaajan veroprosentit 2026';
   }
   const caveat=document.getElementById('betaProgressCaveat');
-  if(caveat)caveat.textContent=referenceForecast
-    ?'Vuoden 2027 kokonaisveroaste on Veronmaksajien ennuste 3,2 %:n palkkakehityksellä. Käyrän katkoviiva on julkaistujen nettoarviopisteiden välinen lisäveroaste — ei tarkka marginaaliveroprosentti. Välitulot interpoloidaan. A/B-pisteet ovat erillisiä käyttäjän ennakonpidätysarvioita, eivät lopullista veroastetta.'
+  if(caveat)caveat.textContent=referenceExample
+    ?'Vuoden 2027 käyrä perustuu Verohallinnon julkaistuihin veroeuroesimerkkeihin: Helsinki, ev.lut. jäsen, 17–64 v, vain palkkaa, ei alaikäisiä huollettavia. Työntekijämaksut (8,04 %) on vähennetty erikseen kerran. Katkoviiva on esimerkkipisteiden välinen lisäveroaste, ei tarkka marginaalivero. A/B-pisteet ovat käyttäjän ennakonpidätysarvioita. Vuoden 2026 viitteen oletukset eroavat, joten vuosien nettoero ei ole suoraan vertailukelpoinen.'
     :'A/B-pisteet näyttävät ennakonpidätyksen ja muiden vähennysten osuuden. Viite sisältää verot ja työntekijämaksut sekä käyttää keskimääräisiä kunta- ja kirkollisveroja. Marginaalivero kuvaa seuraavan euron verorasitusta. Välitulot arvioidaan viitepisteiden väliltä.';
   const abCaveat=document.getElementById('betaABReferenceCaveat');
   if(abCaveat)abCaveat.textContent='A/B kertoo arvion kassavirrasta, ei lopullisesta verosta. C käyttää vuoden '+referenceYear+
-    (referenceForecast?' alustavaa netto- ja veroastetta.':' yleistä veroviitettä.')+
+    (referenceExample?' Verohallinnon rajattua Helsinki-esimerkkiä (10 000–70 000 €).':' yleistä veroviitettä.')+
     ' Kuukausi- ja kahden viikon nettoluvut ovat vuosikeskiarvoja.';
 }
 
@@ -85,7 +85,7 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const y=v=>T+(60-v)/60*plotH;
   const svg=progressSvg('svg',{viewBox:'0 0 600 310',role:'img',
     'aria-label':`Vuoden ${referenceYear} vertailu: kokonaisveroaste, marginaalivero sekä A:n ja B:n laskurivähennykset. Valittu C-tavoite näkyy ${referenceYear}-viitepisteenä.`});
-  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · ${referenceForecast?'ennakkoarvio':'vertailukuva'}`));
+  svg.append(progressSvg('title',{},`Veroprogressio ${referenceYear} · ${referenceExample?'Verohallinnon esimerkki':'vertailukuva'}`));
   for(let p=0;p<=60;p+=15){
     const yy=y(p);
     svg.append(progressSvg('line',{x1:L,y1:yy,x2:W-R,y2:yy,stroke:'#394858','stroke-width':1}));
@@ -149,7 +149,7 @@ function drawProgressChart(plan,rowA,rowB,year,nA,nB,cReference=null) {
   const shift=(Math.abs(rowA.gross-baseline)>.5||Math.abs(rowB.gross-baseline)>.5)&&baseRef
     ?' Ilman valittuja työviikonloppuja: '+money(baseline)+
       ' → viiteveroaste '+progressPct(baseRef.effectiveAllInPercent)+'.':'';
-  const forecastNote=referenceForecast?' Vuoden 2027 veroaste ja C-netto ovat Veronmaksajien ennusteita (20.11.2026), eivät lopullisia verokorttilukuja.':'';
+  const forecastNote=referenceExample?' Vuoden 2027 veroaste ja C-netto ovat Verohallinnon julkaistuun Helsinki-esimerkkiin perustuvia arvioita, eivät omaan kuntaan tai verokorttiin perustuvia.':'';
   const yearWarning=Number(year)===referenceYear?forecastNote
     :' Suunnitteluvuosi '+year+` — vertailukäyrä on silti vuoden ${referenceYear} tasoa.`;
   if(nA===nB){
@@ -702,7 +702,7 @@ function mount() {
         money(next.gain)+' lisää käteen koko viikonlopusta. A/B käyttävät omia ennakonpidätysprosentteja.');
     const tag=reference.provisional
       ?`Suunnitteluvuosi ${year} · C-veroviite ${referenceYear}.`
-      :`C-veroviite ${referenceYear}${referenceForecast?' (ennakkoarvio)':''}.`;
+      :`C-veroviite ${referenceYear}${referenceExample?' (Verohallinnon esimerkki)':''}.`;
     putSafe('betaCCompare',tag);
     putSafe('betaCFormula','Vuoden lähtöbrutto '+money(rows[0].gross)+
       ' + '+money(reference.perWeekend)+' / työviikonloppu. C näyttää jokaisen kokonaisen lisäviikonlopun arvioidun neton.');
