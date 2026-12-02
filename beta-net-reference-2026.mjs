@@ -49,15 +49,15 @@ const REFERENCE_2026 = Object.freeze({
 export const ACTIVE_TAX_REFERENCE = REFERENCE_2026;
 export const REFERENCE_YEAR = ACTIVE_TAX_REFERENCE.year;
 
-// Only a separately selected build registers the 2027 forecast.
+// Only a separately selected build registers the published 2027 example.
 // The stable Beta's 2026 reference is unchanged.
 const yearReferences = new Map([[REFERENCE_2026.year, REFERENCE_2026]]);
 export function registerYearReference(reference) {
-  if (!reference || reference.year !== 2027 || !reference.forecast ||
+  if (!reference || reference.year !== 2027 || !reference.publishedExample ||
       !Array.isArray(reference.netAnchors) || reference.netAnchors.length < 3 ||
       !Array.isArray(reference.marginalAnchors) ||
       typeof reference.netAt !== "function" || !reference.sourceUrl)
-    throw new Error("Invalid 2027 forecast reference");
+    throw new Error("Invalid 2027 published example");
   for(let i=0;i<reference.netAnchors.length;i++) {
     const [gross,net]=reference.netAnchors[i];
     if (!Number.isFinite(gross) || !Number.isFinite(net) || net<0 || net>gross ||
@@ -193,21 +193,23 @@ function mountPreview() {
     const included=document.getElementById("netref26IncludeExtra").checked;
     const year=readFinite("planYear");
     const reference=taxReferenceForPlanningYear(year), yearRef=reference.year;
-    const forecast=!!reference.forecast;
+    const example=!!reference.publishedExample;
     const info=document.getElementById("netref26Overtime");
-    put("netref26YearBadge",forecast?yearRef+" ENNAKKOARVIO":yearRef+" viitearvio");
-    put("netref26Intro","Koko vuoden perusansio ilman ylityöviikonloppuja. Vuoden "+yearRef+" "+(forecast?"ennakkoviite":"viite")+" sisältää verot ja työntekijämaksut; ei oma verokortti.");
-    put("netref26SourceMethod",forecast
-      ? "Vuoden 2027 arvio perustuu Veronmaksajien 20.11.2026 julkaisuun. Vuoden 2026 bruttoansiot on kerrottu lähteen 3,2 %:n palkkakehitysoletuksella. Vuoden 2027 arvioitu kokonaisveroaste on vähennetty vastaavasta vuoden 2027 brutosta. Prosentit on julkaistu 0,1 prosenttiyksikön tarkkuudella. Välitulot interpoloidaan. Mukana ovat verot, TyEL ja työttömyysvakuutusmaksu; niitä ei vähennetä uudelleen. Ei lopullinen veropäätös."
+    put("netref26YearBadge",example?yearRef+" VEROTTAJAN ESIMERKKI":yearRef+" viitearvio");
+    put("netref26Intro",example
+      ? "Vuoden 2027 julkaistu palkkaveron esimerkkilaskelma: Helsinki, ev.lut. jäsen, 17–64 v, vain palkkatuloa. Ei henkilökohtainen verokortti."
+      : "Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden 2026 verojen ja työntekijämaksujen vertailu, ei oma verokortti.");
+    put("netref26SourceMethod",example
+      ? "Lähteenä Verohallinnon vuoden 2027 palkkaveron euroesimerkit (10 000–70 000 €/v). Niistä vähennetään erikseen lähteessä ilmoitettu työntekijän työeläke- ja työttömyysvakuutusmaksu 8,04 % brutosta. Välitulot interpoloidaan julkaistujen esimerkkien välillä; esimerkkituloksen ehdot: Helsinki, kirkkoon kuuluva 17–64-vuotias, vain palkkatuloa, ei alaikäisiä huollettavia, vuoden alun verokortti ja automaattiset vähennykset. Ei tarkka henkilökohtainen verolaskenta. Vuoden 2026 Veronmaksajat-viite käyttää eri esimerkkioletuksia eikä vuosien nettoero ole suoraan vertailukelpoinen."
       : "Vuoden 2026 viite perustuu Veronmaksajien julkaisemiin vuosinettopisteisiin. Mukana ovat keskimääräinen kunnallis- ja kirkollisvero, tavalliset automaattiset vähennykset sekä työntekijämaksut. Välitulot interpoloidaan; maksuja ei vähennetä kahdesti.");
     const sourceLink=document.getElementById("netref26SourceLink");
     sourceLink.href=reference.sourceUrl;
-    sourceLink.textContent=forecast?"Lähde: Veronmaksajat, arvio 20.11.2026 (2027)":"Lähde: Veronmaksajat, veroprosentit 2026";
+    sourceLink.textContent=example?"Lähde: Verohallinto, esimerkit 2027":"Lähde: Veronmaksajat, veroprosentit 2026";
     const yearNote=year===yearRef
-      ? (forecast
-        ? "Vuoden 2027 ennakkoarvio, ei vahvistettu henkilökohtainen vero eikä verokortin ennakonpidätys."
-        : "Verovuoden "+yearRef+" yleinen vertailu, ei henkilökohtainen verokortti.")
-      : "Huom: suunnitteluvuosi "+(year||"?")+". Tämä vertailu käyttää vain vuoden "+yearRef+" "+(forecast?"ennakkoarviota":"viitetasoa")+"; se EI ennusta vuoden "+(year||"?")+" verotusta.";
+      ? (example
+        ? "2027: julkaistuihin veroeuroihin perustuva HELSINKI-esimerkki, ei Tampereen tai muun kunnan henkilökohtainen vero. Viitealue 10 000–70 000 €/vuosi."
+        : "Verovuoden 2026 yleinen vertailu, ei henkilökohtainen verokortti.")
+      : "Huom: suunnitteluvuosi "+(year||"?")+". Tämä vertailu käyttää vuoden "+yearRef+" viitetasoa; se EI ennusta vuoden "+(year||"?")+" verotusta.";
     put("netref26YearWarning",yearNote);
     if(!(base>0&&base<=1000000&&raise!=null&&raise>=0&&raise<=50&&
          raiseMonth!=null&&Number.isInteger(raiseMonth)&&raiseMonth>=1&&raiseMonth<=12)){
