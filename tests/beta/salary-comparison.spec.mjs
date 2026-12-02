@@ -113,9 +113,9 @@ test("changing either year gates comparison and C is visible only when the targe
   await showAnalysis(page);
   await expect(detail(page)).toContainText("Analyysin vuosi 2026 ja Laskurin suunnitteluvuosi 2027");
   await page.locator("#analysisYear").selectOption("2027");
-  await expect(card(page)).toContainText("C:n veroviite: 2026");
+  await expect(card(page)).toContainText("C:n veroviite: 2027");
   await marker(page, "C").tap();
-  await expect(detail(page)).toContainText("Veroviite 2026");
+  await expect(detail(page)).toContainText("Veroviite 2027");
 
   await showPlanner(page);
   await frame.locator("#betaCTarget").fill("");
