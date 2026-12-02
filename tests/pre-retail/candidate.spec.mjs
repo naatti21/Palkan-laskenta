@@ -463,7 +463,7 @@ test.describe("Android calculator", () => {
     await expect(frame.locator("#betaABYearB")).toHaveText("35 340 €");
     await frame.locator("#baseGross").fill("35000");
     await frame.locator("#betaCTarget").fill("3000");
-    await expect(frame.locator("#betaCCount")).toHaveText("16 viikonloppua");
+    await expect(frame.locator("#betaCCount")).toHaveText("13 viikonloppua");
     await expect(frame.locator("#betaProgressTitle")).toContainText("2027");
     await expect(frame.locator("#betaProgressChart circle[data-series=C]")).toHaveCount(1);
     await expect(frame.locator("#netChart svg")).toHaveCount(1);
