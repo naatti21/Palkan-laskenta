@@ -27,7 +27,7 @@ test("Pre-retail shell and calculator use neutral near-black high-contrast palet
   expect(main.body).toBe("rgb(9, 9, 11)");
   expect(main.text).toBe("rgb(250, 250, 250)");
   expect(main.card).toBe("rgb(23, 24, 27)");
-  expect(main.tabs).toBe("rgb(17, 18, 22)");
+  expect(main.tabs).toBe("rgb(16, 17, 20)");
   expect(main.activeText).toBe("rgb(255, 255, 255)");
   expect(main.canvasToken).toBe("#09090b");
   expect(main.borderToken).toBe("#484a52");
