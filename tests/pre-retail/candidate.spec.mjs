@@ -463,8 +463,8 @@ test.describe("Android calculator", () => {
     await expect(frame.locator("#betaABYearB")).toHaveText("35 340 €");
     await frame.locator("#baseGross").fill("35000");
     await frame.locator("#betaCTarget").fill("3000");
-    await expect(frame.locator("#betaCCount")).toHaveText("17 viikonloppua");
-    await expect(frame.locator("#betaProgressTitle")).toContainText("2026");
+    await expect(frame.locator("#betaCCount")).toHaveText("13 viikonloppua");
+    await expect(frame.locator("#betaProgressTitle")).toContainText("2027");
     await expect(frame.locator("#betaProgressChart circle[data-series=C]")).toHaveCount(1);
     await expect(frame.locator("#netChart svg")).toHaveCount(1);
 
@@ -492,7 +492,7 @@ test.describe("Android calculator", () => {
     expect(after.nodes).toBe(before.nodes);
     expect(Math.abs(after.height-before.height)).toBeLessThan(8);
     expect(navigations).toEqual(Array(2).fill("http://127.0.0.1:4190/experiments/year-planner/"));
-    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-planner.mjs"]);
+    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-planner.mjs","pre-retail-tax-reference-2027.mjs"]);
     const longTasks = await frame.locator(".shell").evaluate(() => window.longTasks);
     const report = {coldMs,cpuSlowdown:4,heapBefore,heapAfter:(await cdp.send("Runtime.getHeapUsage")).usedSize,
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
@@ -508,7 +508,7 @@ test.describe("Android calculator", () => {
     await expect(frame.locator("#betaABYearA")).toHaveText("–");
     await frame.locator("#rateA").fill("30");
     await frame.locator("#planYear").fill("2027");
-    await expect(frame.locator("#betaProgressSummary")).toContainText("vuoden 2026 tasoa");
+    await expect(frame.locator("#betaProgressSummary")).toContainText("Vuoden 2027 veroaste");
     await expect(frame.locator("#betaProgressChart svg")).toHaveCount(1);
     expect(errors).toEqual([]);
   });
