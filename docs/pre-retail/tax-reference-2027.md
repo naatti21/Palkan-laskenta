@@ -37,7 +37,7 @@ Julkaistujen bruttopisteiden välillä interpoloidaan suoraan vuosinettoa. Verta
 
 Tampereen tai muun kunnan henkilökohtainen verokortti, kirkkoon kuulumattomuus, muut ansiotulot, erilaiset vähennykset ja verokortin tulorajojen voimassaoloaika voivat muuttaa tulosta olennaisesti. Kunnan vuoden 2027 veroprosentit löytyvät [Verohallinnolta](https://www.vero.fi/syventavat-vero-ohjeet/paatokset/47465/kuntien-ja-seurakuntien-tuloveroprosentit-vuonna-2027/).
 
-Verohallinnon [veroprosenttilaskuri](https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosenttilaskuri/) julkaistiin vuoden 2027 versioksi 2.12.2026; se arvioi **ennakonpidätysprosentin**, ei anna tässä sovelluksessa hyödynnettävää yleispätevää julkista brutto–netto-taulukkoa.
+Verohallinto ilmoitti [veroprosenttilaskurin](https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosenttilaskuri/) vuoden 2027 version julkaisupäiväksi 2.12.2026; se arvioi **ennakonpidätysprosentin**, ei anna tässä sovelluksessa hyödynnettävää yleispätevää julkista brutto–netto-taulukkoa.
 
 ## Tuotekehityksen rajaus
 
