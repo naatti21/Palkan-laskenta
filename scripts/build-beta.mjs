@@ -388,6 +388,13 @@ const plannerLayout = replaceUnique(plannerHtml.replace(yearField, ''), '<sectio
   .replace('<h2 id="tax-title">3. Vertaile kahta verokorttia</h2>', '<h2 id="tax-title">3. Vertaile kahta verokorttia</h2><a href="#betaABHeading">Siirry tuloksiin</a>');
 const plannerNavigationCss = `
   html.beta-integrated a[href^="#"] { display:inline-flex;align-items:center;min-height:44px;color:var(--cyan) }
+  /* Published 2027 source badge must wrap naturally on a 320px phone. */
+  html.beta-integrated .netref26-head {flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;}
+  html.beta-integrated .netref26-head h2 {min-width:0;flex:1 1 11rem;}
+  html.beta-integrated .netref26-head span {
+    flex:0 1 auto;min-width:0;max-width:100%;
+    white-space:normal!important;overflow-wrap:anywhere;
+  }
 `;
 const plannerWithTheme = replaceUnique(plannerLayout, '</style>', '\n' + plannerV2Theme + '\n' + precisionTokens + '\n' + plannerBlackV5 + plannerNavigationCss + '\n</style>', 'planner style');
 await writeFile(plannerPath, replaceUnique(plannerWithTheme, '</body>',
