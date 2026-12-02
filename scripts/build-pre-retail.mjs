@@ -63,7 +63,7 @@ const manifest = JSON.parse(await readFile("manifest.webmanifest", "utf8"));
 files.set("manifest.webmanifest", JSON.stringify({
   ...manifest, id: "./palkka-pre-retail", name: version, short_name: "Palkka 0.1",
   description: "Paikallinen palkkahistoria ja työviikonloppujen suunnittelu.",
-  theme_color: "#0b1015", background_color: "#0b1015"
+  theme_color: "#09090b", background_color: "#09090b"
 }, null, 2));
 files.set("_headers", "/*\n  X-Robots-Tag: noindex, nofollow\n/sw.js\n  Cache-Control: no-cache\n");
 
