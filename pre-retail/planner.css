@@ -45,3 +45,15 @@ html.beta-integrated :is(input,select) {
 html.beta-integrated :is(button,input,select,a,summary):focus-visible {
   outline:2px solid #9bc8ff; outline-offset:2px;
 }
+
+/* The published-example badge is longer than the old year chip.
+   Wrap the actual flex children instead of hiding horizontal overflow. */
+html.beta-integrated .netref26-head { flex-wrap:wrap; align-items:flex-start; justify-content:flex-start; }
+html.beta-integrated .netref26-head h2 { min-width:0; flex:1 1 11rem; }
+html.beta-integrated .netref26-head span {
+  flex:0 1 auto; min-width:0; max-width:100%;
+  white-space:normal!important; overflow-wrap:anywhere;
+}
+html.beta-integrated :is(.netref26,.beta-ab-summary,.beta-progress,.beta-progress-legend) {
+  min-width:0; max-width:100%;
+}
