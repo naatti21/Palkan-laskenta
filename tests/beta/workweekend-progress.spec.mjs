@@ -51,11 +51,22 @@ test('C target saves only for its planner work year, without rewriting actual co
   await expect(page.locator('#betaWeekendDone')).toHaveText('1');
   await page.getByRole('button',{name:'Laskuri'}).click();
   await p.locator('#planYear').fill('2027');
-  await expect(p.locator('#betaCUseGoal')).toBeDisabled();
+  await expect(p.locator('#betaCCount')).toHaveText('13 viikonloppua');
+  await expect(p.locator('#betaCUseGoal')).toBeEnabled();
   await expect.poll(()=>page.evaluate(async()=>{
     const {getSetting}=await import('/storage.js');
     return getSetting('beta:workweekends:v1:2027');
   })).toBeNull();
+  await p.locator('#betaCUseGoal').click();
+  await expect(p.locator('#betaCStatus')).toContainText('Tavoite 13 viikonloppua tallennettu');
+  await expect.poll(()=>page.evaluate(async()=>{
+    const {getSetting}=await import('/storage.js');
+    return getSetting('beta:workweekends:v1:2027');
+  })).not.toBeNull();
+  // An unsupported tax year cannot silently reuse the 2027 public example
+  // as an eligible goal, and the 2026 actual count remains untouched.
+  await p.locator('#planYear').fill('2028');
+  await expect(p.locator('#betaCUseGoal')).toBeDisabled();
   await page.getByRole('button',{name:'Analyysi'}).click();
   await page.getByRole('button',{name:'Ylityöt',exact:true}).click();
   await expect(page.locator('#betaWeekendDone')).toHaveText('1');
