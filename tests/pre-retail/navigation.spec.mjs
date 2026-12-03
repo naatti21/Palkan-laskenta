@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+
 const tab = (page, name) => page.getByRole("button", {name, exact:true});
 
 async function current(page, view, name) {
@@ -49,4 +51,17 @@ test("Back defers a tab change until the open PDF workspace is dismissed", async
   await workspace.getByRole("button", {name:"← Seurantaan",exact:true}).click();
   await expect(workspace).toBeHidden();
   await current(page, "analysis", "Analyysi");
+  await expect(tab(page, "Analyysi")).toBeFocused({timeout:3000});
+});
+
+
+test("closing the PDF workspace without a deferred tab returns focus to the opener", async ({page}) => {
+  await page.goto("/");
+  const opener = page.locator("#betaImportOpen");
+  await opener.click();
+  const workspace = page.getByRole("dialog", {name:"Palkkalaskelmien tuonti"});
+  await expect(workspace).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect(opener).toBeFocused();
 });

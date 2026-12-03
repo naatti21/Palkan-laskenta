@@ -14,10 +14,15 @@ export function installNavigation() {
 
   function restoreFromHistory() {
     // Don't hide the PDF workspace or abandon an open review when going Back.
+    const wasDeferred = deferredPop;
     deferredPop = document.body.classList.contains("beta-import-active");
     if (deferredPop) return;
     const view = viewFromHistory();
-    if (sections.get(view)?.classList.contains("hidden")) tabByView.get(view)?.click();
+    if (!sections.get(view)?.classList.contains("hidden")) return;
+    const tab = tabByView.get(view);
+    tab?.click();
+    // The modal returned focus to its opener, which is now in a hidden view.
+    if (wasDeferred) tab?.focus({preventScroll: true});
   }
 
   function refresh() {
