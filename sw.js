@@ -1,8 +1,8 @@
 const CACHE_PREFIX = "palkka-pwa-v";
-const CACHE = `${CACHE_PREFIX}16`;
+const CACHE = `${CACHE_PREFIX}19`;
 const APP_SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./parser.js",
-  "./model.js", "./storage.js", "./learning.js", "./pdf-reader.js", "./manifest.webmanifest",
+  "./model.js", "./analytics.js", "./storage.js", "./learning.js", "./pdf-reader.js", "./manifest.webmanifest",
   "./vendor/pdfjs/pdf.min.mjs", "./vendor/pdfjs/pdf.worker.min.mjs",
   "./icon-192.png", "./icon-512.png"
 ];
@@ -26,7 +26,7 @@ self.addEventListener("fetch", event => {
     fetch(event.request)
       .then(response => {
         const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        if (response.ok) caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => {});
         return response;
       })
       .catch(() => caches.match(event.request))

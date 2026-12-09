@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10182b">
+<title>Palkka — Vuosisuunnittelija v0.3.2 (kokeilu)</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1221;--panel:#151f33;--soft:#1e2b42;--line:#354158;--ink:#eef4ff;--sub:#aab9d2;--blue:#7cb4fc;--mint:#64d5b9;--amber:#f9c880;--red:#ff9c9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 70% -10%,#25385b 0%,var(--bg) 44%);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}.shell{width:min(940px,100%);margin:auto;padding:20px 14px 60px}.eyebrow{color:var(--mint);letter-spacing:.11em;text-transform:uppercase;font-size:11px;font-weight:800;margin:0 0 5px}h1{font-size:clamp(27px,5vw,39px);line-height:1.15;margin:0 0 12px}h2{font-size:19px;margin:0 0 11px;line-height:1.2}h3{font-size:16px;margin:0 0 8px}p{margin:0 0 12px}.muted,.hint{color:var(--sub)}.muted{font-size:13px}.hint{font-size:12px}.lead{max-width:700px;color:#c7d4e8}.card{background:rgba(21,31,51,.94);border:1px solid var(--line);border-radius:18px;margin-top:13px;padding:17px;box-shadow:0 8px 22px rgba(0,0,0,.09)}.section-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin:0 0 8px}.grid{display:grid;gap:13px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;color:#d0dced;font-weight:650}.field input,.field select{appearance:none;width:100%;border-radius:11px;border:1px solid #516179;background:#0c1526;color:var(--ink);padding:10px 11px;font-size:16px;outline-offset:2px}.field input:focus,.field select:focus{outline:2px solid var(--blue)}.field input[type=range]{padding:8px 0;accent-color:var(--mint);border:0;background:transparent}.number-bar{display:flex;gap:12px;align-items:center}.number-bar input[type=range]{flex:1;min-width:0}.number-bar input[type=number]{width:89px;flex:none}.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.chip{color:#d9e5f8;background:var(--soft);border:1px solid #43536d;padding:6px 11px;border-radius:22px;font-weight:650;cursor:pointer}.chip:focus-visible{outline:2px solid var(--mint)}.chip.active{color:#061f19;background:var(--mint);border-color:var(--mint)}.fact{background:var(--soft);padding:13px;border-radius:13px;min-width:0}.fact small{display:block;color:var(--sub);font-size:12px}.fact strong{display:block;font-size:clamp(19px,4vw,28px);line-height:1.15;margin:6px 0}.fact span{font-size:12px;color:var(--sub)}.fact.warn strong{color:var(--amber)}.fact.mint strong{color:var(--mint)}.status{padding:11px 13px;border:1px solid #4d6586;background:#192d48;border-radius:12px;font-size:13px;margin-top:12px}.status.error{background:#482329;border-color:#9e4555;color:#ffe7e7}.legend{display:flex;gap:15px;flex-wrap:wrap;color:#d7e5f9;font-size:12px;margin:5px 0 0}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.dot.blue{background:var(--blue)}.dot.mint{background:var(--mint)}.dot.amber{background:var(--amber)}.chart{overflow:hidden;max-width:100%}.chart svg{width:100%;height:auto;display:block}.chart text{fill:var(--sub);font-family:system-ui,sans-serif;font-size:12px}.chart .gridline{stroke:#3a4960;stroke-width:1;opacity:.65}.chart .line{stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}.chart .marker{stroke-width:1.5;stroke-dasharray:4 4}.chart .marker-label{font-size:11px;font-weight:700}.smallprint{font-size:12px;color:var(--sub)}.toggle{display:flex;gap:11px;align-items:center;color:var(--ink);font-size:14px}.toggle input{width:18px;height:18px;accent-color:var(--mint)}details{border-top:1px solid var(--line);padding-top:11px;margin-top:13px;color:var(--sub);font-size:13px}summary{cursor:pointer;color:#e6efff;font-weight:650}footer{color:var(--sub);font-size:12px;padding:23px 4px 0}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:10px}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.table th:first-child,.table td:first-child{text-align:left}.table th{color:var(--sub);font-weight:650}.subtitle{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.tag{display:inline-block;padding:4px 8px;background:#293950;color:#caddf6;border-radius:7px;font-size:11px}.hr{height:1px;background:var(--line);margin:15px 0}.sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}@media(max-width:560px){.shell{padding:16px 10px 38px}.card{padding:14px;border-radius:16px}.grid.two,.grid.three{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field.span{grid-column:1/-1}.fact{padding:11px}.comparison{grid-template-columns:1fr 1fr;gap:8px}.fact strong{font-size:20px}.table{font-size:12px}}
+ .comparison-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .table tr.selected-point{background:rgba(100,213,185,.1)}
+ .table tr.threshold-point{background:rgba(249,200,128,.07)}
+ .table .point-count{font-weight:750;color:var(--ink);display:block}
+ .table .point-note{display:block;color:var(--sub);font-size:10px;line-height:1.25;max-width:150px;overflow-wrap:break-word}
+ .table tbody td{vertical-align:middle}
+ @media(max-width:560px){.table th,.table td{padding:8px 3px}.table th:first-child,.table td:first-child{min-width:94px}.table{font-size:11.5px}}
+ .file-picker{display:block;border:1px dashed #7593b5;background:#1c2b42;padding:12px 14px;border-radius:12px;font-weight:650;cursor:pointer}.file-picker input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.file-picker{position:relative;display:flex;gap:8px;align-items:center;justify-content:space-between}.field[hidden]{display:none}.file-picker:focus-within{outline:2px solid var(--mint);outline-offset:3px}.file-picker-action{display:inline-block;flex:none;background:#334b65;padding:7px 10px;border-radius:9px;font-size:12px}.history-preview{margin-top:14px}.history-preview .fact strong{font-size:21px}.chip[disabled]{opacity:.45;cursor:not-allowed}.history-preview .chip{border-radius:10px}
+
+/* Embedded in the isolated Palkka Beta: don't repeat full-page masthead. */
+html.beta-integrated body{background:transparent;}
+html.beta-integrated .shell{padding:4px 3px 15px;width:100%;}
+html.beta-integrated .shell>h1,html.beta-integrated .shell>.eyebrow,html.beta-integrated .shell>.lead,html.beta-integrated .shell>.status[role="note"]{display:none;}
+html.beta-integrated .card{margin-top:8px;box-shadow:none;}
+</style>
+<!-- planner-product-entry -->
+</head>
+<body>
+<main class="shell">
+  <p class="eyebrow">Palkka · erillinen kokeilu</p>
+  <h1>Enemmän vapaa-aikaa.<br>Riittävästi rahaa.</h1>
+  <p class="lead">Vertaile samaa työvuotta kahdella verokortin tulorajalla. Muuta viikonloppuja ja katso, <b>milloin lisäprosentti alkaa pienentää seuraavan työviikonlopun nettorahaa</b>.</p>
+  <div class="status" role="note">Kokeellinen laskuri · tiedostosta luetut ja itse syötetyt luvut eivät tallennu eivätkä lähde laitteelta. Tämä arvioi <b>ennakonpidätyksen jälkeistä rahaa</b>, ei lopullista tuloveroa, TES-palkkaa tai muutosverokortin oikeaa prosenttia.</div>
+
+  <section class="card" aria-labelledby="history-title">
+    <div class="subtitle"><h2 id="history-title">Täytä arviot palkkahistoriasta</h2><span class="tag">v0.3.2</span></div>
+    <p class="muted">Jos olet käyttänyt Palkka-sovellusta, valitse sen <strong>Data → Vie varmuuskopio</strong> -toiminnolla tallennettu JSON. Suunnittelija lukee tiedoston vain tässä selaimessa, eikä muuta palkkahistoriaasi tai tallenna tiedostoa.</p>
+    <label class="file-picker" for="historyInput"><span id="filePickerTitle">Valitse Palkka-varmuuskopio (.json)</span><span class="file-picker-action" aria-hidden="true">Valitse tiedosto</span><input id="historyInput" type="file" accept=".json,application/json" aria-label="Valitse tai vaihda Palkka-varmuuskopio"></label>
+    <details><summary>Tarkista normaali viikkotyöaika</summary><div class="field" style="margin-top:9px"><label for="regularHours">Säännölliset tunnit viikossa, ilman ylityötä (esimerkki 40 h)</label><input id="regularHours" type="number" min="1" max="60" step="0.5" value="40"></div><p class="hint">Tuntiarvio olettaa 52 palkallista kalenteriviikkoa eikä huomioi kaikkia lomapalkan, poissaolojen tai vuorolisien vaikutuksia.</p></details>
+    <div id="historyStatus" class="status" role="status" aria-live="polite">Historiatietoja ei vielä ole. Varmuuskopion lukeminen voi ehdottaa perusansiota, lomarahaa ja muita eriä. Nolla tarkoittaa puuttuvaa arviota, ei todellista nollapalkkaa.</div>
+    <div id="historyPreview" class="history-preview" hidden>
+      <details class="history-evidence"><summary>Palkkahistorian erittely ja havaintojen tarkkuus</summary>
+      <div class="grid two">
+        <div class="fact"><small id="historyBaseLabel">Perusansion karkea vuosiarvio</small><strong id="histBase">–</strong><span id="histBaseMeta"></span></div>
+        <div class="fact"><small>Havaitut lomarahat</small><strong id="histHoliday">–</strong><span id="histHolidayMeta"></span></div>
+        <div class="fact"><small>Havaitut tulospalkkiot / bonukset</small><strong id="histBonus">–</strong><span id="histBonusMeta"></span></div>
+        <div class="fact"><small>Viimeisin varmistettu YTD-brutto</small><strong id="histYtd">–</strong><span id="histYtdMeta"></span></div>
+      </div>
+      <p id="wageModelNote" class="status" role="status">Palkkamalli tarkistetaan varmuuskopiosta.</p>
+      <p id="historyCoverage" class="hint" style="margin-top:10px"></p>
+      </details>
+      <div class="chips">
+        <button type="button" class="chip" id="applyHistory" disabled>Käytä varmistettavia ehdotuksia</button>
+        <button type="button" class="chip" id="applyHistoryBonus" disabled>Lisää havaittu bonus</button>
+      </div>
+      <p class="hint" style="margin-top:8px">Bonuksia ei lisätä automaattisesti suunnitteluvuoteen. Viikonlopun bruttoa ei täytetä automaattisesti, koska perusansiot ja päällekkäiset lisät vaativat työaikatiedot. Ehdotukset ovat muokattavissa alempana.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="weekends-title">
+    <div class="subtitle"><h2 id="weekends-title">1. Kuinka paljon teet viikonlopputöitä?</h2><span class="tag">0–52 viikonloppua</span></div>
+    <div class="field"><label for="weekends">Työviikonloppuja vuodessa</label><div class="number-bar"><input id="weekendsRange" type="range" min="0" max="52" value="0" aria-label="Työviikonloppujen liukusäädin"><input id="weekends" type="number" min="0" max="52" step="1" value="0"></div></div>
+    <div class="chips" id="presets"><button class="chip" data-weekends="0">0</button><button class="chip" data-weekends="3">3</button><button class="chip" data-weekends="5">5</button><button class="chip" data-weekends="10">10</button><button class="chip" data-weekends="26">26</button><button class="chip" data-weekends="52">52</button></div>
+    <div class="grid two" style="margin-top:13px"><div class="field"><label for="sat">Lauantai (h)</label><input type="number" id="sat" min="0" max="24" step="0.5" value="8"></div><div class="field"><label for="sun">Sunnuntai (h)</label><input type="number" id="sun" min="0" max="24" step="0.5" value="8"></div></div>
+    <p class="hint" style="margin-top:10px">Tunnit ovat tässä samat jokaisena valittuna viikonloppuna. Seuraavassa vaiheessa viikonloput voidaan sijoittaa eri palkkakausiin ja muuttaa yksitellen.</p>
+    <div class="grid two"><div class="fact"><small>Työviikonlopputunnit</small><strong id="hoursResult">–</strong></div><div class="fact"><small>Kokonaan vapaita viikonloppuja</small><strong id="freeResult">–</strong></div></div>
+  </section>
+
+  <section class="card" aria-labelledby="income-title">
+    <h2 id="income-title">2. Mistä vuosibrutto muodostuu?</h2>
+    <div class="field"><label for="planYear">Suunnitteluvuosi</label><input type="number" id="planYear" min="2020" max="2100" step="1" value="2027"></div>
+    <p class="muted">Syötä vuosiansio <b>ilman viikonlopputöitä ja ilman alla erikseen lisättäviä eriä</b>. Varmuuskopion valitseminen voi ehdottaa arvoja; tarkista ne ennen käyttöä.</p>
+    <div class="grid two">
+      <div class="field span"><label for="baseGross">Perusansiot / vuosi (€)</label><input type="number" id="baseGross" min="0" max="1000000" step="100" value="0"></div>
+      <div class="field"><label for="holiday">Lomaraha ja vastaavat lisät (€)</label><input type="number" id="holiday" min="0" max="1000000" step="100" value="0"></div>
+      <div class="field"><label for="bonus">Bonus / tulospalkkio (€)</label><input type="number" id="bonus" min="0" max="1000000" step="100" value="0"></div>
+      <div class="field span"><label for="other">Muut erilliset veronalaiset ansiot (€)</label><input type="number" id="other" min="0" max="1000000" step="100" value="0"></div>
+      <div class="field"><label for="raise">Perusansioiden korotus (%)</label><input type="number" id="raise" min="0" max="50" step="0.1" value="0"></div>
+      <div class="field"><label for="raiseMonth">Korotus voimaan (kuukausi)</label><select id="raiseMonth"><option value="1">Tammikuu</option><option value="2">Helmikuu</option><option value="3" selected>Maaliskuu</option><option value="4">Huhtikuu</option><option value="5">Toukokuu</option><option value="6">Kesäkuu</option><option value="7">Heinäkuu</option><option value="8">Elokuu</option><option value="9">Syyskuu</option><option value="10">Lokakuu</option><option value="11">Marraskuu</option><option value="12">Joulukuu</option></select></div>
+      <div class="field span" id="manualWeekendField"><label for="weekendGross">16 tunnin lisätyöviikonlopun brutto (€) · käyttäjän arvio</label><input type="number" id="weekendGross" min="0" max="100000" step="0.01" value="0">
+        <div class="fact" id="weekendDataSuggestion">
+          <small>16 h ehdotus palkkahistoriasta (la 8 h + su 8 h)</small>
+          <strong id="weekendDataGross">–</strong>
+          <p class="hint" id="weekendDataExplanation" role="status" aria-live="polite">Palkkahistoriasta ei ole vielä ehdotusta. Voit syöttää brutton itse.</p>
+          <button type="button" class="chip" id="weekendUseHistoryGross" disabled>Käytä ehdotusta</button>
+        </div>
+      </div>
+    </div>
+    <details id="weekendPayDetails"><summary>Viikonlopun arvo palkkalajeista – tarkempi arvio (valinnainen)</summary>
+      <p class="hint" style="margin:9px 0">Jos varmuuskopiossa on tarpeeksi palkkarivejä, tuntipalkka ja KTA täyttyvät ehdotuksina. Kaava on yksi erityistapaus, eikä sitä sovelleta automaattisesti eri palkkamalleihin. Tarkista työehtosopimus ja työaikapankki.</p>
+      <div class="grid two">
+        <div class="field span"><label for="weekendMethod">Viikonlopun bruttolaskennan tapa</label><select id="weekendMethod"><option value="manual" selected>Käsin annettu 16 h summa (skaalaus)</option><option value="paylines">Erikoismalli: tunnit ja KTA (vaatii vahvistuksen)</option></select></div>
+        <div class="field"><label for="hourlyRate">Tuntiansio (€/h) · havaittu tai käyttäjän vahvistama</label><input id="hourlyRate" type="number" min="0" max="1000" step="0.01" placeholder="tuodaan historiasta"></div>
+        <div class="field"><label for="ktaRate">KTA, korotusosien laskentapohja (€/h)</label><input id="ktaRate" type="number" min="0" max="1000" step="0.01" placeholder="tuodaan historiasta"></div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="rulesConfirmed"> Olen tarkistanut, että nämä viikonlopun korvaussäännöt koskevat omaa työtäni.</label>
+      <p class="hint" style="margin:8px 0">Palkkalajiarvio: perustunnit + viikoittaiset 50/100 % korotukset ensimmäisille 8+8 tunnille + päivittäiset 100 % korotukset yli 8 h/päivä + sunnuntaityö + viikkovapaakorvaus. Viikkovapaakorvaus oletetaan sunnuntaituntien suuruiseksi yhden tapausesimerkin mukaisesti. Tämä ei ole yleinen TES-kaava.</p>
+    </details>
+    <p id="weekendBreakdown" class="hint" role="status" aria-live="polite"></p>
+    <p class="hint" style="margin-top:10px">Korotus mallinnetaan vain perusansioille alkaen valitusta kuukaudesta, tasaisesti kuukausille jaettuna. Manuaalisessa vaihtoehdossa bruttosumma skaalautuu tunneilla suhteessa 16 tuntiin; erillisessä palkkalajiarviossa sunnuntai- ja päivittäiset lisät muuttuvat tuntijaon mukana. Kumpikaan ei korvaa tarkkaa TES-, työaikapankki- tai palkkalaskelmaa.</p>
+  </section>
+
+  <section class="card" aria-labelledby="tax-title">
+    <h2 id="tax-title">3. Vertaile kahta verokorttia</h2>
+    <p class="muted">Kirjoita perus- ja lisäprosentit <b>OmaVerosta</b> tai käytä vain havainnollistamiseen tarkoitettuja kokeiluprosentteja. Samat bruttoansiot pätevät molemmissa vaihtoehdoissa.</p>
+    <div class="grid two">
+      <div class="field"><label for="limitA">Vaihtoehto A, tuloraja (€)</label><input type="number" id="limitA" min="0" max="1000000" step="100" value="77000"></div>
+      <div class="field"><label for="limitB">Vaihtoehto B, tuloraja (€)</label><input type="number" id="limitB" min="0" max="1000000" step="100" value="100000"></div>
+      <div class="field"><label for="rateA">A: perusprosentti (%)</label><input type="number" id="rateA" min="0" max="100" step="0.5" value="30"></div>
+      <div class="field"><label for="rateB">B: perusprosentti (%)</label><input type="number" id="rateB" min="0" max="100" step="0.5" value="33"></div>
+      <div class="field"><label for="extraA">A: lisäprosentti (%)</label><input type="number" id="extraA" min="0" max="100" step="0.5" value="48"></div>
+      <div class="field"><label for="extraB">B: lisäprosentti (%)</label><input type="number" id="extraB" min="0" max="100" step="0.5" value="48"></div>
+      <div class="field span"><label for="otherDeductions">Muut palkasta tehtävät vähennykset (%)</label><input type="number" id="otherDeductions" min="0" max="50" step="0.1" value="10"></div>
+    </div>
+    <p class="hint" style="margin-top:12px">OmaVero on oikea paikka tarkistaa kunkin tulorajan <strong>oma pidätysprosentti</strong>. Vanhan verovuoden palkkalaskelman prosentti ei ole automaattisesti suunnitteluvuoden verokortin prosentti. Esimerkkitulorajat 77 000 € ja 100 000 € eivät ole suosituksia. Vahvista tarkistuksen jälkeen:</p>
+    <div class="grid two">
+      <label class="toggle"><input type="checkbox" id="rateConfirmedA"> A:n prosentit OmaVerosta</label>
+      <label class="toggle"><input type="checkbox" id="rateConfirmedB"> B:n prosentit OmaVerosta</label>
+    </div>
+    <details class="scenario-explain" id="decemberTaxNote">
+      <summary>Joulukuussa: tarkenna seuraavan vuoden arviot OmaVerossa</summary>
+      <p>Kun seuraavan vuoden verokortit ja laskentatiedot ovat saatavilla OmaVerossa, käytä palkkahistoriaa uuden vuoden vuosituloarvion lähtökohtana. Voit kokeilla eri tulo- ja vähennysarvioita sekä tarkistaa niihin liittyvät veroprosentit ja tulorajat. OmaVerossa voit myös hylätä laskelmassa tehdyt muutokset tai jättää tiedot keskeneräisiksi — vain tilattu verokortti tulee voimaan.</p>
+      <p>Siirrä vertailtavien verokorttien prosentit ja tulorajat tänne erillisinä kokonaisuuksina. <strong>Prosenttia ja tulorajaa ei voi valita OmaVerossa toisistaan riippumatta.</strong> Vuoden 2026 loppupuolella tehdystä nykyisen vuoden muutosverokortista saatu loppuvuoden prosentti ei ole automaattisesti seuraavan vuoden koko vuoden prosentti.</p>
+      <p><a href="https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosenttilaskuri/" target="_blank" rel="noopener noreferrer">Verohallinnon veroprosenttilaskuri ja OmaVero-ohje</a></p>
+    </details>
+    <div id="taxRateVerification" class="status" role="status" aria-live="polite"></div>
+    <div id="validation" class="status" role="status" aria-live="polite">Syötä arviot.</div>
+  </section>
+
+  <section class="card" aria-labelledby="results-title">
+    <h2 id="results-title">4. Mitä näistä jää?</h2>
+    <div class="grid two">
+      <div class="fact"><small>Vuoden brutto tällä työmäärällä</small><strong id="grossResult">–</strong><span>Kaikki valitut veronalaiset erät</span></div>
+      <div class="fact"><small>Vuoden lisätunnit</small><strong id="hoursResult2">–</strong><span>Viikonloput yhteensä</span></div>
+      <div class="fact mint"><small>A: arvio palkoista käteen</small><strong id="netA">–</strong><span>Ennakonpidätyksen jälkeen</span></div>
+      <div class="fact"><small>B: arvio palkoista käteen</small><strong id="netB">–</strong><span>Ennakonpidätyksen jälkeen</span></div>
+    </div>
+    <details id="inverseGoalPanel" class="scenario-explain">
+      <summary>Nettotavoite → montako viikonloppua?</summary>
+      <p class="hint" style="margin-top:9px">Syötä oma koko vuoden nettotavoite. Laskuri etsii A:lle ja B:lle erikseen vähimmän työviikonloppujen määrän, jolla arvio saavuttaa tavoitteesi. Tämä on verokorttien mukainen <strong>ennakonpidätyksen jälkeinen rahavirta</strong>, ei lopullisen veron optimointi.</p>
+      <div class="field"><label for="inverseNetGoal">Koko vuoden nettotavoite (€)</label>
+      <input id="inverseNetGoal" type="number" min="0" max="10000000" step="100" inputmode="decimal" placeholder="Syötä oma vuosinettotavoite"></div>
+      <label class="toggle"><input type="checkbox" id="inverseKeepUnderLimit"> Etsi vain vaihtoehdot, jotka pysyvät kunkin verokortin tulorajan sisällä</label>
+      <div id="inverseGoalResults" class="status" role="status" aria-live="polite">Anna nettotavoite nähdäksesi tarvittavan vähimmäistyömäärän.</div>
+      <p class="hint">Vapaa viikonloppu = 52 − työviikonloput. Oletuksena viikonloput ovat samanhintaisia, eikä laskelma huomioi palautumista, palkkapäiviä tai verovuoden lopullista veroa. Jos mallissa ei ole viikonlopulle lisäansiota, etua ei oleteta.</p>
+    </details>
+    <div id="crossing" class="status"></div>
+    <p class="smallprint" style="margin-top:9px">Vuoden kokonaisbruttoraja ylittyy simuloinnissa ilmoitetun <em>viikonloppumäärän</em> kohdalla. Tämä ei vielä ole todellinen maksupäivä: verokortin voimassaolo, vuoden aikana maksettujen palkkojen ajoitus ja mahdollinen muutosverokortti vaativat erillisen aikajanalaskennan.</p>
+  </section>
+
+  <section class="card" aria-labelledby="curves-title">
+    <h2 id="curves-title">5. Missä käyrä taittuu?</h2>
+    <h3>Vuoden brutto ja tulorajat</h3>
+    <div class="legend"><span><i class="dot blue"></i>Vuoden brutto</span><span><i class="dot mint"></i>A: tuloraja</span><span><i class="dot amber"></i>B: tuloraja</span></div>
+    <div id="grossChart" class="chart" aria-label="Vuoden brutton ja tulorajojen kuvaaja"></div>
+    <div class="hr"></div>
+    <h3>Seuraavan viikonlopun arvioitu lisänetto</h3>
+    <p class="muted">Jokainen piste kertoo <b>yhden uuden viikonlopun</b> vaikutuksen palkkapäivien yhteissummaan verrattuna edelliseen skenaarioon.</p>
+    <div class="legend"><span><i class="dot blue"></i>Vaihtoehto A</span><span><i class="dot amber"></i>Vaihtoehto B</span></div>
+    <div id="netChart" class="chart" aria-label="Lisäviikonlopun neton kuvaaja"></div>
+    <div id="nextImpact" class="status"></div>
+    <div class="hr"></div>
+    <h3>Kumulatiivinen nettoero: A − B</h3>
+    <p class="muted">Kuinka paljon enemmän rahaa olisi kertynyt käteen <strong>vaihtoehdolla A verrattuna B:hen</strong> samalla työmäärällä? Positiivinen erotus suosii A:ta, negatiivinen B:tä. Mukana ovat myös tulot ilman viikonlopputöitä.</p>
+    <div id="netDifferenceChart" class="chart" role="group" aria-label="Kumulatiivisen vuosineton erotuskäyrä: A miinus B, työviikonloput 0–52"></div>
+    <div id="netDifferenceSummary" class="status" role="status" aria-live="polite"></div>
+    <details class="scenario-explain" id="sensitivityPanel">
+      <summary>Kuinka herkkä etu on arvioiduille veroprosenteille?</summary>
+      <div class="field" style="margin-top:12px">
+        <label for="rateUncertainty">Prosenttien koevaihtelu (prosenttiyksikköä)</label>
+        <select id="rateUncertainty" aria-label="Herkkyysvertailun vaihteluväli">
+          <option value="0">0 · vain annetut prosentit</option>
+          <option value="1" selected>±1 prosenttiyksikkö</option>
+          <option value="2">±2 prosenttiyksikköä</option>
+        </select>
+      </div>
+      <p class="hint">Kokeilussa kummankin vaihtoehdon perus- ja lisäprosenttia nostetaan tai lasketaan saman verran. A:n huonointa tulosta verrataan B:n parhaaseen ja päinvastoin. Syötetyt tulorajat eivät muutu kokeilussa. Kyseessä ovat <strong>itse määritellyt epävarmuusrajat</strong>, eivät OmaVeron antamat prosentit, todennäköisyysväli tai luvattu verosäästö.</p>
+      <div id="sensitivitySummary" class="status" role="status" aria-live="polite"></div>
+      <p class="hint">Nettoerokuvaajan katkoviivat näyttävät eron vaihteluvälin valitulla prosenttiherkkyydellä. Jos vaihteluväli ulottuu nollan molemmille puolille, vaihtoehtojen järjestys riippuu oletuksista.</p>
+    </details>
+    <p class="hint" style="margin-top:9px">Kuvaaja näyttää ennakonpidätyksen mukaisen <strong>kassavirtaeron</strong>, ei eroa lopullisissa veroissa. Saman vuositulon lopullinen vero ei määräydy verokortin tulorajan perusteella. Vaaka-akseli kuvaa tehtyjen viikonloppujen määrää, <strong>ei kalenteriaikaa</strong>.</p>
+  </section>
+
+  <section class="card" aria-labelledby="sample-title">
+    <h2 id="sample-title">6. Vertailupisteet</h2>
+    <p class="muted">Alkualueen vertailussa näkyvät <b>0, 3, 5 ja 10 viikonloppua</b>. Lisäksi näytetään <b>oma valinta</b>, sen viereiset vaihtoehdot ja <b>molempien tulorajojen taitekohdat</b>. Voit avata myös kaikki 53 vaihtoehtoa.</p>
+    <div class="comparison-table-wrap"><table class="table" aria-label="Automaattisesti valitut vertailupisteet"><thead><tr><th>Viikonloppuja</th><th>Brutto</th><th>A: netto</th><th>B: netto</th></tr></thead><tbody id="samples"></tbody></table></div>
+    <p class="hint" style="margin-top:10px">Taulukon netto tarkoittaa vuoden arvioitua käteen jäävää summaa näillä ennakonpidätysprosenteilla, ei yhden viikonlopun lisänettoa. Yhden viikonlopun vaikutus näkyy yllä olevassa käyrässä.</p>
+    <details id="allComparisons"><summary>Kaikki 0–52 viikonloppua (53 riviä)</summary>
+      <div class="comparison-table-wrap"><table class="table" aria-label="Kaikki työviikonloppujen määrät"><thead><tr><th>Viikonloppuja</th><th>Brutto</th><th>A: netto</th><th>B: netto</th></tr></thead><tbody id="allSamples"></tbody></table></div>
+    </details>
+    <details><summary>Mitä tässä mallissa ei vielä ole?</summary><p>Varsinaista lopullisen progressiivisen veron laskentaa, ansio- ja työtuntikohtaista TES-erittelyä, jokaisen viikonlopun yksilöllistä aikataulua, työaikapankkia, koko vuoden toteutuneita palkkoja tai automaattista yhteyttä OmaVeroon. Todellinen verokortin tuloraja voi koskea vain jäljellä olevaa kortin voimassaoloa. Palkkapäivien välinen kassavirta tarkentuu vasta, kun työviikonloput sijoitetaan maksupäiviin.</p></details>
+  </section>
+  <footer>Paikallinen, itsenäinen demotiedosto · ei verkkopyyntöjä, ei seurantaa, ei tietojen tallennusta · kokeiluluvut eivät ole vero- tai palkkaneuvontaa. Varmuuskopion valinta ei palauta sitä Palkka-sovellukseen.</footer>
+</main>
+<script type="module">
+import { projectPayroll } from "../../model.js";
+globalThis.payrollProjection = projectPayroll;
+</script>
+<script id="planner-history-core">
+(function(){
+'use strict';
+const validNumber=n=>typeof n==='number' && Number.isFinite(n);
+const isDate=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function median(xs){const a=[...xs].sort((x,y)=>x-y);return a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):null;}
+function historySuggestions(backup,weeklyHours=40){
+  if(!backup || backup.app!=='Palkka PWA' || !Array.isArray(backup.records) ||
+     ![2,3,4].includes(backup.backupSchemaVersion) || ![1,2,3].includes(backup.recordSchemaVersion))
+      throw new Error('Tiedosto ei ole tunnistettu Palkka-varmuuskopio.');
+  if(!validNumber(weeklyHours)||weeklyHours<1||weeklyHours>60)throw new Error('Viikkotyöaika ei ole kelvollinen.');
+  if(backup.records.length>10000)throw new Error('Varmuuskopiossa on liikaa tietueita.');
+  const sourceIds = new Set((backup.backupSchemaVersion === 4 ? backup.incomeSources || [] : []).map(source => source.id));
+  const scopedRecords = backup.records.map(row => ({...row, incomeSourceId: sourceIds.has(row.incomeSourceId) ? row.incomeSourceId : null}));
+  const projection=globalThis.payrollProjection(scopedRecords);
+  const original=projection.visible.filter(r=>r&&r.kind!=='forecast'&&isDate(r.values?.payDate)&&r.values?.payDate.slice(0,4)>='2000');
+  if(!original.length)throw new Error('Varmuuskopiossa ei ole päivämäärällisiä palkkalaskelmia.');
+  const year=Math.max(...original.map(r=>Number(r.values.payDate.slice(0,4))));
+  const yearly=original.filter(r=>Number(r.values.payDate.slice(0,4))===year);
+  const conflicted=yearly.filter(r=>projection.unresolved.includes(r)).length;
+  const rows=yearly.filter(r=>projection.active.includes(r)).sort((a,b)=>a.values.payDate.localeCompare(b.values.payDate));
+  if(conflicted || projection.unresolved.some(r=>!r.values?.payDate)) throw new Error('Ratkaise historian ristiriidat ennen vuosilaskurin ehdotuksia.');
+  if(!rows.length)throw new Error('Viimeisimmän vuoden tiedot ovat ristiriitaisia.');
+  const comparable = Boolean(rows[0].incomeSourceId) && rows.every(row => row.incomeSourceId === rows[0].incomeSourceId);
+  const importedGross = rows.every(row => validNumber(row.values.grossPay)) ?
+    rows.reduce((sum,row) => sum + Math.round(row.values.grossPay * 100), 0) / 100 : null;
+  let holiday=0,bonus=0,other=0;
+  let linesObserved=0,holidayItems=0,bonusItems=0;
+  const rates=[];
+  const monthlyRates=[];
+  const deductions=[];
+  const ktaRates=[];
+  for(const r of rows){
+    const lines=Array.isArray(r.payLines)?r.payLines:[];
+    if(lines.length)linesObserved++;
+    for(const line of lines){
+      const code=String(line?.code??'');const cat=String(line?.category??'');const label=String(line?.label??'');
+      const amount=line?.amount;
+      if(!validNumber(amount))continue;
+      if(cat==='holiday_bonus' || ['55201','55301'].includes(code) || /\blomaraha/i.test(label)) {holiday+=amount;holidayItems++;}
+      else if(code==='40000'||['bonus','performance_bonus'].includes(cat)||/\b(?:bonus|tulospalkkio|tulosbonus)\b/i.test(label)) {bonus+=amount;bonusItems++;}
+      else if(code==='40070')other+=amount;
+    }
+    const bases=lines.filter(l=>validNumber(l.quantity)&&l.quantity>0&&validNumber(l.amount)&&l.amount>0
+      && !/korjaus|oikaisu/i.test(l.label||'')
+      && (String(l.code)==='13001'||['hourly_base','hourly_wage'].includes(String(l.category||''))
+          || /^(?:tuntipalkka|palkkiotyö)(?:\s|$)/i.test(String(l.label||''))));
+    if(bases.length===1){
+      const standard=bases[0];
+      const pieces=lines.filter(l=>String(l.code)==='13101'&&validNumber(l.quantity)&&l.quantity>0&&validNumber(l.amount)&&l.amount>=0
+        &&Math.abs(l.quantity-standard.quantity)<0.05&&!/korjaus|oikaisu/i.test(l.label||''));
+      const pay=standard.amount+(pieces.length===1?pieces[0].amount:0);
+      rates.push({date:r.values.payDate,rate:pay/standard.quantity});
+    }
+    const monthly=lines.filter(l=>validNumber(l.amount)&&l.amount>0&&!/korjaus|oikaisu/i.test(l.label||'')
+      && (String(l.category||'')==='monthly_salary'||/^kuukausipalkka(?:\s|$)/i.test(String(l.label||''))));
+    if(monthly.length===1)monthlyRates.push({date:r.values.payDate,amount:monthly[0].amount});
+    if(validNumber(r.values?.kta)&&r.values.kta>0)ktaRates.push({date:r.values.payDate,rate:r.values.kta});
+    const gross=r.values?.grossPay;
+    if(validNumber(gross)&&gross>0){
+      const codes=['90100','90200','90400','90920'];
+      const matching=codes.map(code=>lines.find(l=>String(l.code)===code&&validNumber(l.amount)&&l.amount<0));
+      if(matching.every(Boolean)){const otherRate=matching.reduce((s,l)=>s-Math.min(0,l.amount),0)/gross*100;
+        if(otherRate>=0&&otherRate<=30)deductions.push({date:r.values.payDate,rate:otherRate});
+      }
+    }
+  }
+  const recentHourly=rates.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const recentMonthly=monthlyRates.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const monthlyDays=recentMonthly.slice(1).map((r,i)=>Math.abs(Date.parse(recentMonthly[i].date)-Date.parse(r.date))/86400000);
+  const monthlyCadence=monthlyDays.length>=2&&monthlyDays.every(d=>d>=25&&d<=35)
+    &&new Set(recentMonthly.slice(0,3).map(r=>r.date.slice(0,7))).size>=3;
+  const hourlyReady=recentHourly.length>=3;
+  const monthlyReady=recentMonthly.length>=3&&monthlyCadence;
+  // Never extrapolate a mixed or undocumented wage model as if it were certain.
+  const wageModel=!comparable?'unknown':hourlyReady&&!recentMonthly.length?'hourly':monthlyReady&&!recentHourly.length?'monthly':'unknown';
+  const avgRate=wageModel==='hourly'?median(recentHourly.map(r=>r.rate)):null;
+  const monthlyRate=wageModel==='monthly'?median(recentMonthly.map(r=>r.amount)):null;
+  const recentKta=ktaRates.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const ktaRate=!comparable?null:median(recentKta.map(r=>r.rate));
+  const baseEstimate=avgRate!==null?Math.round((avgRate*weeklyHours*52)/100)*100
+    :monthlyRate!==null?Math.round(monthlyRate*12/100)*100:null;
+  const newest=rows.at(-1);
+  const latestYtd=comparable && rows.filter(r=>r.values.payDate===newest?.values.payDate).length===1 && validNumber(newest?.values.ytdTaxableIncome) ? newest : null;
+  const latestDeductions=comparable && deductions.sort((a,b)=>b.date.localeCompare(a.date))[0];
+  return {year,comparable,importedGross,records:rows.length,excludedConflicts:conflicted,lineCoverage:linesObserved,total:yearly.length,
+    holiday:holidayItems?Math.round(holiday*100)/100:null,
+    bonus:bonusItems?Math.round(bonus*100)/100:null,
+    other:other?Math.round(other*100)/100:null,
+    baseEstimate,avgHourlyRate:avgRate,monthlyRate,wageModel,ktaRate,
+    rateSamples:recentHourly.length,ktaSamples:comparable?recentKta.length:0,
+    monthlySamples:recentMonthly.length,weeklyHours,
+    deductionsRate:latestDeductions?Math.round(latestDeductions.rate*100)/100:null,
+    latestYtd:latestYtd?latestYtd.values.ytdTaxableIncome:null,
+    latestYtdDate:latestYtd?latestYtd.values.payDate:null};
+}
+globalThis.PalkkaPlannerHistory={historySuggestions};
+})();
+</script>
+<script id="planner-core">
+(function(){
+  'use strict';
+  const finite=(v)=>typeof v==='number'&&Number.isFinite(v);
+  function readPositive(v,name,max=1000000){if(!finite(v)||v<0||v>max)throw new Error(name+' on virheellinen');return v;}
+  // The single source of the special-case 16 h/payline estimate.
+  // A preview is NOT permission to apply any collective-agreement rules.
+  function weekendPaylineEstimate(sat,sun,hourlyRate,ktaRate) {
+    readPositive(sat,'Lauantain tunnit',24);
+    readPositive(sun,'Sunnuntain tunnit',24);
+    readPositive(hourlyRate,'Perustuntiansio',1000);
+    readPositive(ktaRate,'KTA',1000);
+    if(!(hourlyRate>0&&ktaRate>0))throw new Error('Palkkalajiarvio vaatii positiiviset tuntiansion ja KTA:n.');
+    const regular=sat+sun;
+    const eligible=Math.min(8,sat)+Math.min(8,sun);
+    const baseAmount=regular*hourlyRate;
+    const weekly50=.5*Math.min(8,eligible)*ktaRate;
+    const weekly100=Math.max(0,eligible-8)*ktaRate;
+    const daily100=(Math.max(0,sat-8)+Math.max(0,sun-8))*ktaRate;
+    const sunday=sun*ktaRate;
+    const rest=sun*ktaRate;
+    return {gross:baseAmount+weekly50+weekly100+daily100+sunday+rest,
+      breakdown:{baseAmount,weekly50,weekly100,daily100,sunday,rest}};
+  }
+  function computePlan(config){
+    const c={...config};
+    const count=readPositive(c.weekends,'Viikonloppujen lukumäärä',52);
+    if(!Number.isInteger(count))throw new Error('Viikonloppujen määrän tulee olla kokonaisluku');
+    const sat=readPositive(c.sat,'Lauantain tunnit',24),sun=readPositive(c.sun,'Sunnuntain tunnit',24);
+    const base=readPositive(c.baseGross,'Perusansiot'),holiday=readPositive(c.holiday,'Lomarahat');
+    const bonus=readPositive(c.bonus,'Bonus'),other=readPositive(c.other,'Muut erät');
+    const raise=readPositive(c.raise,'Palkankorotus',50);
+    const raiseMonth=readPositive(c.raiseMonth,'Korotuksen kuukausi',12);
+    if(!Number.isInteger(raiseMonth)||raiseMonth<1)throw new Error('Virheellinen korotuksen kuukausi');
+    const weekendGross=readPositive(c.weekendGross,'Viikonlopun lisäbrutto',100000);
+    const limitA=readPositive(c.limitA,'A-tuloraja'),limitB=readPositive(c.limitB,'B-tuloraja');
+    const rateA=readPositive(c.rateA,'A-perusprosentti',100),rateB=readPositive(c.rateB,'B-perusprosentti',100);
+    const extraA=readPositive(c.extraA,'A-lisäprosentti',100),extraB=readPositive(c.extraB,'B-lisäprosentti',100);
+    const otherDeductions=readPositive(c.otherDeductions,'Muut vähennykset',50);
+    if(Math.max(rateA,rateB,extraA,extraB)+otherDeductions>100)throw new Error('Pidätys ja muut vähennykset eivät voi yhteensä ylittää 100 %');
+    const weekendMethod=c.weekendMethod||'manual';
+    if(!['manual','paylines'].includes(weekendMethod))throw new Error('Tuntematon viikonlopun laskentatapa');
+    let grossPerWeekend,breakdown=null;
+    if(weekendMethod==='paylines'){
+      if(c.rulesConfirmed!==true)throw new Error('Vahvista ensin tämän palkkalajimallin korvaussäännöt. Kaava ei sovi automaattisesti kaikille.');
+      const hourlyRate=readPositive(c.hourlyRate,'Perustuntiansio',1000),ktaRate=readPositive(c.ktaRate,'KTA',1000);
+      if(hourlyRate===0||ktaRate===0)throw new Error('Palkkalajiarvio vaatii tuntiansion ja KTA:n. Tuo palkkahistoria tai täytä kentät itse.');
+      const estimate=weekendPaylineEstimate(sat,sun,hourlyRate,ktaRate);
+      grossPerWeekend=estimate.gross;
+      breakdown=estimate.breakdown;
+    }else grossPerWeekend=weekendGross*(sat+sun)/16;
+    if(count>0&&sat+sun>0&&grossPerWeekend===0)throw new Error('Anna viikonlopun oma lisäbruttoarvio tai vahvista soveltuva palkkalajimalli. Nolla ei ole ansioennuste.');
+    const baseline=base*(1+(raise/100)*(13-raiseMonth)/12)+holiday+bonus+other;
+    const net=(gross,limit,rate,extra)=>gross*(1-otherDeductions/100)-Math.min(gross,limit)*rate/100-Math.max(0,gross-limit)*extra/100;
+    const series=Array.from({length:53},(_,n)=>{
+      const gross=baseline+n*grossPerWeekend;
+      const netA=net(gross,limitA,rateA,extraA),netB=net(gross,limitB,rateB,extraB);
+      return {n,gross,netA,netB,gainA:n?netA-net(baseline+(n-1)*grossPerWeekend,limitA,rateA,extraA):0,gainB:n?netB-net(baseline+(n-1)*grossPerWeekend,limitB,rateB,extraB):0};
+    });
+    function crossing(limit){if(baseline>limit)return 0;if(grossPerWeekend===0)return null;const n=Math.floor((limit-baseline)/grossPerWeekend)+1;return n<=52?n:null;}
+    return {baseline,grossPerWeekend,breakdown,series,current:series[count],hours:count*(sat+sun),free:52-count,crossA:crossing(limitA),crossB:crossing(limitB)};
+  }
+  // Signed annual take-home gap. Do not reset the series at N=0:
+  // a tax-card advantage may already exist without overtime weekends.
+  function netDifferenceAnalysis(series){
+    if(!Array.isArray(series)||!series.length || series.some(p=>!Number.isInteger(p.n)||!finite(p.netA)||!finite(p.netB)))
+      throw new Error('Nettoeron pisteet ovat virheellisiä');
+    const EPS=0.005;
+    const data=series.map(p=>({n:p.n,difference:p.netA-p.netB}));
+    const first=data.find(p=>Math.abs(p.difference)>EPS);
+    if(!first)return {data,leader:null,peak:null,decline:null,lost:null,reversal:null,current:data.at(-1)};
+    const sign=Math.sign(first.difference);
+    const score=p=>sign*p.difference;
+    // The largest lead for the side that is ahead first. Equal peaks choose the earliest.
+    const peak=data.reduce((best,p)=>score(p)>score(best)+EPS?p:best,data[0]);
+    const after=data.filter(p=>p.n>peak.n);
+    const decline=after.find(p=>score(p)<score(peak)-EPS)||null;
+    const lost=data.find(p=>p.n>=first.n && sign*p.difference<=EPS)||null;
+    const reversal=data.find(p=>p.n>=first.n && sign*p.difference< -EPS)||null;
+    return {data,leader:sign>0?'A':'B',peak,decline,lost,reversal,current:data.at(-1)};
+  }
+  function rateSensitivity(series,config,margin){
+    if(!Array.isArray(series)||!series.length||series.some(p=>!Number.isInteger(p.n)||!finite(p.gross)||p.gross<0))
+      throw new Error('Herkkyysvertailun tulopisteet ovat virheellisiä');
+    if(![0,1,2].includes(margin))throw new Error('Koevaihtelun tulee olla 0, 1 tai 2 prosenttiyksikköä');
+    const c=config;
+    for(const key of ['limitA','limitB','rateA','rateB','extraA','extraB','otherDeductions'])
+      if(!finite(c[key])||c[key]<0||c[key]>(key==='otherDeductions'?50:key.startsWith('limit')?1000000:100))
+        throw new Error('Herkkyysvertailun verokorttitiedoissa on virhe');
+    if(Math.max(c.rateA,c.rateB,c.extraA,c.extraB)+c.otherDeductions>100)
+      throw new Error('Pidätys ja vähennykset ylittävät 100 %');
+    const allowed=100-c.otherDeductions;
+    const rate=(v,offset)=>Math.max(0,Math.min(allowed,v+offset));
+    const net=(gross,limit,basic,extra)=>gross*(1-c.otherDeductions/100)
+      -Math.min(gross,limit)*basic/100-Math.max(0,gross-limit)*extra/100;
+    return series.map(p=>{
+      const gross=p.gross;
+      const normal=net(gross,c.limitA,c.rateA,c.extraA)-net(gross,c.limitB,c.rateB,c.extraB);
+      const low=net(gross,c.limitA,rate(c.rateA,margin),rate(c.extraA,margin))
+        -net(gross,c.limitB,rate(c.rateB,-margin),rate(c.extraB,-margin));
+      const high=net(gross,c.limitA,rate(c.rateA,-margin),rate(c.extraA,-margin))
+        -net(gross,c.limitB,rate(c.rateB,margin),rate(c.extraB,margin));
+      return {n:p.n,low,high,normal};
+    });
+  }
+  function minimumWeekendsForNet(series,target,card,limit=null){
+    if(!finite(target)||target<0||target>10000000)throw new Error('Virheellinen vuosinettotavoite');
+    if(!['A','B'].includes(card))throw new Error('Tuntematon verokorttivaihtoehto');
+    if(limit!==null&&(!finite(limit)||limit<0||limit>10000000))throw new Error('Tuloraja on virheellinen');
+    if(!Array.isArray(series)||series.length!==53||
+      series.some((p,i)=>p.n!==i||!finite(p.gross)||p.gross<0||!finite(p.netA)||!finite(p.netB)))
+      throw new Error('Viikonloppuvaihtoehtojen aikasarja ei ole täydellinen');
+    const choice=series.find(p=>p['net'+card]>=target-.005 && (limit===null||p.gross<=limit+.005));
+    return choice?{n:choice.n,free:52-choice.n,gross:choice.gross,net:choice['net'+card]}:null;
+  }
+  globalThis.PalkkaPlannerCore={computePlan,weekendPaylineEstimate,netDifferenceAnalysis,rateSensitivity,minimumWeekendsForNet};
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  const el=id=>document.getElementById(id),money=v=>Math.round(v).toLocaleString('fi-FI')+' €',pct=v=>v.toLocaleString('fi-FI')+' %';
+  const keys=['planYear','weekends','sat','sun','baseGross','holiday','bonus','other','raise','raiseMonth','weekendGross','hourlyRate','ktaRate','limitA','limitB','rateA','rateB','extraA','extraB','otherDeductions'];
+  const inputs=keys.map(el);
+  const span=(s)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;');
+  const finiteCoordinate=v=>typeof v==='number'&&Number.isFinite(v);
+  const crossingText=n=>n===0?'jo ilman viikonlopputöitä':n===null?'ei 0–52 viikonlopulla':n+'. työviikonlopun kohdalla';
+  function lineChart(series,defs,{minY=null,maxY=null,axisSuffix='',showZero=false,markers=[] }={}){
+    const W=740,H=267,l=68,r=20,t=23,b=43;
+    const vals=series.flatMap(q=>defs.map(d=>q[d.key]));
+    const lo=minY===null?Math.min(...vals):minY,hi0=maxY===null?Math.max(...vals):maxY,hi=hi0===lo?hi0+1:hi0;
+    const x=n=>l+n/52*(W-l-r),y=v=>t+(hi-v)/(hi-lo)*(H-t-b);
+    let html=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${axisSuffix===' €'?'Eurojen':'Työviikonloppujen'} vertailukäyrä">`;
+    for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;const tick=Math.abs(hi-lo)<6000?Math.round(v).toLocaleString("fi-FI"):Math.round(v/1000)+"k";html+=`<line class="gridline" x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${tick}</text>`;}
+    if(showZero && lo<=0 && hi>=0)html+=`<line x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}" stroke="#bac9dd" stroke-width="1.5" stroke-dasharray="6 5" aria-label="Nollaero"/>`;
+    for(const n of [0,13,26,39,52])html+=`<text x="${x(n)}" y="${H-13}" text-anchor="middle">${n}</text>`;
+    for(const d of defs){html+=`<polyline class="line" stroke="${d.color}" ${d.dashed?'stroke-dasharray="6 5" opacity="0.65"':''} points="${series.map(v=>x(v.n)+','+y(v[d.key])).join(' ')}"/>`;}
+    for(const mark of markers){
+      const point=series.find(v=>v.n===mark.n);
+      if(!point||!finiteCoordinate(point[mark.key]))continue;
+      html+=`<circle cx="${x(mark.n)}" cy="${y(point[mark.key])}" r="5.5" stroke="#0b1221" stroke-width="2" fill="${mark.color}" aria-label="${span(mark.label)}"/>`;
+    }
+    html+=`<text x="${W/2}" y="${H-1}" text-anchor="middle">Työviikonloppuja vuodessa</text></svg>`;
+    return html;
+  }
+  // Comparison point selection: shared early comparison milestones plus user-specific choices.
+  // The threshold's first exceeding weekend is always shown alongside the last under the limit.
+  function comparisonPoints(plan,chosen){
+    const rows=new Map();
+    const add=(n,note)=>{if(!Number.isInteger(n)||n<0||n>52)return;const notes=rows.get(n)||[];if(!notes.includes(note))notes.push(note);rows.set(n,notes);};
+    add(0,'Ei viikonlopputöitä');
+    add(3,'Alkuvertailu');
+    add(5,'Alkuvertailu');
+    add(10,'Alkuvertailu');
+    add(chosen,'Oma valinta');
+    add(chosen-1,'Yksi vähemmän');
+    add(chosen+1,'Yksi enemmän');
+    add(52,'Kaikki viikonloput');
+    for(const [n,label] of [[plan.crossA,'A'],[plan.crossB,'B']]){
+      if(n===null)continue;
+      if(n===0){add(0,label+': raja jo ylitetty');continue;}
+      add(n-1,label+': ennen rajaa');
+      add(n,label+': raja ylittyy');
+    }
+    return [...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([n,notes])=>({n,notes}));
+  }
+  globalThis.PalkkaComparison={comparisonPoints};
+  function read(){return {...Object.fromEntries(keys.map(k=>[k,Number(el(k).value)])),weekendMethod:el('weekendMethod').value,rulesConfirmed:el('rulesConfirmed').checked};}
+  function render(){
+    const planYear=Number(el('planYear').value);
+    if(!Number.isInteger(planYear)||planYear<2020||planYear>2100){el('validation').textContent='Valitse kelvollinen suunnitteluvuosi.';el('validation').classList.add('error');return;}
+    el('weekendsRange').value=el('weekends').value;
+    for(const chip of document.querySelectorAll('[data-weekends]'))chip.classList.toggle('active',Number(chip.dataset.weekends)===Number(el('weekends').value));
+    let c,plan;
+    try{c=read();plan=PalkkaPlannerCore.computePlan(c);}catch(err){el('validation').textContent=err.message;el('validation').classList.add('error');for(const id of ['hoursResult','freeResult','grossResult','hoursResult2','netA','netB','crossing','grossChart','netChart','netDifferenceChart','netDifferenceSummary','sensitivitySummary','inverseGoalResults','nextImpact','samples','allSamples','weekendBreakdown'])el(id).replaceChildren();return;}
+    el('manualWeekendField').hidden=Boolean(plan.breakdown);
+    if(plan.breakdown){
+      const b=plan.breakdown;
+      el('weekendBreakdown').textContent=`Palkkalajiarvio ${c.sat}+${c.sun} h: perustunnit ${money(b.baseAmount)}, viikkoylityölisät ${money(b.weekly50+b.weekly100)}, päivittäiset lisät ${money(b.daily100)}, sunnuntaityö ${money(b.sunday)}, viikkovapaa ${money(b.rest)}. Yhteensä noin ${money(plan.grossPerWeekend)} brutto / viikonloppu (ennen työaikapankin vaikutusta).`;
+    }else el('weekendBreakdown').textContent=`Manuaalinen arvio: 16 h ${money(c.weekendGross)} → valituilla ${c.sat+c.sun} tunnilla ${money(plan.grossPerWeekend)} brutto / viikonloppu. Lineaarinen skaalaus ei huomioi ylityörajojen vaihtumista.`;
+    el('validation').classList.remove('error');el('validation').textContent='Vuoden '+planYear+' skenaario. Veroprosentit ja tulorajat ovat käyttäjän tarkistettavia oletuksia, eivät verottajan laskemia.';
+    el('hoursResult').textContent=plan.hours.toLocaleString('fi-FI')+' h';el('hoursResult2').textContent=plan.hours.toLocaleString('fi-FI')+' h';el('freeResult').textContent=plan.free.toLocaleString('fi-FI');
+    el('grossResult').textContent=money(plan.current.gross);el('netA').textContent=money(plan.current.netA);el('netB').textContent=money(plan.current.netB);
+    el('crossing').innerHTML=`A: ${money(c.limitA)} ylittyy <b>${crossingText(plan.crossA)}</b>.<br>B: ${money(c.limitB)} ylittyy <b>${crossingText(plan.crossB)}</b>.<br><span class="hint">Ilman viikonloppuja vuosibrutto olisi ${money(plan.baseline)}. Yksi valitun tuntimäärän viikonloppu lisää noin ${money(plan.grossPerWeekend)}.</span>`;
+    const s=plan.series;
+    const goalRaw=el('inverseNetGoal').value.trim();
+    if(goalRaw==='') el('inverseGoalResults').textContent='Anna nettotavoite nähdäksesi tarvittavan vähimmäistyömäärän.';
+    else {
+      const target=Number(goalRaw);
+      if(!Number.isFinite(target)||target<0||target>10000000)
+        el('inverseGoalResults').textContent='Anna kelvollinen vuosinettotavoite (0–10 000 000 €).';
+      else {
+        const capped=el('inverseKeepUnderLimit').checked;
+        const line=card=>{
+          const result=PalkkaPlannerCore.minimumWeekendsForNet(s,target,card,capped?c['limit'+card]:null);
+          return result?card+': vähintään '+result.n+' työviikonloppua, '+result.free+
+            ' täysin vapaata. Vuoden nettomalli '+money(result.net)+
+            (result.gross>c['limit'+card]?' (verokortin tuloraja ylittyy).':'.'):
+            card+': nettotavoite ei toteudu 0–52 viikonlopulla'+(capped?' annetun tulorajan sisällä.':'.');
+        };
+        el('inverseGoalResults').textContent=line('A')+' '+line('B');
+      }
+    }
+    el('grossChart').innerHTML=lineChart(s.map(v=>({...v,limitA:c.limitA,limitB:c.limitB})),[{key:'gross',color:'#7cb4fc'},{key:'limitA',color:'#64d5b9'},{key:'limitB',color:'#f9c880'}],{axisSuffix:' €'});
+    el('netChart').innerHTML=lineChart(s.slice(1),[{key:'gainA',color:'#7cb4fc'},{key:'gainB',color:'#f9c880'}],{minY:0,axisSuffix:' €'});
+    const diff=PalkkaPlannerCore.netDifferenceAnalysis(s);
+    const diffs=diff.data;
+    const margin=Number(el('rateUncertainty').value);
+    const envelope=PalkkaPlannerCore.rateSensitivity(s,c,margin);
+    const plotData=diffs.map((p,i)=>({...p,low:envelope[i].low,high:envelope[i].high}));
+    const low=Math.min(0,...plotData.map(p=>p.low));
+    const high=Math.max(0,...plotData.map(p=>p.high));
+    const scenario=envelope[c.weekends];
+    const nominal=scenario.normal;
+    const fmtSigned=v=>(v>=0?'+':'−')+money(Math.abs(v));
+    const uncertain=scenario.low<=0.005 && scenario.high>=-0.005;
+    const verdict=margin===0?'Ei lisäepävarmuutta: vertailussa ovat vain syötetyt prosentit.'
+      :uncertain?'A:n ja B:n paremmuus ei ole vakaa tämän koevaihtelun sisällä.'
+      :scenario.low>0?'A jää edelle kaikissa tämän koevaihtelun ääriesimerkeissä.'
+      :'B jää edelle kaikissa tämän koevaihtelun ääriesimerkeissä.';
+    el('sensitivitySummary').textContent='Oma valinta ('+c.weekends+' viikonloppua): A − B = '+fmtSigned(nominal)+'. '+
+      (margin?'Ääriarvojen vaihteluväli '+fmtSigned(scenario.low)+' … '+fmtSigned(scenario.high)+'. ':'')+verdict;
+    const marker=[...(diff.peak?[{n:diff.peak.n,key:'difference',color:'#f9c880',label:'Suurin etumatka'}]:[]),
+      {n:c.weekends,key:'difference',color:'#64d5b9',label:'Oma valinta'}];
+    el('netDifferenceChart').innerHTML=lineChart(plotData,[
+      {key:'difference',color:'#7cb4fc'},
+      ...(margin?[{key:'low',color:'#f9c880',dashed:true},{key:'high',color:'#f9c880',dashed:true}]:[])
+    ],{minY:low,maxY:high,axisSuffix:' €',showZero:true,markers:marker});
+    if(!diff.leader){
+      el('netDifferenceSummary').textContent='Näillä oletuksilla A:n ja B:n nettosummissa ei ole eroa millään 0–52 viikonlopun työmäärällä.';
+    }else{
+      const start=diff.leader;
+      const peakText=diff.peak.n===0?'jo ilman viikonlopputöitä':diff.peak.n+'. työviikonlopun kohdalla';
+      const declineText=diff.decline?' etumatka alkaa pienentyä '+diff.decline.n+'. viikonlopulla.':' etumatka ei pienene tässä 0–52 viikonlopun vertailussa.';
+      const lostText=diff.reversal?' Rahallinen etu vaihtuu '+(start==='A'?'B:lle':'A:lle')+' '+diff.reversal.n+'. viikonlopulla.'
+        :diff.lost?' Etumatka poistuu '+diff.lost.n+'. viikonlopulla.':'';
+      const selected=diff.data[c.weekends].difference;
+      const selectedText=Math.abs(selected)<0.005?'A ja B ovat tasoissa':(selected>0?'A:n':'B:n')+' etu '+money(Math.abs(selected));
+      el('netDifferenceSummary').textContent=start+':n suurin laskennallinen etumatka on '+money(Math.abs(diff.peak.difference))+' '+peakText+'.'+declineText+lostText+
+        ' Oma valinta ('+c.weekends+' viikonloppua): '+selectedText+'.';
+    }
+    if(c.weekends<52){const next=s[c.weekends+1];el('nextImpact').textContent=`Seuraava (${c.weekends+1}.) työviikonloppu: vaihtoehdolla A arvioitu lisänetto ${money(next.gainA)}, vaihtoehdolla B ${money(next.gainB)}. Erotus kertoo ennakonpidätyksen ajoituksen vaikutuksesta, ei lopullisen veron erosta.`;}
+    else el('nextImpact').textContent='52 viikonloppua valittuna. Simuloitavan vuoden kaikki viikonloput on käytetty.';
+    const renderRow=(n,notes=[])=>{
+      const p=s[n];
+      const reasons=notes.filter(note=>note!=='Yksi vähemmän'&&note!=='Yksi enemmän');
+      const displayNotes=(reasons.length?reasons:notes).map(note=>`<span class="point-note">${span(note)}</span>`).join('');
+      const cls=n===c.weekends?'selected-point':notes.some(note=>note.includes('raja'))?'threshold-point':'';
+      return `<tr class="${cls}"><td><span class="point-count">${n}</span>${displayNotes}</td><td>${span(money(p.gross))}</td><td>${span(money(p.netA))}</td><td>${span(money(p.netB))}</td></tr>`;
+    };
+    el('samples').innerHTML=comparisonPoints(plan,c.weekends).map(point=>renderRow(point.n,point.notes)).join('');
+    el('allSamples').innerHTML=s.map(({n})=>renderRow(n)).join('');
+  }
+  for(const input of inputs)input.addEventListener('input',render);
+  el('weekendMethod').addEventListener('change',render);
+  el('rulesConfirmed').addEventListener('change',render);
+  el('rateUncertainty').addEventListener('change',render);
+  el('inverseNetGoal').addEventListener('input',render);
+  el('inverseKeepUnderLimit').addEventListener('change',render);
+  el('weekendsRange').addEventListener('input',()=>{el('weekends').value=el('weekendsRange').value;render();});
+  for(const chip of document.querySelectorAll('[data-weekends]'))chip.addEventListener('click',()=>{el('weekends').value=chip.dataset.weekends;render();});
+  const historyInput=el('historyInput');
+  let lastHistory=null, lastPayload=null;
+  let weekendHistoryProposal=null;
+  const suggestedFields = new Set();
+  // Estimate only from one comparable salary source with >=3 hourly examples
+  // and explicit KTA evidence. Never infer an actual weekend from a payslip.
+  function showWeekendHistoryProposal(){
+    const info=el('weekendDataExplanation'),use=el('weekendUseHistoryGross');
+    weekendHistoryProposal=null;
+    use.disabled=true;
+    el('weekendDataGross').textContent='–';
+    if(!lastHistory?.comparable||lastHistory.wageModel!=='hourly'||
+       lastHistory.rateSamples<3||lastHistory.ktaSamples<1||
+       !(lastHistory.avgHourlyRate>0&&lastHistory.ktaRate>0)){
+      info.textContent='Ei riittävää saman tulolähteen tuntipalkka- ja KTA-dataa. Täytä 16 h brutto itse; arvoa ei arvata.';
+      return;
+    }
+    try {
+      const hourly=Math.round(lastHistory.avgHourlyRate*100)/100;
+      const kta=Math.round(lastHistory.ktaRate*100)/100;
+      const estimate=PalkkaPlannerCore.weekendPaylineEstimate(8,8,hourly,kta);
+      if(!(estimate.gross>0&&estimate.gross<100000))throw new Error('Virheellinen arvio');
+      weekendHistoryProposal={
+        gross:Math.round(estimate.gross*100)/100,
+        year:lastHistory.year,hourly,kta,
+        rateSamples:lastHistory.rateSamples,ktaSamples:lastHistory.ktaSamples,
+        breakdown:estimate.breakdown
+      };
+      el('weekendDataGross').textContent=money(weekendHistoryProposal.gross)+' brutto';
+      const b=estimate.breakdown;
+      info.textContent='Palkkahistorian '+lastHistory.year+': tuntipalkka '+
+        hourly.toFixed(2).replace('.',',')+' €/h ('+lastHistory.rateSamples+
+        ' havaintoa), KTA '+kta.toFixed(2).replace('.',',')+' €/h ('+
+        lastHistory.ktaSamples+' havaintoa). 8+8 h erityismalli: perustunnit '+
+        money(b.baseAmount)+', ylityökorotukset '+money(b.weekly50+b.weekly100)+
+        ', sunnuntai '+money(b.sunday)+', viikkovapaa '+money(b.rest)+
+        '. Ei havaittu toteutunut viikonloppupalkka. '+
+        (el('rulesConfirmed').checked
+          ?'Voit hyväksyä ehdotuksen tai syöttää oman summan.'
+          :'Vahvista ensin alempaa, että nämä korvaussäännöt koskevat omaa työtäsi.');
+      use.disabled=!el('rulesConfirmed').checked;
+    }catch{
+      info.textContent='Palkkatiedoista ei saatu kelvollista 16 tunnin arviota. Täytä summa itse.';
+    }
+  }
+  el('weekendUseHistoryGross').addEventListener('click',()=>{
+    if(!weekendHistoryProposal||!el('rulesConfirmed').checked)return;
+    // Explicit user action only. Manual model continues to govern A/B/C.
+    el('weekendGross').value=weekendHistoryProposal.gross.toFixed(2);
+    el('weekendMethod').value='manual';
+    el('weekendGross').dispatchEvent(new Event('input',{bubbles:true}));
+    el('weekendDataExplanation').textContent+=' Ehdotus siirretty 16 h kenttään. Tarkista TES, viikkolepo ja työaikapankki ennen käyttöä.';
+  });
+  el('rulesConfirmed').addEventListener('change',showWeekendHistoryProposal);
+  for (const key of ['baseGross','otherDeductions','hourlyRate','ktaRate'])
+    el(key).addEventListener('input', () => suggestedFields.delete(key));
+  function clearSourceSuggestions() {
+    if (!suggestedFields.size) return;
+    for (const key of suggestedFields) el(key).value='';
+    suggestedFields.clear();
+    render();
+  }
+  const displayOrDash=v=>typeof v==='number'&&Number.isFinite(v)?money(v):'Ei luotettavaa tietoa';
+  const setStatus=(txt,error=false)=>{el('historyStatus').textContent=txt;el('historyStatus').classList.toggle('error',error);};
+  function showHistory(r){
+    lastHistory=r;
+    showWeekendHistoryProposal();
+    if (!r.comparable) clearSourceSuggestions();
+    const modelText=r.wageModel==='hourly'?'Tuntipalkkainen malli tunnistettu ('+r.rateSamples+' laskelmaa). Vuosiansio on arvio: tuntiansio × viikkotyöaika × 52.':r.wageModel==='monthly'?'Kuukausipalkkainen malli tunnistettu ('+r.monthlySamples+' laskelmaa). Vuosiansio perustuu kuukausipalkan mediaaniin × 12.':'Palkkamallia ei tunnistettu varmasti. Perusvuosiansiota ei arvata; täytä se itse.';
+    el('wageModelNote').textContent=r.comparable ? modelText : 'Tulolähteitä on useita tai lähde puuttuu. Syötä oma koko vuoden arvio.';
+    el('historyPreview').hidden=false;
+    el('filePickerTitle').textContent='Vaihda Palkka-varmuuskopio (.json)';
+    el('histBase').textContent=displayOrDash(r.baseEstimate);
+    el('histBaseMeta').textContent=r.wageModel==='monthly'?`Kuukausipalkan mediaani ${money(r.monthlyRate)} × 12, muut lisät erikseen.`:r.wageModel==='hourly'?`Tunnistettu tuntiansio ${r.avgHourlyRate.toFixed(2).replace('.',',')} €/h × ${r.weeklyHours} h/vko × 52 viikkoa (oletus); ${r.rateSamples} havaintoa.`:'Ei perusteltua automaattista vuosiansiota.';
+    el('histHoliday').textContent=displayOrDash(r.holiday);
+    el('histHolidayMeta').textContent=`Maksettu ${r.year}, ei koko seuraavan vuoden takuu`;
+    el('histBonus').textContent=displayOrDash(r.bonus);
+    el('histBonusMeta').textContent='Aiempi tulospalkkio tai bonus. Ei oletuksena toistuva.';
+    el('histYtd').textContent=displayOrDash(r.latestYtd);
+    el('histYtdMeta').textContent=r.latestYtdDate?`Palkkapäivä ${r.latestYtdDate.split('-').reverse().join('.')}`:'Ei YTD-lukua';
+    el('historyCoverage').textContent=`${r.year}: ${r.records} palkkalaskelmaa, palkkarivit ${r.lineCoverage}/${r.records} laskelmassa.`+
+      (r.excludedConflicts?` Ristiriitaisia tietueita suljettu pois ${r.excludedConflicts}.`:'')+
+      (r.deductionsRate!==null?` Neljän tietyn palkkavähennyskoodin havaittu osuus ${r.deductionsRate.toFixed(2).replace('.',',')} %: tarkista oma vähennysrakenne.`:'')+
+      (r.other!==null?` Erillistä muuta kertakorvausta havaittu ${money(r.other)} (ei oletettu toistuvaksi).`:'');
+    if(r.importedGross!==null) el('historyCoverage').textContent+=' Tuotu brutto yhteensä '+money(r.importedGross)+'.';
+    el('applyHistory').disabled=r.baseEstimate===null && r.holiday===null && r.deductionsRate===null;
+    if(r.avgHourlyRate!==null && r.ktaRate!==null)el('historyCoverage').textContent+=` Viikonlopun laskentaan havaittu perusansio ${r.avgHourlyRate.toFixed(2)} €/h ja KTA ${r.ktaRate.toFixed(2)} €/h (tarkistettava).`;
+    el('applyHistoryBonus').disabled=r.bonus===null;
+    setStatus(`Varmuuskopio luettu onnistuneesti: ${r.year}, ${r.records} palkkalaskelmaa. Tiedoston valinta on valmis. Tarkista ehdotukset ja paina ”Käytä varmistettavia ehdotuksia”.`);
+  }
+  historyInput.addEventListener('change',async()=>{
+    const file=historyInput.files?.[0];if(!file)return;
+    el('historyPreview').hidden=true;lastHistory=null;showWeekendHistoryProposal();
+    try{
+      if(file.size>6*1024*1024)throw new Error('Tiedosto on liian suuri tähän kokeiluun (enintään 6 Mt).');
+      const payload=JSON.parse(await file.text());
+      const r=PalkkaPlannerHistory.historySuggestions(payload,Number(el('regularHours').value));
+      lastPayload=payload;
+      showHistory(r);
+    }catch(err){el('filePickerTitle').textContent='Valitse Palkka-varmuuskopio (.json)';setStatus('Tiedoston tulkinta epäonnistui: '+err.message,true);}
+    finally{historyInput.value='';}
+  });
+  el('regularHours').addEventListener('input',()=>{
+    if(!lastPayload)return;
+    try{showHistory(PalkkaPlannerHistory.historySuggestions(lastPayload,Number(el('regularHours').value)));}
+    catch(err){setStatus('Viikkotuntien tarkistus: '+err.message,true);el('applyHistory').disabled=true;}
+  });
+  el('applyHistory').addEventListener('click',()=>{
+    if(!lastHistory)return;
+    const changed=[];
+    for(const [key,v] of [['baseGross',lastHistory.baseEstimate],['holiday',lastHistory.holiday],['otherDeductions',lastHistory.deductionsRate]]){
+      if(typeof v==='number'&&Number.isFinite(v)){el(key).value=v;changed.push(key);if(key!=='holiday') suggestedFields.add(key);}
+    }
+    let weekendSuggested=false;
+    if(typeof lastHistory.avgHourlyRate==='number'&&typeof lastHistory.ktaRate==='number'){
+      el('hourlyRate').value=lastHistory.avgHourlyRate.toFixed(2);
+      el('ktaRate').value=lastHistory.ktaRate.toFixed(2);
+      suggestedFields.add('hourlyRate');suggestedFields.add('ktaRate');
+      weekendSuggested=true;
+      el('weekendMethod').value='manual';
+      el('rulesConfirmed').checked=false;
+      /* Tarkat säännöt käyttäjä avaa itse. */
+    }
+    showWeekendHistoryProposal();
+    render();
+    setStatus('Ehdotuksia siirretty ('+changed.length+' kpl). '+(weekendSuggested?'Tuntihintoja löytyi, mutta erikoista viikonloppumallia ei otettu automaattisesti käyttöön. ':'Viikonlopun korvausmallia ei tunnistettu. ')+'Bonuksia ei lisätty. Vahvista lisäbrutto ja veroprosentit.');
+  });
+  el('applyHistoryBonus').addEventListener('click',()=>{
+    if(lastHistory?.bonus===null||lastHistory===null)return;
+    el('bonus').value=lastHistory.bonus;render();
+    setStatus('Havaittu bonus lisättiin skenaarioon käyttäjän valinnalla. Sen toistumisesta ei ole takuuta.');
+  });
+  const verification=()=>{
+    const a=el('rateConfirmedA').checked,b=el('rateConfirmedB').checked;
+    el('taxRateVerification').textContent=a&&b?'Molemmat prosenttiparit merkitty OmaVerosta tarkistetuiksi. Tarkista myös tulorajan ajallinen voimassaolo.':
+      'Prosentit ovat vielä oletuksia: '+(a?'B':'A')+(a||b?' kaipaa tarkistusta.':' ja B kaipaavat tarkistusta.');
+  };
+  for(const id of ['rateConfirmedA','rateConfirmedB'])el(id).addEventListener('change',verification);
+  for(const pair of [['rateA','rateConfirmedA'],['extraA','rateConfirmedA'],['limitA','rateConfirmedA'],['rateB','rateConfirmedB'],['extraB','rateConfirmedB'],['limitB','rateConfirmedB']]){
+    el(pair[0]).addEventListener('input',()=>{el(pair[1]).checked=false;verification();});
+  }
+  const today=new Date();el('planYear').value=String(Math.min(2100,today.getFullYear()+1));
+  el('planYear').addEventListener('input',()=>{el('rateConfirmedA').checked=false;el('rateConfirmedB').checked=false;verification();});
+  verification();
+  // The parent Beta sends a private, same-origin structured backup in memory.
+  // Never persist it, and never accept messages from another origin or frame.
+  if(window.parent!==window){
+    document.documentElement.classList.add('beta-integrated');
+    let acceptedOnce=false;
+    window.addEventListener('message',event=>{
+      if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='palkka:planner:prefill')return;
+      try{
+        if(event.data.backup?.app!=='Palkka PWA'||!Array.isArray(event.data.backup.records))throw new Error('Tuntematon palkkahistorian muoto');
+        const product=document.documentElement.dataset.parentProduct||'Beta';
+        if(!event.data.backup.records.length){lastHistory=null;showWeekendHistoryProposal();clearSourceSuggestions();setStatus(product+' ei sisällä vielä vahvistettua palkkahistoriaa. Voit käyttää muokattavia esimerkkilukuja.');return;}
+        lastPayload=event.data.backup;
+        showHistory(PalkkaPlannerHistory.historySuggestions(lastPayload,Number(el('regularHours').value)));
+        if(!acceptedOnce){
+          acceptedOnce=true;
+          el('applyHistory').click();
+          setStatus(product+' ehdotti luvut paikallisesta palkkahistoriasta. Tarkista palkkamalli ja viikonlopun korvaus. Bonuksia ei lisätä automaattisesti.');
+        }else setStatus('Palkkahistoria päivitetty. Omia käsin muutettuja arvoja ei ylikirjoitettu; voit halutessasi valita ”Käytä varmistettavia ehdotuksia”.');
+      }catch(err){clearSourceSuggestions();setStatus('Palkkahistoriasta ei saatu luotettavia ehdotuksia: '+err.message,true);}
+    });
+  }
+  showWeekendHistoryProposal();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -24,12 +24,20 @@
 
     <nav class="tabs" aria-label="Päänavigaatio">
       <button class="tab active" data-view-target="tracking">Seuranta</button>
+      <button class="tab" data-view-target="analysis">Analyysi</button>
       <button class="tab" data-view-target="history">Historia</button>
       <button class="tab" data-view-target="data">Data</button>
     </nav>
 
     <section data-view="tracking">
       <section class="card upload-card">
+        <label>Tämän PDF:n tulolähde
+          <select id="incomeSourceSelect"><option value="">Lähde määrittämättä</option></select>
+        </label>
+        <details><summary>Luo tulolähde</summary>
+          <label>Oma nimi (vapaaehtoinen) <input id="incomeSourceName" maxlength="80" placeholder="Esim. Keikkatyö"></label>
+          <button type="button" id="createIncomeSource">Luo ja valitse</button>
+        </details>
         <label class="file-button">
           <input id="pdfInput" type="file" accept="application/pdf" />
           <span>Valitse palkkalaskelma PDF</span>
@@ -95,17 +103,17 @@
       <section id="conflictSection" class="card hidden">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">RISTIRIITA</p>
-            <h2>Sama palkka-aika, eri luvut</h2>
+            <p class="eyebrow">MAKSUJEN TARKISTUS</p>
+            <h2>Tarkista kaksi palkkalaskelmaa</h2>
           </div>
           <span class="badge warn">Tarkista</span>
         </div>
-        <p class="muted">Historiassa on jo laskelma samalle palkkakaudelle ja maksupäivälle, mutta yksi tai useampi arvo eroaa. Sovellus ei yhdistä niitä hiljaa.</p>
+        <p class="muted">Samaksi merkitty palkkakausi ei välttämättä tarkoita samaa maksua. Tarkista, onko kyse erillisistä tilille maksetuista palkoista vai aiemman laskelman korjauksesta.</p>
         <div id="conflictSummary" class="summary-list"></div>
         <div class="actions">
-          <button id="replaceConflictButton">Korvaa aiempi</button>
-          <button id="keepBothConflictButton" class="secondary">Säilytä molemmat</button>
-          <button id="cancelConflictButton" class="secondary">Peruuta</button>
+          <button id="replaceConflictButton">Korjauslaskelma – korvaa aiempi</button>
+          <button id="keepBothConflictButton" class="secondary">Molemmat maksettu – säilytä erillisinä ja huomioi laskennassa</button>
+          <button id="cancelConflictButton" class="secondary">En ole varma – jätä odottamaan</button>
         </div>
       </section>
 
@@ -119,6 +127,183 @@
         </div>
         <div id="dashboard" class="metrics"></div>
         <p id="dashboardNote" class="muted">Tallenna vähintään yksi palkkalaskelma.</p>
+      </section>
+    </section>
+
+    <section data-view="analysis" class="hidden">
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">JO TALLENNETUISTA PALKKALASKELMISTA</p>
+            <h2>Ansiot ja työaika</h2>
+          </div>
+          <select id="analysisYear" class="year-select" aria-label="Analyysin vuosi"></select>
+        </div>
+        <p id="analysisNote" class="muted">Lasketaan vain vahvistetuista palkkalaskelmista.</p>
+        <div id="analysisMetrics" class="metrics"></div>
+      </section>
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MAKSUPÄIVÄN MUKAAN</p>
+            <h2>Kuukausittainen palkkakehitys</h2>
+          </div>
+        </div>
+        <div class="chart-legend"><span class="legend-gross">Brutto</span><span class="legend-net">Netto</span></div>
+        <div id="monthlyChart" class="monthly-chart" role="img" aria-label="Maksettujen brutto- ja nettopalkkojen kuukausivertailu"></div>
+        <p class="muted">Tyhjät kuukaudet eivät tarkoita 0 € tuloja. Kuukausi määräytyy todellisen maksupäivän mukaan.</p>
+      </section>
+      <section class="card">
+        <p class="eyebrow">TODELLINEN MAKSU · ERILLINEN TYÖAJASTA</p>
+        <h2>Mihin brutto ja netto eroavat?</h2>
+        <div id="incomeBreakdown" class="metrics"></div>
+        <p class="muted">Bruton ja neton erotus ei ole sama asia kuin lopullinen vero. Muiden vähennysten ja oikaisujen osuus näytetään vain erotuksena, ei oleteta sen olevan tietynlainen maksu.</p>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">PALKANLISÄT · VAIN TUNNISTETTU EVIDENSSI</p>
+        <h2>Ylityöstä maksetut korotusosat</h2>
+        <div id="overtimeBreakdown" class="metrics"></div>
+        <div id="overtimeTiers" class="insight-rows"></div>
+        <p id="overtimeCaution" class="muted"></p>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">PALKKAKAUSI EI OLE MAKSUKUUKAUSI</p>
+        <h2>Työn ja palkan aikajana</h2>
+        <div id="periodSummary" class="insight-rows"></div>
+        <p class="muted">Työaikaa ei jaeta eri vuosille tai kuukausille palkkakauden päivien suhteessa. Tarvitsemme tätä varten päivittäiset työaikakirjaukset.</p>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">PAIKALLISET HAVAINNOT</p>
+        <h2>Työaikapankin kirjaukset</h2>
+        <div id="bankSummary" class="metrics"></div>
+        <p class="muted">Nämä ovat palkkalaskelmille kirjatut yksiköt, eivät vahvistettu työaikapankin saldo. Alkusaldo, siirtosäännöt ja mahdolliset muuntokertoimet tarkistetaan myöhemmin.</p>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">AVAA KUUKAUSI</p>
+        <h2>Kuukausien erittely</h2>
+        <div id="monthlyDetails" class="insight-rows"></div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">OMAT VALINNAT · EI VEROLASKURI</p>
+        <h2>Mitä lisätyöstä jää?</h2>
+        <p class="muted">Skenaario perustuu havaittuihin ylityön korotusosiin ja itse antamaasi arvioon siitä, paljonko lisäansiosta jää käteen. Se ei laske peruspalkkaa, kaikkia työkorvauksia eikä lopullista veroa.</p>
+        <div class="input-grid">
+          <label class="insight-label">Lisäansioista käteen jäävä osuus, arvio (%)
+            <input id="retainedRate" type="number" inputmode="decimal" min="1" max="100" step="1" placeholder="esim. 55" />
+          </label>
+          <label class="insight-label">Työajanseurannan vahvistamat lisätyötunnit (valinnainen)
+            <input id="confirmedOvertime" type="number" inputmode="decimal" min="0" step="0.25" placeholder="ei vielä tiedossa" />
+          </label>
+        </div>
+        <div id="overtimeScenario" class="metrics"></div>
+        <p class="muted">50 % / 100 % vertailu näyttää vain korotusosuuden esimerkin viimeisimmän tallennetun KTA:n mukaan. TES ja paikalliset käytännöt voivat poiketa.</p>
+        <div id="premiumComparison" class="insight-rows"></div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">KOKEILE ITSE · VEROKORTTIENNAKOINTI</p>
+        <h2>Milloin seuraavasta eurosta jää vähemmän?</h2>
+        <p class="muted">Kokeile, miten verokortin tuloraja vaikuttaa <strong>arvioituun lisänettoon</strong>. Tämä ei ole todellinen veroennuste eikä muuta palkkatietojasi.</p>
+        <details class="scenario-explain">
+          <summary>Mitä tarkoittavat tuloraja, lisäprosentti ja taitos?</summary>
+          <p><strong>Tuloraja:</strong> tähän asti palkasta pidätetään veroa perusprosentin mukaan. <strong>Lisäprosentti:</strong> suurempi pidätys tulorajan ylittävästä osasta. <strong>Taitos:</strong> kohta, jossa kuvion suunta muuttuu, koska seuraavasta eurosta jää vähemmän käteen. Jo ansaittu netto ei katoa.</p>
+        </details>
+        <p id="taxCardSource" class="muted"></p>
+        <div class="input-grid">
+          <label class="insight-label">Perusprosentti (%)
+            <input id="scenarioBaseRate" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="verokortilta" />
+          </label>
+          <label class="insight-label">Lisäprosentti (%)
+            <input id="scenarioExtraRate" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="verokortilta" />
+          </label>
+          <label class="insight-label">Tulorajaa jäljellä (€)
+            <input id="scenarioRemaining" type="number" inputmode="decimal" min="0" max="1000000" step="1" placeholder="täydennä tarvittaessa" />
+          </label>
+          <label class="insight-label">Muut vähennykset lisäpalkasta, oletus (%)
+            <input id="scenarioOtherRate" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="0" />
+          </label>
+        </div>
+        <p class="muted">Jos muut maksut ovat 0 %, niitä <strong>ei ole huomioitu</strong>. Perus- ja lisäprosentti voivat muuttua muutosverokortilla. Työajan ja palkan vuosi määräytyvät eri tavoin.</p>
+        <div id="scenarioTaxStatus" class="scenario-note" role="status"></div>
+        <div id="scenarioHundred" class="metrics"></div>
+        <div class="scenario-legend">
+          <span class="scenario-legend-main">Arvioitu lisänetto</span>
+          <span class="scenario-legend-compare">Vertailu ilman prosentinvaihtoa</span>
+        </div>
+        <div id="scenarioTaxChart" class="scenario-chart"></div>
+        <p id="scenarioTaxExplanation" class="muted"></p>
+        <details class="scenario-explain">
+          <summary>Mitä tämä kuva oikeasti kertoo?</summary>
+          <p>Vaaka-akseli näyttää lisää maksettua bruttopalkkaa. Pystyakseli näyttää, paljonko siitä jäisi näillä prosenttioletuksilla käteen. Toinen viiva on pelkkä vertailu: mitä jos perusprosentti jatkuisi. Jos viivat erkanevat, suurempi pidätys hidastaa nettotulojen kasvua. <strong>Tulorajan ylittäminen ei vie aiemmin ansaittua rahaa.</strong> Tämä kuva ei laske lopullista verotusta, verokortin muutoksia eikä muita tuloja.</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">TYÖVIIKONLOPPU KOKONAISUUTENA · KOKEILU</p>
+        <h2>Mitä seuraavat viikonloput tuottaisivat?</h2>
+        <p class="muted">Emme vertaa lauantaita ja sunnuntaita erillisinä vaihtoehtoina. Anna <strong>koko työviikonlopun</strong> arvioitu lisäbrutto, jossa on mukana kaikki siihen kuuluvat korvaukset. Esimerkkiluvut voi muuttaa.</p>
+        <div class="input-grid">
+          <label class="insight-label">Koko viikonlopun lisäbrutto (€) · esimerkki
+            <input id="scenarioWeekendGross" type="number" inputmode="decimal" min="1" max="10000" step="10" value="500" />
+          </label>
+          <label class="insight-label">Viikonlopun työ- ja matka-aika yhteensä (h) · arvio
+            <input id="scenarioWeekendHours" type="number" inputmode="decimal" min="1" max="80" step="0.5" value="16" />
+          </label>
+          <label class="insight-label">Montako viikonloppua vertaillaan?
+            <select id="scenarioWeekendCount" class="year-select">
+              <option value="2">2</option><option value="4" selected>4</option><option value="6">6</option><option value="8">8</option>
+            </select>
+          </label>
+          <label class="insight-label">Oman vapaa-ajan arvo (€/h) · oma arvio
+            <input id="scenarioFreeValue" type="number" inputmode="decimal" min="0" max="200" step="1" value="15" />
+          </label>
+        </div>
+        <details class="scenario-explain">
+          <summary>Mitä tarkoittaa vapaa-ajan arvo?</summary>
+          <p>Tämä on <strong>sinun oma vertailulukusi</strong>, ei rahasumma jonka saisit vapaapäivästä. Jos vapaa-ajalla on esimerkiksi 15 €/h arvo ja työviikonloppu vie 16 tuntia, vertailuarvo on 240 €. Pidätys muuttuu oletuksessa, jos verokortin tuloraja ylittyy.</p>
+        </details>
+        <div id="scenarioWeekendStatus" class="scenario-note" role="status"></div>
+        <div id="scenarioWeekendMetrics" class="metrics"></div>
+        <div class="scenario-legend">
+          <span class="scenario-legend-main">Lisänetto / viikonloppu</span>
+          <span class="scenario-legend-free">Oma vapaa-ajan vertailuarvo</span>
+        </div>
+        <div id="scenarioWeekendChart" class="scenario-chart"></div>
+        <p id="scenarioWeekendExplanation" class="muted"></p>
+        <details class="scenario-explain">
+          <summary>Mitä tarkoittaa leikkauspiste?</summary>
+          <p>Tässä se tarkoittaa ensimmäistä työviikonloppua, jonka arvioitu lisänetto jää oman vapaa-ajan vertailuarvon alle. Jos sellaista ei ole, rajaa ei löydy näillä oletuksilla. Vapaa-ajan arvo ei ole vero tai lasku, vaan itse valitsemasi vertailukohta. Palkkarivien tuntiyksiköt eivät todista todellisia tehtyjä tunteja.</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">50 / 30 / 20 · SUUNNITTELUTYÖKALU</p>
+        <h2>Mitä nettopalkasta voisi tehdä?</h2>
+        <label class="insight-label">Valitse maksettu kuukausi
+          <select id="budgetMonth" class="year-select"></select>
+        </label>
+        <div id="budgetSummary" class="metrics"></div>
+        <p class="muted">Tämä on vapaaehtoinen esimerkkijako, ei oikea kulutusseurantasi eikä ohje siitä, kuinka paljon pitäisi säästää. Lomarahat ja bonukset voivat nostaa yksittäistä kuukautta.</p>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">TAVOITTEESTA TAKAISIN</p>
+        <h2>Nettoansiotavoitteen arvio</h2>
+        <label class="insight-label">Kuukauden tavoitenetto (€)
+          <input id="netGoal" type="number" inputmode="decimal" min="0" step="10" placeholder="esim. 3000" />
+        </label>
+        <div id="netGoalResult" class="insight-rows"></div>
+        <p class="muted">Lasketaan vain aiemmin itse antamallasi käteen jäävällä prosentilla. Tämä ei ennusta henkilökohtaista tuloveroa tai palkkalaskelmaa.</p>
+      </section>
+
+      <section class="card">
+        <h2>Mitä ei ole vielä vahvistettu?</h2>
+        <p class="muted">Tehdyt ylityötunnit ja niiden todellinen lisänetto suhteessa menetettyyn vapaa-aikaan, työaikapankin vahvistettu saldo, TES-rajojen vaikutus sekä pyhäpäivä- ja vuoronvaihtosäännöt vaativat työaikajärjestelmän ja sopimuksen tiedot. Niitä ei arvata.</p>
       </section>
     </section>
 
@@ -153,7 +338,7 @@
         <p id="backupStatus" class="muted">Automaattinen käyttäjän omaan pilveen tehtävä varmuuskopiointi voidaan lisätä myöhemmin ilman, että palkkadata tarvitsee keskitettyä palvelintamme.</p>
       </section>
 
-      <section class="card">
+      <section data-settings-disclosure class="card">
         <div class="section-heading">
           <div>
             <p class="eyebrow">TIETOSUOJA</p>
@@ -185,7 +370,7 @@
         <p class="muted">Asennus puhelimeen: jos Asenna sovellus -painike ei näy, avaa selaimen valikko ja valitse Asenna sovellus tai Lisää aloitusnäyttöön. iPhonen Safarissa: Jaa → Lisää Koti-valikkoon.</p>
       </section>
 
-      <section class="card quiet-card">
+      <section data-settings-disclosure class="card quiet-card">
         <h2>Tekninen rajaus tässä versiossa</h2>
         <p class="muted">Tekstikerroksen sisältävät PDF:t ensin. Skannattuja kuvapohjaisia PDF:iä ei vielä OCR-lueta. Tuntemattomat palkkarivit säilytetään rakenteisina, jotta niitä voidaan luokitella myöhemmin ilman alkuperäisen PDF:n säilyttämistä.</p>
       </section>

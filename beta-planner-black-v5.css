@@ -1,0 +1,14 @@
+html.beta-integrated {--bg:var(--canvas);--panel:var(--surface);--soft:var(--raised);--line:var(--edge);--blue:var(--cyan);--red:var(--warn);}
+html.beta-integrated body {background:var(--canvas);color:var(--ink);}
+html.beta-integrated .card,html.beta-integrated .netref26 {background:var(--surface)!important;border:1px solid var(--edge)!important;border-radius:var(--corner);padding:9px;box-shadow:none;}
+html.beta-integrated :is(.fact,.fact.mint,.netref26-cards>div,.netref26-overtime,.status,.file-picker) {background:var(--raised);color:var(--ink);border:0;border-bottom:1px solid var(--edge);border-radius:0;box-shadow:none;}
+html.beta-integrated .fact.mint,html.beta-integrated .netref26-cards>div:first-child {background:var(--raised);border-top:1px solid var(--mint);}
+html.beta-integrated .fact strong {font-variant-numeric:tabular-nums;}
+html.beta-integrated :is(.hint,.muted,.fact small) {color:var(--sub);}
+html.beta-integrated :is(button,summary,select,.field input,.file-picker) {min-height:44px;box-sizing:border-box;align-content:center;}
+html.beta-integrated :is(button,.chip,.field input,.field select,.file-picker-action) {background:var(--well);color:var(--ink);border:1px solid var(--control-edge);border-radius:var(--tight);}
+html.beta-integrated .chip.active {background:var(--raised);color:var(--mint);border-color:var(--edge);box-shadow:inset 0 -2px var(--mint);}
+html.beta-integrated .file-picker {flex-wrap:wrap;gap:6px;min-width:0;}
+html.beta-integrated .file-picker>span:first-child {flex:1 1 125px;min-width:0;overflow-wrap:anywhere;}
+html.beta-integrated .file-picker-action {flex:0 1 auto;max-width:100%;white-space:normal;}
+html.beta-integrated .fact strong {overflow-wrap:anywhere;hyphens:auto;}
