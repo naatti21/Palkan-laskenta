@@ -180,6 +180,8 @@ test("versioned backup, malformed restore, duplicate PDF and unfamiliar PDF", as
   expect((await download).suggestedFilename()).toMatch(/^palkka-backup/);
   await page.reload();
   await ready(page);
+  await expect(tab(page, "Asetukset")).toHaveAttribute("aria-current", "page");
+  await tab(page, "Seuranta").click();
   await expect(page.locator("#retailWelcome")).toBeHidden();
   const valid = makeTextPdf([
     "PALKKALASKELMA", "Palkkakausi 1.9.2026 - 15.9.2026", "Maksupäivä 28.9.2026",
@@ -196,6 +198,46 @@ test("versioned backup, malformed restore, duplicate PDF and unfamiliar PDF", as
   await expect(page.locator("#unknownSection")).toBeVisible();
   const total = await page.evaluate(async () => (await (await import("/storage.js")).getAllRecords()).length);
   expect(total).toBe(10);
+});
+
+test("downloaded backup restores into an empty browser profile without duplicate payroll", async ({page, browser}) => {
+  await open(page);
+  await restore(page, await backup(page));
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  const downloadP = page.waitForEvent("download");
+  await page.locator("#exportButton").click();
+  const download = await downloadP;
+  const exportedBytes = await readFile(await download.path());
+  const exported = JSON.parse(exportedBytes);
+  expect(exported.records).toHaveLength(9);
+
+  const fresh = await browser.newContext({baseURL:"http://127.0.0.1:4190"});
+  try {
+    const target = await fresh.newPage();
+    await open(target);
+    await restore(target, exportedBytes);
+    await expect(target.locator("#backupStatus")).toContainText("Palautus valmis");
+    const readRestored = () => target.evaluate(async () => {
+      const storage = await import("/storage.js");
+      const records = (await storage.getAllRecords()).map(({id, values, incomeSourceId, resolution, supersedes}) => ({
+        id, payDate:values.payDate, grossPay:values.grossPay, netPay:values.netPay, incomeSourceId, resolution, supersedes
+      })).sort((a,b) => a.id.localeCompare(b.id));
+      const sources = (await storage.getIncomeSources()).map(({id, name}) => ({id, name})).sort((a,b) => a.id.localeCompare(b.id));
+      return {records, sources};
+    });
+    const first = await readRestored();
+    expect(first.records).toEqual(exported.records.map(({id, values, incomeSourceId, resolution, supersedes}) => ({
+      id, payDate:values.payDate, grossPay:values.grossPay, netPay:values.netPay, incomeSourceId, resolution, supersedes
+    })).sort((a,b) => a.id.localeCompare(b.id)));
+    expect(first.sources).toEqual(exported.incomeSources.map(({id, name}) => ({id, name})).sort((a,b) => a.id.localeCompare(b.id)));
+    expect(first.records.find(record => record.id === "example-7").supersedes).toContain("synthetic-original");
+
+    await restore(target, exportedBytes);
+    await expect(target.locator("#backupStatus")).toContainText("Palautus valmis: 0 uutta");
+    expect(await readRestored()).toEqual(first);
+  } finally {
+    await fresh.close();
+  }
 });
 
 test("closing the import sheet's page discards queued files but preserves committed payroll", async ({page, context}) => {
@@ -379,7 +421,7 @@ test("batch import resumes automatically after resolving an ambiguous PDF", asyn
     {name:"03-loppujono.pdf",mimeType:"application/pdf",buffer:pdf("28.10.2026","1.10.2026 - 15.10.2026","2 050,00","27 000,00")}
   ]);
   page.once("dialog",dialog=>dialog.accept());
-  await page.locator("#betaBatchNext").click();
+  await page.getByRole("button",{name:"Tallenna palkkalaskelmat",exact:true}).click();
   await expect(page.locator("#conflictSection")).toBeVisible();
   await expect(page.locator("#betaBatchContinue")).toHaveCount(0);
   await expect(page.locator("#betaBatchFiles li").nth(2)).toContainText("Odottaa");
