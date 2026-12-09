@@ -1,0 +1,72 @@
+import { test, expect } from "@playwright/test";
+
+const tab = (page, name) => page.getByRole("button", {name, exact: true});
+
+async function openPlanner(page) {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00+02:00"));
+  await page.setViewportSize({width: 360, height: 800});
+  await page.goto("/");
+  await expect(page.locator("#dashboardYear option").first()).toBeAttached();
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await frame.locator("#planYear").fill("2026");
+  await frame.locator("#baseGross").fill("35000");
+  await frame.locator("#weekendGross").fill("1000");
+  for (const id of ["holiday", "bonus", "other", "raise"]) await frame.locator("#" + id).fill("0");
+  await frame.locator("#limitA").fill("43000");
+  await frame.locator("#betaWeekendsA").fill("3");
+  return frame;
+}
+
+test("Laskuri headline chart reads A, B and C by tap and arrow keys", async ({page}) => {
+  const frame = await openPlanner(page);
+  const chart = frame.locator("#retailHeadlineChart");
+  await expect(chart.locator("polyline")).toHaveCount(3);
+  await expect(chart.locator(".retail-chart-readout")).toContainText("3 työviikonloppua");
+  await expect(chart.locator(".retail-chart-readout")).toHaveClass(/is-choice/);
+  // The readout follows the keyboard without changing the planner's own input.
+  await chart.locator("svg").focus();
+  await page.keyboard.press("End");
+  await expect(chart.locator(".retail-chart-readout")).toContainText("52 työviikonloppua");
+  await expect(frame.locator("#weekends")).toHaveValue("3");
+  const box = await chart.locator("svg").boundingBox();
+  await page.mouse.click(box.x + 46 * box.width / Math.max(260, box.width) + 2, box.y + box.height / 2);
+  await expect(chart.locator(".retail-chart-readout")).toContainText(/^0 työviikonloppua/);
+  // Changing an input redraws the headline (the A limit crossing marker moves).
+  await expect(chart.locator(".limit-label")).toContainText(["A raja"]);
+  await frame.locator("#betaWeekendsA").fill("10");
+  await expect(chart.locator(".retail-chart-readout")).toContainText("10 työviikonloppua");
+  expect(await chart.locator("svg").evaluate(svg => svg.scrollWidth <= svg.parentElement.clientWidth + 1)).toBe(true);
+});
+
+test("detailed curves open from Laskuri into Analyysi > Ennuste", async ({page}) => {
+  const frame = await openPlanner(page);
+  await expect(frame.locator("#curves-title")).toBeHidden();
+  await frame.getByRole("button", {name: "Avaa Ennuste"}).click();
+  await expect(tab(page, "Ennuste")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#beta-topic-forecast")).toBeVisible();
+  await expect(page.locator("#beta-topic-pay")).toBeHidden();
+  for (const id of ["retailForecastGain", "retailForecastDiff", "retailForecastGross"]) {
+    await expect(page.locator(`#${id} svg`)).toHaveCount(1);
+  }
+  await expect(page.locator("#retailForecastDiff .retail-chart-readout")).toContainText("A − B");
+  await expect(page.locator("#retailForecastGainNote")).toContainText("työviikonloppu");
+  // Charts fit a 360 px phone without horizontal scrolling.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  // The shared topics still switch back.
+  await tab(page, "Palkat").click();
+  await expect(page.locator("#beta-topic-forecast")).toBeHidden();
+  await expect(page.locator("#beta-topic-pay")).toBeVisible();
+  await expect(tab(page, "Ennuste")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Ennuste explains itself before the planner has a forecast", async ({page}) => {
+  await page.setViewportSize({width: 360, height: 800});
+  await page.route("**/experiments/year-planner/**", route => route.abort());
+  await page.goto("/");
+  await expect(page.locator("#dashboardYear option").first()).toBeAttached();
+  await tab(page, "Analyysi").click();
+  await tab(page, "Ennuste").click();
+  await expect(page.locator("#retailForecastEmpty")).toBeVisible();
+  await expect(page.locator("[data-forecast-card]").first()).toBeHidden();
+});

@@ -382,6 +382,9 @@ for (const width of [360, 390]) {
     await page.getByRole("switch", {name:"Näytä A/B/C"}).click();
     await expect(page.locator("#salaryComparisonChart .salary-comparison-line")).toHaveCount(3);
     await capture("05-analyysi-koko");
+    await page.getByRole("button", {name:"Ennuste", exact:true}).click();
+    await expect(page.locator("#retailForecastGain svg")).toHaveCount(1);
+    await capture("05-analyysi-ennuste");
     await page.locator(".salary-comparison-card").evaluate(node => window.scrollBy(0,node.getBoundingClientRect().top - 80));
     const path = join(directory, `retail-${width}-05-analyysi.png`);
     await page.screenshot({path,animations:"disabled"});
@@ -509,6 +512,9 @@ test.describe("Android calculator", () => {
     await expect(frame.locator("#betaProgressTitle")).toContainText("2026");
     await expect(frame.locator("#betaProgressChart circle[data-series=C]")).toHaveCount(1);
     await expect(frame.locator("#netChart svg")).toHaveCount(1);
+    // Detailed curves moved to Analyysi > Ennuste; Laskuri keeps one headline chart.
+    await expect(frame.locator("#curves-title")).toBeHidden();
+    await expect(frame.locator("#retailHeadlineChart svg polyline")).toHaveCount(3);
 
     const metrics = () => frame.locator(".shell").evaluate(shell => ({
       height:window.frameElement.offsetHeight, content:shell.offsetHeight,
@@ -523,10 +529,10 @@ test.describe("Android calculator", () => {
       await tab(page,"Seuranta").tap();
       await tab(page,"Laskuri").tap();
       await expect(frame.locator("#betaWeekendsB")).toHaveValue("10");
-      for (const id of ["planYear","betaWeekendsA","betaCTarget","netDifferenceChart"]) {
+      for (const id of ["planYear","betaWeekendsA","betaCTarget","retailHeadlineChart"]) {
         await frame.locator("#"+id).scrollIntoViewIfNeeded();
       }
-      await expect(frame.locator("#netDifferenceChart svg")).toBeInViewport();
+      await expect(frame.locator("#retailHeadlineChart svg")).toBeInViewport();
       await expect.poll(async () => (await metrics()).overflow).toBeLessThanOrEqual(1);
       visits.push(await metrics());
     }
