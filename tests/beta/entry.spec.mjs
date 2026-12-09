@@ -175,6 +175,8 @@ test("obsolete personal annual plan is absent while old settings and taxcard gau
 });
 
 test("updated tax card data never gets mistaken for a full calendar-year threshold", async({page})=>{
+ // The forecast needs a payslip from the last 45 days, so pin "today" to keep the fixture fresh.
+ await page.clock.setFixedTime(new Date("2026-11-15T12:00:00+02:00"));
  await page.setViewportSize({width:360,height:780});
  await page.goto("/index.html");
  const payload=await page.evaluate(async()=>{
