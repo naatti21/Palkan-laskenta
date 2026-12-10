@@ -70,3 +70,45 @@ test("Ennuste explains itself before the planner has a forecast", async ({page})
   await expect(page.locator("#retailForecastEmpty")).toBeVisible();
   await expect(page.locator("[data-forecast-card]").first()).toBeHidden();
 });
+
+test("C follows the planning year: 2026 table, 2027 preliminary, later years 2027", async ({page}) => {
+  const frame = await openPlanner(page);
+  await frame.locator("#baseGross").fill("40000");
+  const readout = frame.locator("#retailHeadlineChart .retail-chart-readout");
+  const chart = frame.locator("#retailHeadlineChart svg");
+  const atZero = async () => { await chart.focus(); await page.keyboard.press("Home"); };
+  // Veronmaksajat 2026: 40 000 € → 30 268 € net.
+  await atZero();
+  await expect(readout).toContainText("C · 2026-viite 30 268 €");
+  // Veronmaksajat 20.11.2026 preliminary 2027: 23.8 % → 30 480 € net.
+  await frame.locator("#planYear").fill("2027");
+  await atZero();
+  await expect(readout).toContainText("C · 2027-viite 30 480 €");
+  await expect(frame.locator("#retailHeadlineSource")).toContainText("veroviite 2027 (ennakkoarvio).");
+  await expect(frame.locator("#betaProgressSource")).toContainText("20.11.2026");
+  await frame.locator("#planYear").fill("2029");
+  await atZero();
+  await expect(readout).toContainText("C · 2027-viite 30 480 €");
+});
+
+test("Laskuri reads top-down: answer, numbered inputs, collapsed details", async ({page}) => {
+  const frame = await openPlanner(page);
+  const order = await frame.locator(".shell").evaluate(shell => [...shell.children]
+    .filter(node => node.getBoundingClientRect().height > 0)
+    .map(node => node.id || node.querySelector("h2")?.id || node.className));
+  expect(order.slice(0, 9)).toEqual([
+    "retailHeadlineTitle", "betaAnnualABSummary", "retail-step-label",
+    "history-title", "income-title", "weekends-title", "tax-title", "betaCGoalSection", "retailMore"
+  ]);
+  const headings = await frame.locator(".shell > section > h2, .shell > section > .subtitle > h2, .shell > section > .retail-planner-intro h2")
+    .evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height).map(node => node.textContent.trim()));
+  expect(headings.filter(text => /^\d\./.test(text))).toEqual([
+    "1. Vuosi ja palkkahistoria", "2. Mistä vuosibrutto muodostuu?", "3. Työviikonlopun tunnit",
+    "4. Verokortit A ja B", "5. Nettotavoite · C (valinnainen)"
+  ]);
+  await expect(frame.locator("#retailMore")).not.toHaveAttribute("open", "");
+  await expect(frame.locator("#retailKtaDetails")).not.toHaveAttribute("open", "");
+  await expect(frame.locator("#betaProgressChart")).toBeHidden();
+  await frame.locator("#retailMore > summary").click();
+  await expect(frame.locator("#betaProgressChart svg")).toBeVisible();
+});
