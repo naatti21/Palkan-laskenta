@@ -103,6 +103,8 @@ test("planner layout stays separated across the full iframe and expanded compari
   await open(page);
   const frame = await planner(page);
   const compare = frame.locator("#allComparisonsToggle");
+  // The comparison table lives in the collapsed "Tarkemmat tulokset" section.
+  await frame.locator("#retailMore > summary").click();
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({width,height:860});
     for (const expanded of [false, true]) {
@@ -111,6 +113,9 @@ test("planner layout stays separated across the full iframe and expanded compari
         const year = shell.querySelector("#planYear");
         const elements = [...shell.querySelectorAll("h1,h2,h3,h4,label,input,select,button,summary")]
           .map(el => ({el, rect:el.getBoundingClientRect()}))
+          // Content of a closed disclosure is not rendered, whatever its layout box says.
+          .filter(({el}) => el.tagName === "SUMMARY" ? !el.parentElement.parentElement?.closest("details:not([open])")
+            : !el.closest("details:not([open])"))
           .filter(({el,rect}) => rect.width > 1 && rect.height > 1 && rect.right > 0 &&
             getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).opacity !== "0");
         const errors = [];
@@ -361,7 +366,7 @@ for (const width of [360, 390]) {
     if (width === 360) {
       for (const [name,selector] of [
         ["alku",null], ["historia","#historyPreview"], ["abc","#betaAnnualABSummary"],
-        ["nettoero","h3:has(+ p + #netDifferenceChart)"], ["alimmat","#betaProgressTitle"]
+        ["tarkemmat","#retailMore"]
       ]) {
         if (selector) {
           await frame.locator(selector).evaluate(node => {
@@ -374,6 +379,7 @@ for (const width of [360, 390]) {
         await info.attach(name,{path,contentType:"image/png"});
       }
     }
+    await frame.locator("#retailMore > summary").click();
     await frame.locator("#betaProgressChart").scrollIntoViewIfNeeded();
     const lower = join(directory,`retail-${width}-04-laskuri-kuvaajat.png`);
     await page.screenshot({path:lower,animations:"disabled"});
@@ -548,6 +554,7 @@ test.describe("Android calculator", () => {
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
     console.log("PLANNER_MOBILE " + JSON.stringify(report));
     await info.attach("planner-mobile.json",{body:JSON.stringify(report,null,2),contentType:"application/json"});
+    await frame.locator("#retailKtaDetails > summary").click();
     await frame.locator("#weekendMethod").selectOption("paylines");
     await expect(frame.locator("#validation")).toContainText("Vahvista ensin");
     await frame.locator("#hourlyRate").fill("24.51");
