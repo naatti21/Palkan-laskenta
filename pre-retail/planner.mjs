@@ -1,6 +1,7 @@
 // Module dependencies and the parsed planner DOM are ready before the frame load event.
+import "./pre-retail-tax-reference-2027.mjs";
 import "./ab-summary-v6.mjs";
-import { referenceNet2026 } from "./net-reference-2026.mjs";
+import { taxReferenceForPlanningYear } from "./net-reference-2026.mjs";
 import { weekendChart, chartCss } from "../../pre-retail-charts.mjs";
 
 const COLORS = Object.freeze({A: "#87b8ff", B: "#cca4ff", C: "#ffe047", gross: "#fafafa"});
@@ -20,7 +21,8 @@ export function plannerForecast() {
   };
   let plan;
   try { plan = core.computePlan(config); } catch { return null; }
-  const netC = gross => referenceNet2026(gross)?.net ?? null;
+  const reference = taxReferenceForPlanningYear(config.planYear);
+  const netC = gross => reference.netAt(gross)?.net ?? null;
   const series = plan.series.map((point, n) => {
     const previous = plan.series[n - 1];
     const c = netC(point.gross), cPrevious = previous ? netC(previous.gross) : null;
@@ -33,11 +35,13 @@ export function plannerForecast() {
   });
   const text = id => byId(id)?.textContent.trim() || "";
   return {
-    year: config.planYear, choice: config.weekends, series,
+    year: config.planYear, referenceYear: reference.year, referenceBadge: reference.text?.badge || "", choice: config.weekends, series,
     limitA: config.limitA, limitB: config.limitB, crossA: plan.crossA, crossB: plan.crossB,
     notes: {next: text("nextImpact"), difference: text("netDifferenceSummary"), sensitivity: text("sensitivitySummary")}
   };
 }
+
+export const cLabel = forecast => "C · " + forecast.referenceYear + "-viite";
 
 function installHeadline() {
   const style = document.createElement("style");
@@ -57,7 +61,7 @@ function installHeadline() {
   card.innerHTML = `<h2 id="retailHeadlineTitle">Vuosinetto työviikonloppujen mukaan</h2>
     <p class="hint" id="retailHeadlineLead">Napauta tai liu'uta kuvaajaa nähdäksesi A:n, B:n ja C:n vuosinetot.</p>
     <div id="retailHeadlineChart"></div>
-    <p class="hint">A ja B: omat verokorttisi ja ennakonpidätys. C: Veronmaksajien yleinen veroviite 2026.</p>`;
+    <p class="hint" id="retailHeadlineSource"></p>`;
   history.before(card);
 
   // The detailed curves now live in Analyysi > Ennuste at full phone width.
@@ -84,13 +88,16 @@ function installHeadline() {
       publish(null);
       return;
     }
+    byId("retailHeadlineSource").textContent = "A ja B: omat verokorttisi ja ennakonpidätys. C: Veronmaksajien yleinen veroviite " +
+      forecast.referenceYear + (forecast.referenceBadge ? " (" + forecast.referenceBadge + ")" : "") +
+      (forecast.referenceYear === forecast.year ? "." : ", koska vuodelle " + forecast.year + " ei ole viitettä.");
     weekendChart(host, {
       title: "Vuosinetto työviikonloppujen mukaan " + forecast.year,
       series: forecast.series, choice: forecast.choice,
       lines: [
         {key: "netA", label: "A", color: COLORS.A},
         {key: "netB", label: "B", color: COLORS.B},
-        {key: "netC", label: "C · veroviite", color: COLORS.C, dashed: true}
+        {key: "netC", label: cLabel(forecast), color: COLORS.C, dashed: true}
       ],
       markers: [
         {n: forecast.crossA, label: "A raja", color: COLORS.A},

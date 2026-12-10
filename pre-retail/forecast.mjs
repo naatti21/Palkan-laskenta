@@ -90,7 +90,7 @@ export function installForecastTopic() {
       lines: [
         {key: "gainA", label: "A", color: COLORS.A},
         {key: "gainB", label: "B", color: COLORS.B},
-        {key: "gainC", label: "C · veroviite", color: COLORS.C, dashed: true}
+        {key: "gainC", label: "C · " + forecast.referenceYear + "-viite", color: COLORS.C, dashed: true}
       ],
       describe: point => `${point.n}. viikonloppu lisää: A ${euro(point.gainA)} · B ${euro(point.gainB)}` +
         (Number.isFinite(point.gainC) ? ` · C ${euro(point.gainC)}` : "")
