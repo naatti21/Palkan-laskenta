@@ -10,7 +10,9 @@ The owner is Teemu (`naatti21`). Agents collaborate through GitHub pull requests
 1. **Author** (usually Claude; Codex for delegated work and graphics) works on a branch (`claude/...`, `codex/...`) and opens a pull request against the active line (below). The description says what changed, why, how it was tested and which widths were checked.
 2. **Reviewer** (usually Codex; Claude reviews Codex's pull requests) reviews the pull request automatically using the guidelines below.
 3. The author answers every review comment: fixes it and pushes, or replies once with the reason it should stay as it is. Codex reviews automatically when a pull request is opened and again on each new push. If no review starts within a few minutes, comment `@codex review` on the pull request.
-4. **Teemu approves and merges.** No agent merges a pull request, pushes straight to `main` or a release line, or deletes branches without Teemu's explicit approval in that pull request or thread.
+4. **Claude merges** (squash) pull requests into the active line once Codex's latest review on the current head has no open findings, every review thread is answered and CI is green. Teemu decided this on 2026-12-12. Teemu can stop any merge by saying so in the pull request or thread.
+
+Bringing the active line into `main` (production) stays Teemu's decision after he has tested Retail on his phone. No agent pushes straight to `main` or a release line, force-pushes shared branches or deletes others' branches. Codex does not merge Claude's pull requests; Claude merges Codex's only after reviewing them.
 
 If the author and reviewer disagree after one round, leave the thread open and let Teemu decide. Do not loop.
 
