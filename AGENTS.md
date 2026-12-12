@@ -7,8 +7,8 @@ Claude-specific notes are in `CLAUDE.md`; security and privacy review rules are 
 
 The owner is Teemu (`naatti21`). Agents collaborate through GitHub pull requests so that he does not have to relay messages.
 
-1. **Author** (Claude or Codex) works on a branch (`claude/...`, `codex/...`) and opens a pull request against the active line (below). The description says what changed, why, how it was tested and which widths were checked.
-2. **Reviewer** (the other agent, usually Codex) reviews the pull request automatically using the guidelines below.
+1. **Author** (usually Claude; Codex for delegated work and graphics) works on a branch (`claude/...`, `codex/...`) and opens a pull request against the active line (below). The description says what changed, why, how it was tested and which widths were checked.
+2. **Reviewer** (usually Codex; Claude reviews Codex's pull requests) reviews the pull request automatically using the guidelines below.
 3. The author answers every review comment: fixes it and pushes, or replies once with the reason it should stay as it is. The reviewer re-reviews new pushes.
 4. **Teemu approves and merges.** No agent merges a pull request, pushes straight to `main` or a release line, or deletes branches without Teemu's explicit approval in that pull request or thread.
 
@@ -18,11 +18,11 @@ Write pull request descriptions and review comments in Finnish. The app UI is Fi
 
 ## Who does what
 
-Use each tool for what it is best at:
+Claude leads the work and Codex is Claude's assistant. Each does what it is best at:
 
-- **Codex / ChatGPT: images and graphics, and review.** App icons, illustrations, empty-state art, chart and UI mockups and visual explorations before a UI change. Codex also reviews every pull request (see Review guidelines).
-- **Claude: implementation.** Code, tests, pull requests, fixing review comments, and checking each change at phone and desktop widths with screenshots.
-- Either agent may do the other's work when asked; the review rule still applies (the author never reviews its own pull request).
+- **Claude: lead and implementation.** Plans the work, writes code and tests, opens pull requests, fixes review comments, writes release notes and checks each change on every surface with screenshots. Claude decides which subtasks to hand to Codex.
+- **Codex / ChatGPT: assistant.** Reviews every pull request (see Review guidelines); makes images and graphics (icons, illustrations, empty-state art, UI and chart mockups, visual explorations before a UI change); takes subtasks Claude or Teemu delegates to it. Codex opens its own pull request only for delegated work or graphics, and Claude reviews those.
+- Teemu can reassign any task. The author never reviews its own pull request.
 
 Generated assets go in a pull request like any other change, with the prompt or source noted in the description:
 
