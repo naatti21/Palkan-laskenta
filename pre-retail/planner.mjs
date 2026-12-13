@@ -239,6 +239,9 @@ function installFlow() {
   more.innerHTML = `<summary>Tarkemmat tulokset, taulukot ja veroprogressio</summary>`;
   previous.after(more);
   more.append(reference, advanced);
+  // The curves section is hidden; keep its ±0/1/2 sensitivity control reachable.
+  const sensitivity = byId("sensitivityPanel");
+  if (sensitivity) more.append(sensitivity);
   byId("plannerAdvancedTitle").hidden = true;
   for (const [id, title] of [["results-title", "Mitä näistä jää?"], ["sample-title", "Vertailupisteet"]]) {
     if (byId(id)) byId(id).textContent = title;
