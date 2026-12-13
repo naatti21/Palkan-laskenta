@@ -62,6 +62,10 @@ jobs:
         if: success() || failure()
         run: npm run test:staging
 
+      - name: Run Retail (production) tests
+        if: success() || failure()
+        run: npm run test:pre-retail
+
       - name: Upload failure report
         if: failure()
         uses: actions/upload-artifact@v4

@@ -13,7 +13,7 @@ function showError(message) {
 async function start() {
   if (location.origin !== origin) {
     document.querySelector(".shell").replaceChildren(error);
-    showError("Tämä testibuildi on sidottu paikalliseen osoitteeseen " + origin + ".");
+    showError("Tämä versio on sidottu osoitteeseen " + origin + ".");
     return;
   }
   document.getElementById("retailVersion").textContent = `${version} · ${revision}`;
