@@ -131,3 +131,21 @@ test("paycheck table shows 2 week and monthly net and judges the hourly floor", 
     expect(await box.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   }
 });
+
+test("empty Laskuri shows a hint instead of a flat 0 € chart and table", async ({page}) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00+02:00"));
+  await page.setViewportSize({width: 360, height: 800});
+  await page.goto("/");
+  await expect(page.locator("#dashboardYear option").first()).toBeAttached();
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await expect(frame.locator("#retailHeadlineChart")).toContainText("Kuvaaja piirtyy, kun");
+  await expect(frame.locator("#retailHeadlineChart svg")).toHaveCount(0);
+  await expect(frame.locator("#retailPaycheck")).toBeHidden();
+  await frame.locator("#baseGross").fill("35000");
+  await expect(frame.locator("#retailHeadlineChart svg")).toHaveCount(1);
+  await expect(frame.locator("#retailPaycheck")).toBeVisible();
+  // Axis labels never read "−0" or repeat a rounded value.
+  const ticks = await frame.locator("#retailHeadlineChart svg > text").allTextContents();
+  expect(ticks.some(text => /^[−-]0$/.test(text))).toBe(false);
+});

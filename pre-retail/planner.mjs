@@ -61,7 +61,8 @@ function installHeadline() {
     .retail-paycheck table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
     .retail-paycheck th,.retail-paycheck td{padding:6px 4px;border-bottom:1px solid #34363d;text-align:right}
     .retail-paycheck th:first-child{text-align:left;font-weight:600}
-    .retail-paycheck label{display:block;margin-top:10px}
+    .retail-paycheck label{display:block;margin-top:10px;font-size:13px;font-weight:650;color:#d0dced}
+    .retail-paycheck input{appearance:none;display:block;width:100%;max-width:220px;margin-top:5px;border-radius:11px;border:1px solid #585b64;background:#1b1c21;color:#fafafa;padding:10px 11px;font-size:16px}
     .retail-paycheck-verdict{margin:6px 0 0;font-size:.86rem}
     .retail-paycheck-verdict:empty{display:none}
     .retail-curves-moved button{font:inherit;font-weight:650;color:#09090b;background:#9bc8ff;border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
@@ -102,7 +103,8 @@ function installHeadline() {
   let shown = null;
   const paycheck = () => {
     const box = byId("retailPaycheck");
-    box.hidden = !shown?.paychecks.A || !shown.paychecks.B;
+    box.hidden = !shown?.paychecks.A || !shown.paychecks.B ||
+      !(shown.paychecks.A.annualBase > 0 && shown.paychecks.B.annualBase > 0);
     if (box.hidden) return;
     const {A, B} = shown.paychecks;
     box.querySelector("tbody").replaceChildren(...[
@@ -141,9 +143,13 @@ function installHeadline() {
     last = key;
     shown = forecast;
     paycheck();
-    if (!forecast) {
+    // Nothing to draw until the year has a gross income: a flat 0 € chart only confuses.
+    if (!forecast || !forecast.series.some(point => point.gross > 0)) {
       host.replaceChildren();
-      host.textContent = "Täydennä arviot, niin kuvaaja piirtyy.";
+      const hint = document.createElement("p");
+      hint.className = "status";
+      hint.textContent = "Kuvaaja piirtyy, kun vaiheessa 2 on perusansio tai palkkahistoria on tuotu.";
+      host.append(hint);
       publish(null);
       return;
     }

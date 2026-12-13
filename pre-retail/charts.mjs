@@ -16,8 +16,9 @@ function niceStep(span) {
 }
 
 function axisLabel(value, step) {
-  if (Math.abs(step) >= 1000) return (value / 1000).toLocaleString("fi-FI", {maximumFractionDigits: 1}) + "k";
-  return Math.round(value).toLocaleString("fi-FI");
+  const clean = Math.abs(value) < Math.abs(step) / 1e6 ? 0 : value; // never print "−0"
+  if (Math.abs(step) >= 1000) return (clean / 1000).toLocaleString("fi-FI", {maximumFractionDigits: 1}) + "k";
+  return clean.toLocaleString("fi-FI", {maximumFractionDigits: step < 1 ? 2 : 0});
 }
 
 /**
