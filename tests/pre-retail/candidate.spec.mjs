@@ -574,3 +574,17 @@ test.describe("Android calculator", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test("empty app offers a backup restore from the welcome card", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#retailWelcome")).toBeVisible();
+  const restoreButton = page.getByRole("button", {name: "Palauta varmuuskopio"}).first();
+  await expect(restoreButton).toBeEnabled();
+  const chooser = page.waitForEvent("filechooser");
+  await restoreButton.click();
+  await (await chooser).setFiles({name: "synteettinen.json", mimeType: "application/json", buffer: Buffer.from(await backup(page))});
+  await expect(tab(page, "Asetukset")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Seuranta").click();
+  await expect(page.locator("#retailWelcome")).toBeHidden();
+});
