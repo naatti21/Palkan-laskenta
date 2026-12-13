@@ -33,6 +33,17 @@ Generated assets go in a pull request like any other change, with the prompt or 
 - Mockups and visual explorations that are not shipped: `docs/design/`.
 - Keep images small (icons under 50 KB, illustrations under 300 KB). Images must never contain real payslip data; use obviously synthetic numbers.
 
+## Codex skills and tools
+
+Repository skills for Codex are in `.agents/skills/` (Codex reads them by itself; in the CLI or app they can also be called with `$<name>`):
+
+- `pr-review`: how to review a pull request here, which checks to run, P1/P2, GitHub suggestion blocks and the `needs-phone-test` label.
+- `ui-mockup`: sketch or screenshot to a clickable HTML mockup at 320–390 px and 1280 px, in `docs/design/<topic>/`, before Claude implements a larger UI change.
+- `video-bug-report`: Teemu's screen recording to a GitHub issue with steps to reproduce, with payslip data replaced by synthetic values.
+- `long-data-task`: long delegated data work, above all the yearly tax reference update, run in Codex persistent mode with an official source for every value.
+
+The label `needs-phone-test` marks pull requests and issues that CI cannot prove and Teemu must check on his phone; the author lists exactly what to check.
+
 ## Branches and deploys
 
 - **Active line: `pre-retail/v0.1-foundation-20261124`** ("Retail"). Feature and fix pull requests target it. A push to it publishes palkka-pre-retail.pages.dev; pull requests into it run `.github/workflows/pre-retail.yml` (`npm run test:pre-retail`).
