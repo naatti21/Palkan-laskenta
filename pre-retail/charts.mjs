@@ -138,11 +138,13 @@ export function weekendChart(host, options) {
   if (!host._retailResize && "ResizeObserver" in window) {
     let last = 0;
     host._retailResize = new ResizeObserver(() => {
-      const width = Math.round(figure.clientWidth);
+      // Measure the live figure: a redraw from a new call replaces the old one.
+      const width = Math.round(host._retailFigure?.clientWidth || 0);
       if (width && width !== last) { last = width; host._retailRedraw?.(); }
     });
     host._retailResize.observe(host);
   }
+  host._retailFigure = figure;
   host._retailRedraw = draw;
   return {pick: n => { state.picked = n; draw(); }};
 }

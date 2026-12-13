@@ -149,3 +149,35 @@ test("empty Laskuri shows a hint instead of a flat 0 € chart and table", async
   const ticks = await frame.locator("#retailHeadlineChart svg > text").allTextContents();
   expect(ticks.some(text => /^[−-]0$/.test(text))).toBe(false);
 });
+
+test("Ennuste marks the 2027 C reference as preliminary", async ({page}) => {
+  const frame = await openPlanner(page);
+  await frame.locator("#planYear").fill("2027");
+  await frame.getByRole("button", {name: "Avaa Ennuste"}).click();
+  const legend = page.locator("#retailForecastGain .retail-chart-legend");
+  await expect(legend).toContainText("C · 2027-viite (ennakkoarvio)");
+});
+
+test("rate sensitivity choice stays reachable under Tarkemmat tulokset", async ({page}) => {
+  const frame = await openPlanner(page);
+  const select = frame.locator("#rateUncertainty");
+  await expect(select).toBeHidden();
+  await frame.locator("#retailMore > summary").click();
+  await expect(select).toBeVisible();
+  const summary = frame.locator("#sensitivitySummary");
+  const before = await summary.textContent();
+  await select.selectOption("2");
+  await expect(summary).not.toHaveText(before);
+});
+
+test("charts redrawn after an input change still follow a narrower screen", async ({page}) => {
+  const frame = await openPlanner(page);
+  await page.setViewportSize({width: 800, height: 800});
+  const chart = frame.locator("#retailHeadlineChart svg");
+  await frame.locator("#betaWeekendsA").fill("5");
+  await expect(frame.locator("#retailHeadlineChart .retail-chart-readout")).toContainText("5 työviikonloppua");
+  const wide = Number(await chart.getAttribute("width"));
+  await page.setViewportSize({width: 360, height: 800});
+  await expect.poll(async () =>
+    Number(await chart.getAttribute("width"))).toBeLessThan(wide);
+});
