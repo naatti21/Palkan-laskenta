@@ -2,6 +2,7 @@ import { origin, revision, version } from "./pre-retail-config.mjs";
 import { installCompact } from "./beta-compact.mjs";
 import { renderCalendar } from "./beta-ledger.mjs";
 import { installNavigation } from "./pre-retail-navigation.mjs";
+import { installForecastTopic } from "./pre-retail-forecast.mjs";
 
 const error = document.getElementById("retailSystemError");
 function showError(message) {
@@ -18,6 +19,7 @@ async function start() {
   document.getElementById("retailVersion").textContent = `${version} · ${revision}`;
   document.getElementById("ledgerCalendar").addEventListener("ledger-render", event => renderCalendar(event.detail));
   installCompact();
+  installForecastTopic();
   const startNavigation = installNavigation();
   const empty = document.getElementById("retailWelcome");
   document.addEventListener("compact-payments", ({detail}) => {

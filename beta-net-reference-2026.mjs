@@ -49,6 +49,32 @@ const REFERENCE_2026 = Object.freeze({
 export const ACTIVE_TAX_REFERENCE = REFERENCE_2026;
 export const REFERENCE_YEAR = ACTIVE_TAX_REFERENCE.year;
 
+// Only a separately selected build (Pre-retail) registers a later-year reference.
+// The stable Beta keeps the 2026 reference for every planning year.
+const yearReferences = new Map([[REFERENCE_2026.year, REFERENCE_2026]]);
+export function registerYearReference(reference) {
+  const t = reference?.text;
+  if (!reference || !Number.isInteger(reference.year) || reference.year <= REFERENCE_2026.year ||
+      !t || !["badge","short","note","marginal","source","caveat","intro","method","yearNote"].every(key => typeof t[key] === "string") ||
+      !Array.isArray(reference.netAnchors) || reference.netAnchors.length < 3 ||
+      !Array.isArray(reference.marginalAnchors) ||
+      typeof reference.netAt !== "function" || !reference.sourceUrl)
+    throw new Error("Invalid later-year tax reference");
+  for(let i=0;i<reference.netAnchors.length;i++) {
+    const [gross,net]=reference.netAnchors[i];
+    if (!Number.isFinite(gross) || !Number.isFinite(net) || net<0 || net>gross ||
+        (i && (gross<=reference.netAnchors[i-1][0] || net<=reference.netAnchors[i-1][1])))
+      throw new Error("Invalid later-year reference progression");
+  }
+  yearReferences.set(reference.year, Object.freeze(reference));
+  if (typeof document !== "undefined") document.dispatchEvent(new Event("palkka:reference-year-added"));
+}
+export function taxReferenceForPlanningYear(year) {
+  // The newest reference not later than the planning year; earlier years use 2026.
+  const known = [...yearReferences.keys()].filter(key => key <= Number(year)).sort((x, y) => y - x);
+  return yearReferences.get(known[0]) || ACTIVE_TAX_REFERENCE;
+}
+
 const eur = amount => Math.round(amount).toLocaleString("fi-FI")+" €";
 const pct = amount => amount.toLocaleString("fi-FI",{maximumFractionDigits:1})+" %";
 function readFinite(id) {
@@ -88,8 +114,8 @@ function mountPreview() {
   host.className="card netref26";
   host.setAttribute("aria-labelledby","netref26Title");
   host.innerHTML=`
-    <div class="netref26-head"><h2 id="netref26Title">Perusansio: brutto → netto</h2><span>${REFERENCE_YEAR} viitearvio</span></div>
-    <p class="muted">Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden ${REFERENCE_YEAR} vero- ja maksuarvio, ei oma verokorttisi.</p>
+    <div class="netref26-head"><h2 id="netref26Title">Perusansio: brutto → netto</h2><span id="netref26YearBadge">${REFERENCE_YEAR} viitearvio</span></div>
+    <p class="muted" id="netref26Intro">Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden ${REFERENCE_YEAR} vero- ja maksuarvio, ei oma verokorttisi.</p>
     <div class="netref26-annual" aria-label="Vuoden brutto ja arvioitu netto">
       <div><small>Vuosibrutto</small><strong id="netref26GrossAnnual">–</strong></div>
       <div><small>Arvioitu vuosinetto</small><strong id="netref26NetAnnual">–</strong></div>
@@ -111,7 +137,7 @@ function mountPreview() {
     <p class="netref26-yearnote" id="netref26YearWarning"></p>
     <details class="netref26-source">
       <summary>Mistä vero- ja nettoarvio tulee?</summary>
-      <p>Viite perustuu vuoden ${REFERENCE_YEAR} verojen ja työntekijämaksujen yhteenlaskettuun
+      <p id="netref26SourceMethod">Viite perustuu vuoden ${REFERENCE_YEAR} verojen ja työntekijämaksujen yhteenlaskettuun
       vaikutukseen. Vertailutaulukossa on keskimääräinen kunnallisvero ja
       kirkollisvero sekä tavalliset automaattiset vähennykset. Välitulot
       arvioidaan taulukon pisteiden väliltä. TyEL ja työttömyysvakuutusmaksu
@@ -120,7 +146,7 @@ function mountPreview() {
       Henkilökohtainen tulos muuttuu asuinkunnan, kirkon jäsenyyden, vähennysten,
       muiden tulojen ja vuoden mukaan. Luvut ovat vuotuinen keskiarvo,
       eivät yhden palkkakauden toteutunutta ennakonpidätystä.</p>
-      <p><a href="${ACTIVE_TAX_REFERENCE.sourceUrl}"
+      <p><a id="netref26SourceLink" href="${ACTIVE_TAX_REFERENCE.sourceUrl}"
         target="_blank" rel="noopener noreferrer">Lähde: Veronmaksajat, veroprosentit ${REFERENCE_YEAR}</a>.
       Tarkista oma <a href="https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/verokortti/veroprosenttilaskuri/"
         target="_blank" rel="noopener noreferrer">veroprosentti Verohallinnolta</a>.</p>
@@ -170,10 +196,20 @@ function mountPreview() {
     const base=readFinite("baseGross"),raise=readFinite("raise"),raiseMonth=readFinite("raiseMonth");
     const included=document.getElementById("netref26IncludeExtra").checked;
     const year=readFinite("planYear");
+    const reference=taxReferenceForPlanningYear(year), yearRef=reference.year;
+    const text=reference.text;
     const info=document.getElementById("netref26Overtime");
-    const yearNote=year===REFERENCE_YEAR
-      ? `Verovuoden ${REFERENCE_YEAR} yleinen vertailu, ei henkilökohtainen verokortti.`
-      : `Huom: suunnitteluvuosi ${year||"?"}. Tämä vertailu käyttää vain vuoden ${REFERENCE_YEAR} viitetasoa; se EI ennusta vuoden ${year||"?"} verotusta.`;
+    put("netref26YearBadge",text?yearRef+" "+text.badge:yearRef+" viitearvio");
+    put("netref26Intro",text?text.intro
+      : "Koko vuoden perusansio ilman ylityöviikonloppuja. Yleinen vuoden 2026 verojen ja työntekijämaksujen vertailu, ei oma verokortti.");
+    put("netref26SourceMethod",text?text.method
+      : "Vuoden 2026 viite perustuu Veronmaksajien julkaisemiin vuosinettopisteisiin. Mukana ovat keskimääräinen kunnallis- ja kirkollisvero, tavalliset automaattiset vähennykset sekä työntekijämaksut. Välitulot interpoloidaan; maksuja ei vähennetä kahdesti.");
+    const sourceLink=document.getElementById("netref26SourceLink");
+    sourceLink.href=reference.sourceUrl;
+    sourceLink.textContent=text?text.source:"Lähde: Veronmaksajat, veroprosentit 2026";
+    const yearNote=year===yearRef
+      ? (text?text.yearNote:"Verovuoden 2026 yleinen vertailu, ei henkilökohtainen verokortti.")
+      : "Huom: suunnitteluvuosi "+(year||"?")+". Tämä vertailu käyttää vuoden "+yearRef+" viitetasoa; se EI ennusta vuoden "+(year||"?")+" verotusta.";
     put("netref26YearWarning",yearNote);
     if(!(base>0&&base<=1000000&&raise!=null&&raise>=0&&raise<=50&&
          raiseMonth!=null&&Number.isInteger(raiseMonth)&&raiseMonth>=1&&raiseMonth<=12)){
@@ -194,10 +230,10 @@ function mountPreview() {
       extra=fields.reduce((a,b)=>a+b,0);
     }
     const annualGross=baseAfterRaise+extra;
-    const annual=ACTIVE_TAX_REFERENCE.netAt(annualGross);
+    const annual=reference.netAt(annualGross);
     if(!annual){
       resetAnnual();
-      put("netref26Summary",`Vuositulo on ${REFERENCE_YEAR}-viitteen alueen ulkopuolella.`);
+      put("netref26Summary",`Vuositulo on ${yearRef}-viitteen alueen ulkopuolella.`);
       info.hidden=true;return;
     }
     put("netref26GrossAnnual",eur(annualGross));
@@ -207,7 +243,7 @@ function mountPreview() {
     put("netref26Summary",`Verojen ja työntekijämaksujen arvioitu yhteisosuus ${pct(annual.effectiveAllInPercent)}. Ei verokortin perusprosentti. ${included?"Valitut lisät mukana.":"Lomarahat, bonukset ja muut erilliset tulot eivät ole mukana."}`);
     const addGross=getWeekendGross();
     if(!(addGross>0)){info.hidden=true;return;}
-    const plus=ACTIVE_TAX_REFERENCE.netAt(annualGross+addGross);
+    const plus=reference.netAt(annualGross+addGross);
     if(!plus){
       info.hidden=false;
       put("netref26OvertimeTitle","Ylityövertailu tämän viitetaulukon ulkopuolella");
@@ -222,6 +258,7 @@ function mountPreview() {
   };
   document.addEventListener("input",update);
   document.addEventListener("change",update);
+  document.addEventListener("palkka:reference-year-added",update);
   document.addEventListener("click",()=>queueMicrotask(update));
   const observe=document.getElementById("histBase");
   if(observe)new MutationObserver(update).observe(observe,{subtree:true,childList:true,characterData:true});

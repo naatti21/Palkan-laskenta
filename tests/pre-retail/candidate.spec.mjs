@@ -103,6 +103,8 @@ test("planner layout stays separated across the full iframe and expanded compari
   await open(page);
   const frame = await planner(page);
   const compare = frame.locator("#allComparisonsToggle");
+  // The comparison table lives in the collapsed "Tarkemmat tulokset" section.
+  await frame.locator("#retailMore > summary").click();
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({width,height:860});
     for (const expanded of [false, true]) {
@@ -111,6 +113,9 @@ test("planner layout stays separated across the full iframe and expanded compari
         const year = shell.querySelector("#planYear");
         const elements = [...shell.querySelectorAll("h1,h2,h3,h4,label,input,select,button,summary")]
           .map(el => ({el, rect:el.getBoundingClientRect()}))
+          // Content of a closed disclosure is not rendered, whatever its layout box says.
+          .filter(({el}) => el.tagName === "SUMMARY" ? !el.parentElement.parentElement?.closest("details:not([open])")
+            : !el.closest("details:not([open])"))
           .filter(({el,rect}) => rect.width > 1 && rect.height > 1 && rect.right > 0 &&
             getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).opacity !== "0");
         const errors = [];
@@ -361,7 +366,7 @@ for (const width of [360, 390]) {
     if (width === 360) {
       for (const [name,selector] of [
         ["alku",null], ["historia","#historyPreview"], ["abc","#betaAnnualABSummary"],
-        ["nettoero","h3:has(+ p + #netDifferenceChart)"], ["alimmat","#betaProgressTitle"]
+        ["tarkemmat","#retailMore"]
       ]) {
         if (selector) {
           await frame.locator(selector).evaluate(node => {
@@ -374,6 +379,7 @@ for (const width of [360, 390]) {
         await info.attach(name,{path,contentType:"image/png"});
       }
     }
+    await frame.locator("#retailMore > summary").click();
     await frame.locator("#betaProgressChart").scrollIntoViewIfNeeded();
     const lower = join(directory,`retail-${width}-04-laskuri-kuvaajat.png`);
     await page.screenshot({path:lower,animations:"disabled"});
@@ -382,6 +388,9 @@ for (const width of [360, 390]) {
     await page.getByRole("switch", {name:"Näytä A/B/C"}).click();
     await expect(page.locator("#salaryComparisonChart .salary-comparison-line")).toHaveCount(3);
     await capture("05-analyysi-koko");
+    await page.getByRole("button", {name:"Ennuste", exact:true}).click();
+    await expect(page.locator("#retailForecastGain svg")).toHaveCount(1);
+    await capture("05-analyysi-ennuste");
     await page.locator(".salary-comparison-card").evaluate(node => window.scrollBy(0,node.getBoundingClientRect().top - 80));
     const path = join(directory, `retail-${width}-05-analyysi.png`);
     await page.screenshot({path,animations:"disabled"});
@@ -505,10 +514,15 @@ test.describe("Android calculator", () => {
     await expect(frame.locator("#betaABYearB")).toHaveText("35 340 €");
     await frame.locator("#baseGross").fill("35000");
     await frame.locator("#betaCTarget").fill("3000");
-    await expect(frame.locator("#betaCCount")).toHaveText("17 viikonloppua");
-    await expect(frame.locator("#betaProgressTitle")).toContainText("2026");
+    // Default planning year 2027 uses the 2027 preliminary reference:
+    // 36 000 €/v net needs 51 000 € gross (2026 reference: 52 000 €).
+    await expect(frame.locator("#betaCCount")).toHaveText("16 viikonloppua");
+    await expect(frame.locator("#betaProgressTitle")).toContainText("2027 · ennakkoarvio");
     await expect(frame.locator("#betaProgressChart circle[data-series=C]")).toHaveCount(1);
     await expect(frame.locator("#netChart svg")).toHaveCount(1);
+    // Detailed curves moved to Analyysi > Ennuste; Laskuri keeps one headline chart.
+    await expect(frame.locator("#curves-title")).toBeHidden();
+    await expect(frame.locator("#retailHeadlineChart svg polyline")).toHaveCount(3);
 
     const metrics = () => frame.locator(".shell").evaluate(shell => ({
       height:window.frameElement.offsetHeight, content:shell.offsetHeight,
@@ -523,10 +537,10 @@ test.describe("Android calculator", () => {
       await tab(page,"Seuranta").tap();
       await tab(page,"Laskuri").tap();
       await expect(frame.locator("#betaWeekendsB")).toHaveValue("10");
-      for (const id of ["planYear","betaWeekendsA","betaCTarget","netDifferenceChart"]) {
+      for (const id of ["planYear","betaWeekendsA","betaCTarget","retailHeadlineChart"]) {
         await frame.locator("#"+id).scrollIntoViewIfNeeded();
       }
-      await expect(frame.locator("#netDifferenceChart svg")).toBeInViewport();
+      await expect(frame.locator("#retailHeadlineChart svg")).toBeInViewport();
       await expect.poll(async () => (await metrics()).overflow).toBeLessThanOrEqual(1);
       visits.push(await metrics());
     }
@@ -534,12 +548,13 @@ test.describe("Android calculator", () => {
     expect(after.nodes).toBe(before.nodes);
     expect(Math.abs(after.height-before.height)).toBeLessThan(8);
     expect(navigations).toEqual(Array(2).fill("http://127.0.0.1:4190/experiments/year-planner/"));
-    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-planner.mjs"]);
+    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-paycheck.mjs","pre-retail-planner.mjs","pre-retail-tax-reference-2027.mjs"]);
     const longTasks = await frame.locator(".shell").evaluate(() => window.longTasks);
     const report = {coldMs,cpuSlowdown:4,heapBefore,heapAfter:(await cdp.send("Runtime.getHeapUsage")).usedSize,
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
     console.log("PLANNER_MOBILE " + JSON.stringify(report));
     await info.attach("planner-mobile.json",{body:JSON.stringify(report,null,2),contentType:"application/json"});
+    await frame.locator("#retailKtaDetails > summary").click();
     await frame.locator("#weekendMethod").selectOption("paylines");
     await expect(frame.locator("#validation")).toContainText("Vahvista ensin");
     await frame.locator("#hourlyRate").fill("24.51");
@@ -549,8 +564,12 @@ test.describe("Android calculator", () => {
     await frame.locator("#rateA").fill("105");
     await expect(frame.locator("#betaABYearA")).toHaveText("–");
     await frame.locator("#rateA").fill("30");
-    await frame.locator("#planYear").fill("2027");
-    await expect(frame.locator("#betaProgressSummary")).toContainText("vuoden 2026 tasoa");
+    await frame.locator("#planYear").fill("2026");
+    await expect(frame.locator("#betaProgressTitle")).toContainText("2026 · vertailukuva");
+    await expect(frame.locator("#retailHeadlineSource")).toContainText("veroviite 2026.");
+    await frame.locator("#planYear").fill("2028");
+    await expect(frame.locator("#betaProgressSummary")).toContainText("vuoden 2027 tasoa");
+    await expect(frame.locator("#retailHeadlineSource")).toContainText("2027 (ennakkoarvio), koska vuodelle 2028 ei ole viitettä");
     await expect(frame.locator("#betaProgressChart svg")).toHaveCount(1);
     expect(errors).toEqual([]);
   });
