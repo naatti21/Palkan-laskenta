@@ -112,3 +112,22 @@ test("Laskuri reads top-down: answer, numbered inputs, collapsed details", async
   await frame.locator("#retailMore > summary").click();
   await expect(frame.locator("#betaProgressChart svg")).toBeVisible();
 });
+
+test("paycheck table shows 2 week and monthly net and judges the hourly floor", async ({page}) => {
+  const frame = await openPlanner(page);
+  await frame.locator("#rateA").fill("20");
+  await frame.locator("#extraA").fill("50");
+  await frame.locator("#otherDeductions").fill("10");
+  const box = frame.locator("#retailPaycheck");
+  // 35 000 € / 26 and / 12 at 70 % take-home.
+  await expect(box.getByRole("row", {name: /Perustili \/ 2 vk/})).toContainText("942 €");
+  await expect(box.getByRole("row", {name: /Perustili \/ kk/})).toContainText("2\u00a0042 €");
+  await frame.locator("#retailMinHour").fill("30");
+  await expect(frame.locator("#retailMinHourVerdict")).toContainText("A: ylittää rajasi vain tulorajaan asti");
+  await frame.locator("#limitA").fill("30000");
+  await expect(frame.locator("#retailBaseOver")).toContainText("ylittää tulorajan (A");
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({width, height: 800});
+    expect(await box.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  }
+});

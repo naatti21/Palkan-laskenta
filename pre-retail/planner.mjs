@@ -2,6 +2,7 @@
 import "./pre-retail-tax-reference-2027.mjs";
 import "./ab-summary-v6.mjs";
 import { taxReferenceForPlanningYear } from "./net-reference-2026.mjs";
+import { paycheckView } from "./pre-retail-paycheck.mjs";
 import { weekendChart, chartCss } from "../../pre-retail-charts.mjs";
 
 const COLORS = Object.freeze({A: "#87b8ff", B: "#cca4ff", C: "#ffe047", gross: "#fafafa"});
@@ -34,7 +35,12 @@ export function plannerForecast() {
     };
   });
   const text = id => byId(id)?.textContent.trim() || "";
+  const paychecks = Object.fromEntries(["A", "B"].map(card => [card, paycheckView({
+    ...config, grossPerWeekend: plan.grossPerWeekend, hours: config.sat + config.sun,
+    rate: config["rate" + card], extraRate: config["extra" + card]
+  })]));
   return {
+    paychecks, hours: config.sat + config.sun,
     year: config.planYear, referenceYear: reference.year, referenceBadge: reference.text?.badge || "", choice: config.weekends, series,
     limitA: config.limitA, limitB: config.limitB, crossA: plan.crossA, crossB: plan.crossB,
     notes: {next: text("nextImpact"), difference: text("netDifferenceSummary"), sensitivity: text("sensitivitySummary")}
@@ -50,6 +56,14 @@ function installHeadline() {
     .retail-headline .hint{margin:6px 0 0}
     .retail-curves-moved{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #484a52}
     .retail-curves-moved p{margin:0}
+    .retail-paycheck{margin-top:14px;padding-top:12px;border-top:1px solid #484a52}
+    .retail-paycheck h3{margin:0 0 6px;font-size:1rem}
+    .retail-paycheck table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+    .retail-paycheck th,.retail-paycheck td{padding:6px 4px;border-bottom:1px solid #34363d;text-align:right}
+    .retail-paycheck th:first-child{text-align:left;font-weight:600}
+    .retail-paycheck label{display:block;margin-top:10px}
+    .retail-paycheck-verdict{margin:6px 0 0;font-size:.86rem}
+    .retail-paycheck-verdict:empty{display:none}
     .retail-curves-moved button{font:inherit;font-weight:650;color:#09090b;background:#9bc8ff;border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
   `;
   document.head.append(style);
@@ -61,7 +75,16 @@ function installHeadline() {
   card.innerHTML = `<h2 id="retailHeadlineTitle">Vuosinetto työviikonloppujen mukaan</h2>
     <p class="hint" id="retailHeadlineLead">Napauta tai liu'uta kuvaajaa. Valitse omat työviikonloppusi A- ja B-korteista heti alta.</p>
     <div id="retailHeadlineChart"></div>
-    <p class="hint" id="retailHeadlineSource"></p>`;
+    <p class="hint" id="retailHeadlineSource"></p>
+    <div class="retail-paycheck" id="retailPaycheck" hidden>
+      <h3>Netto tilille</h3>
+      <table><thead><tr><th scope="col"></th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody></tbody></table>
+      <p class="hint">Perustili ilman viikonloppuja, lomarahaa ja bonuksia. Ennakonpidätys, ei lopullinen vero. Raja = verokortin tuloraja.</p>
+      <p class="retail-paycheck-verdict" id="retailBaseOver"></p>
+      <label for="retailMinHour">Oma alaraja, netto €/h (valinnainen)</label>
+      <input id="retailMinHour" type="number" inputmode="decimal" min="0" step="1">
+      <p class="retail-paycheck-verdict" id="retailMinHourVerdict" aria-live="polite"></p>
+    </div>`;
   history.before(card);
 
   // The detailed curves now live in Analyysi > Ennuste at full phone width.
@@ -75,12 +98,49 @@ function installHeadline() {
     window.parent.postMessage({type: "palkka:retail:open-forecast"}, location.origin));
 
   const host = byId("retailHeadlineChart");
+  const money = (value, unit = " €") => Number.isFinite(value) ? Math.round(value).toLocaleString("fi-FI") + unit : "–";
+  let shown = null;
+  const paycheck = () => {
+    const box = byId("retailPaycheck");
+    box.hidden = !shown?.paychecks.A || !shown.paychecks.B;
+    if (box.hidden) return;
+    const {A, B} = shown.paychecks;
+    box.querySelector("tbody").replaceChildren(...[
+      ["Perustili / 2 vk", "base2w"], ["Perustili / kk", "baseMonth"],
+      ["1 vkl lisää, alle rajan", "weekendWithin"], ["1 vkl lisää, yli rajan", "weekendOver"],
+      ["€/h, alle rajan", "hourWithin", " €"], ["€/h, yli rajan", "hourOver", " €"]
+    ].map(([label, key, unit]) => {
+      const row = document.createElement("tr");
+      const head = document.createElement("th");
+      head.scope = "row";
+      head.textContent = label;
+      row.append(head, ...[A, B].map(card => {
+        const cell = document.createElement("td");
+        cell.textContent = money(card[key], unit);
+        return cell;
+      }));
+      return row;
+    }));
+    const over = ["A", "B"].filter(card => shown.paychecks[card].annualBase > shown["limit" + card]);
+    byId("retailBaseOver").textContent = over.length ? "Huom: pelkkä peruspalkka ylittää tulorajan (" + over.join(" ja ") +
+      "). Loppuvuoden tilit ovat silloin pienempiä kuin perustili." : "";
+    const floor = byId("retailMinHour").value === "" ? NaN : Number(byId("retailMinHour").value);
+    byId("retailMinHourVerdict").textContent = !(floor >= 0) || !(shown.hours > 0) ? "" :
+      ["A", "B"].map(card => {
+        const view = shown.paychecks[card];
+        return card + ": " + (view.hourWithin < floor ? "jää alle rajasi jo ennen tulorajaa"
+          : view.hourOver < floor ? "ylittää rajasi vain tulorajaan asti" : "ylittää rajasi myös tulorajan jälkeen");
+      }).join(" · ") + ".";
+  };
+  byId("retailMinHour").addEventListener("input", paycheck);
   let last = "";
   const draw = () => {
     const forecast = plannerForecast();
     const key = JSON.stringify(forecast);
     if (key === last) return;
     last = key;
+    shown = forecast;
+    paycheck();
     if (!forecast) {
       host.replaceChildren();
       host.textContent = "Täydennä arviot, niin kuvaaja piirtyy.";

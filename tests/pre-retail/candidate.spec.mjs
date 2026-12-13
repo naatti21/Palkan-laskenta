@@ -548,7 +548,7 @@ test.describe("Android calculator", () => {
     expect(after.nodes).toBe(before.nodes);
     expect(Math.abs(after.height-before.height)).toBeLessThan(8);
     expect(navigations).toEqual(Array(2).fill("http://127.0.0.1:4190/experiments/year-planner/"));
-    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-planner.mjs","pre-retail-tax-reference-2027.mjs"]);
+    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-paycheck.mjs","pre-retail-planner.mjs","pre-retail-tax-reference-2027.mjs"]);
     const longTasks = await frame.locator(".shell").evaluate(() => window.longTasks);
     const report = {coldMs,cpuSlowdown:4,heapBefore,heapAfter:(await cdp.send("Runtime.getHeapUsage")).usedSize,
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
