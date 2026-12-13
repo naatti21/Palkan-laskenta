@@ -13,7 +13,7 @@ function showError(message) {
 async function start() {
   if (location.origin !== origin) {
     document.querySelector(".shell").replaceChildren(error);
-    showError("Tämä testibuildi on sidottu paikalliseen osoitteeseen " + origin + ".");
+    showError("Tämä versio on sidottu osoitteeseen " + origin + ".");
     return;
   }
   document.getElementById("retailVersion").textContent = `${version} · ${revision}`;
@@ -46,6 +46,15 @@ async function start() {
   await import("./app.js");
   // Never accept a tap or a file before the shared module binds its handlers.
   for (const control of document.querySelectorAll(".tabs [data-view-target], #pdfInput")) control.disabled = false;
+  // Empty app: restore a backup straight from the welcome card. The result
+  // shows in Asetukset, so switch there once a file is chosen.
+  const welcomeRestore = document.getElementById("retailWelcomeRestore");
+  const backupInput = document.getElementById("backupInput");
+  welcomeRestore.disabled = false;
+  welcomeRestore.addEventListener("click", () => backupInput.click());
+  backupInput.addEventListener("change", () => {
+    if (!empty.hidden) document.querySelector('.tabs [data-view-target="data"]')?.click();
+  });
   startNavigation();
 }
 

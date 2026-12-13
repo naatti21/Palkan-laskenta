@@ -14,7 +14,9 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key.startsWith(prefix) && key !== current).map(key => caches.delete(key))))
+    // Also drop the old production app's caches ("palkka-pwa-v…") that this build replaces.
+    .then(keys => Promise.all(keys.filter(key => (key.startsWith(prefix) && key !== current) ||
+      key.startsWith("palkka-pwa-v")).map(key => caches.delete(key))))
     .then(() => self.clients.claim()));
 });
 

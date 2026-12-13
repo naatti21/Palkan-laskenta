@@ -81,3 +81,8 @@ jobs:
           path: test-results/staging.json
           if-no-files-found: error
           retention-days: 14
+
+      # After the staging upload: Playwright clears test-results/ on each run.
+      - name: Run Retail (production) tests
+        if: success() || failure()
+        run: npm run test:pre-retail

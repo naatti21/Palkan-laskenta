@@ -66,19 +66,41 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install runtime dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Prepare local PDF.js runtime
         run: npm run prepare:pdfjs
 
-      - name: Stage static site
+      # Production is the Retail build (Teemu 2026-12-13), not the old root app.
+      - name: Build Retail for the production Pages origin
+        env:
+          PRE_RETAIL_ORIGIN: https://naatti21.github.io
+          PALKKA_PRODUCTION: "1"
+          PRE_RETAIL_OUTPUT: _site
+          GITHUB_REF_NAME: main
+        run: node scripts/build-pre-retail.mjs
+
+      - name: Verify production build
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p _site/vendor/pdfjs
-          cp index.html styles.css app.js parser.js model.js storage.js learning.js pdf-reader.js manifest.webmanifest sw.js icon-192.png icon-512.png _site/
-          cp vendor/pdfjs/pdf.min.mjs vendor/pdfjs/pdf.worker.min.mjs _site/vendor/pdfjs/
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFile,stat} from 'node:fs/promises';
+          const info = JSON.parse(await readFile('_site/build-info.json','utf8'));
+          assert.equal(info.environment,'production');
+          assert.equal(info.origin,'https://naatti21.github.io');
+          const html = await readFile('_site/index.html','utf8');
+          assert.match(html,/<title>Palkka<\/title>/);
+          assert.match(html,/pre-retail-entry\.mjs/);
+          assert.doesNotMatch(html,/PRE-RETAIL|Pre-retail v0\.1/);
+          const manifest = JSON.parse(await readFile('_site/manifest.webmanifest','utf8'));
+          assert.equal(manifest.id,'./');
+          for (const path of ['index.html','app.js','storage.js','sw.js','styles.css','pre-retail-config.mjs',
+            'experiments/year-planner/index.html','experiments/year-planner/pre-retail-planner.mjs',
+            'vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs']) await stat('_site/'+path);
+          NODE
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
