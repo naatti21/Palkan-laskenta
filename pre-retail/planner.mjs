@@ -300,6 +300,8 @@ function installPrefill() {
   const GROUPS = [["limitA", "rateA", "extraA"], ["weekendGross"]];
   const write = (id, value) => {
     const node = byId(id);
+    // An unchanged value fires no input event, so an OmaVero confirmation stays checked.
+    if (node.value === String(value)) return;
     node.value = String(value);
     node.dispatchEvent(new Event("input", {bubbles: true}));
   };
