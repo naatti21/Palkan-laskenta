@@ -667,3 +667,19 @@ test("deleting the payslip history removes what Laskuri filled from it, not the 
   await expect(frame.locator("#retailPrefillNote")).toBeHidden();
   await expect(frame.locator("#retailCardNote")).toBeHidden();
 });
+
+test("restoring the same history again keeps the user's OmaVero confirmation of card A", async ({ page }) => {
+  await open(page);
+  const payload = await backup(page);
+  await restore(page, payload);
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await expect(frame.locator("#limitA")).toHaveValue("48000");
+  await frame.locator("#rateConfirmedA").check();
+  await restore(page, payload);
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  await expect(frame.locator("#limitA")).toHaveValue("48000");
+  await expect(frame.locator("#rateConfirmedA")).toBeChecked();
+});
