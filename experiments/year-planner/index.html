@@ -281,6 +281,13 @@ function historySuggestions(backup,weeklyHours=40){
   const newest=rows.at(-1);
   const latestYtd=comparable && rows.filter(r=>r.values.payDate===newest?.values.payDate).length===1 && validNumber(newest?.values.ytdTaxableIncome) ? newest : null;
   const latestDeductions=comparable && deductions.sort((a,b)=>b.date.localeCompare(a.date))[0];
+  // The newest payslip that shows a full tax card (rate and income limit).
+  // A payslip shows the card in force then, not the planning year's card.
+  const cardRow=[...rows].reverse().find(r=>validNumber(r.values?.taxRate)&&r.values.taxRate>=0&&r.values.taxRate<=100
+    &&validNumber(r.values?.taxLimit)&&r.values.taxLimit>0&&r.values.taxLimit<=1000000);
+  const cardExtra=cardRow&&validNumber(cardRow.values.additionalRate)&&cardRow.values.additionalRate>=0&&cardRow.values.additionalRate<=100
+    ?cardRow.values.additionalRate:null;
+  const taxCard=cardRow?{payDate:cardRow.values.payDate,rate:cardRow.values.taxRate,additional:cardExtra,limit:cardRow.values.taxLimit}:null;
   return {year,comparable,importedGross,records:rows.length,excludedConflicts:conflicted,lineCoverage:linesObserved,total:yearly.length,
     holiday:holidayItems?Math.round(holiday*100)/100:null,
     bonus:bonusItems?Math.round(bonus*100)/100:null,
@@ -290,7 +297,7 @@ function historySuggestions(backup,weeklyHours=40){
     monthlySamples:recentMonthly.length,weeklyHours,
     deductionsRate:latestDeductions?Math.round(latestDeductions.rate*100)/100:null,
     latestYtd:latestYtd?latestYtd.values.ytdTaxableIncome:null,
-    latestYtdDate:latestYtd?latestYtd.values.payDate:null};
+    latestYtdDate:latestYtd?latestYtd.values.payDate:null,taxCard};
 }
 globalThis.PalkkaPlannerHistory={historySuggestions};
 })();

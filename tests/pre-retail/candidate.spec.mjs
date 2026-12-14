@@ -548,7 +548,7 @@ test.describe("Android calculator", () => {
     expect(after.nodes).toBe(before.nodes);
     expect(Math.abs(after.height-before.height)).toBeLessThan(8);
     expect(navigations).toEqual(Array(2).fill("http://127.0.0.1:4190/experiments/year-planner/"));
-    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-paycheck.mjs","pre-retail-planner.mjs","pre-retail-tax-reference-2027.mjs"]);
+    expect(modules.sort()).toEqual(["ab-summary-model.mjs","ab-summary-v6.mjs","net-reference-2026.mjs","pre-retail-paycheck.mjs","pre-retail-planner.mjs","pre-retail-prefill.mjs","pre-retail-tax-reference-2027.mjs"]);
     const longTasks = await frame.locator(".shell").evaluate(() => window.longTasks);
     const report = {coldMs,cpuSlowdown:4,heapBefore,heapAfter:(await cdp.send("Runtime.getHeapUsage")).usedSize,
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
@@ -587,4 +587,83 @@ test("empty app offers a backup restore from the welcome card", async ({ page })
   await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
   await tab(page, "Seuranta").click();
   await expect(page.locator("#retailWelcome")).toBeHidden();
+});
+
+test("Laskuri fills tax card A from the newest payslip and keeps the user's own edits", async ({ page }) => {
+  await open(page);
+  await restore(page, await backup(page));
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  // Synthetic backup: newest card 25 % / 44 %, income limit 48 000 € (payslip 20.12.2026).
+  await expect(frame.locator("#limitA")).toHaveValue("48000");
+  await expect(frame.locator("#rateA")).toHaveValue("25");
+  await expect(frame.locator("#extraA")).toHaveValue("44");
+  await expect(frame.locator("#rateConfirmedA")).not.toBeChecked();
+  const note = frame.locator("#retailPrefillNote");
+  await expect(note).toContainText("verokortti A palkkalaskelmasta 20.12.2026");
+  await expect(note).toContainText("tarkista se OmaVerosta");
+  await expect(frame.locator("#retailCardNote")).toContainText("A on täytetty palkkalaskelmasta 20.12.2026 (25 % / 44 %, tuloraja 48 000 €)");
+  // No hourly pay lines in this backup: the weekend gross is not guessed.
+  await expect(note).not.toContainText("viikonlopun brutto");
+  await expect(frame.locator("#weekendGross")).toHaveValue("0");
+  // B stays the user's comparison card.
+  await expect(frame.locator("#limitB")).toHaveValue("100000");
+  // An edited value survives a later history refresh.
+  await frame.locator("#limitA").fill("50000");
+  await restore(page, await backup(page));
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  await expect(frame.locator("#limitA")).toHaveValue("50000");
+});
+
+test("Laskuri estimates the 16 h weekend gross from hourly pay and KTA payslips", async ({ page }) => {
+  await open(page);
+  const payload = await page.evaluate(async () => {
+    const { makeBackup, migrateLegacyRecord } = await import("/model.js");
+    // Synthetic hourly payslips: 20 €/h base, KTA 24 €/h, one income source.
+    const records = ["2026-09-15", "2026-10-15", "2026-11-15"].map((payDate, index) => migrateLegacyRecord({
+      id: "hourly-" + index, recordSchemaVersion: 3, incomeSourceId: "tyo",
+      values: { payDate, grossPay: 1600, netPay: 1150, kta: 24,
+        payPeriodStart: payDate.slice(0, 8) + "01", payPeriodEnd: payDate.slice(0, 8) + "14",
+        taxRate: 21.5, additionalRate: 40, taxLimit: 41000 },
+      payLines: [{ code: "13001", label: "Palkkiotyö", quantity: 80, amount: 1600 }]
+    }));
+    return JSON.stringify(makeBackup(records, { incomeSources: [{ id: "tyo", name: "Työ" }] }));
+  });
+  await restore(page, payload);
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await expect(frame.locator("#hourlyRate")).toHaveValue("20.00");
+  const expected = await frame.locator("body").evaluate(() =>
+    Math.round(PalkkaPlannerCore.weekendPaylineEstimate(8, 8, 20, 24).gross * 100) / 100);
+  await expect(frame.locator("#weekendGross")).toHaveValue(String(expected));
+  await expect(frame.locator("#weekendMethod")).toHaveValue("manual");
+  await expect(frame.locator("#rulesConfirmed")).not.toBeChecked();
+  await expect(frame.locator("#retailPrefillNote")).toContainText("16 h viikonlopun brutto");
+  await expect(frame.locator("#retailPrefillNote")).toContainText("verokortti A palkkalaskelmasta 15.11.2026");
+  await expect(frame.locator("#historyPreview > p.hint")).toContainText("Viikonlopun brutto on täytetty arviona");
+  await expect(frame.locator("#rateA")).toHaveValue("21.5");
+});
+
+test("deleting the payslip history removes what Laskuri filled from it, not the user's own values", async ({ page }) => {
+  await open(page);
+  await restore(page, await backup(page));
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await expect(frame.locator("#limitA")).toHaveValue("48000");
+  await frame.locator("#rateA").fill("27");  // the user's own value in the card group
+  page.on("dialog", dialog => dialog.accept());
+  await tab(page, "Asetukset").click();
+  await page.locator("#clearButton").click();
+  await expect(page.locator("#backupStatus")).toContainText("poistettu");
+  await tab(page, "Laskuri").click();
+  // Fields still holding our value return to defaults; the edited one stays.
+  await expect(frame.locator("#limitA")).toHaveValue("77000");
+  await expect(frame.locator("#extraA")).toHaveValue("48");
+  await expect(frame.locator("#rateA")).toHaveValue("27");
+  await expect(frame.locator("#retailPrefillNote")).toBeHidden();
+  await expect(frame.locator("#retailCardNote")).toBeHidden();
 });
