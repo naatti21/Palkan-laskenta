@@ -646,3 +646,24 @@ test("Laskuri estimates the 16 h weekend gross from hourly pay and KTA payslips"
   await expect(frame.locator("#historyPreview > p.hint")).toContainText("Viikonlopun brutto on täytetty arviona");
   await expect(frame.locator("#rateA")).toHaveValue("21.5");
 });
+
+test("deleting the payslip history removes what Laskuri filled from it, not the user's own values", async ({ page }) => {
+  await open(page);
+  await restore(page, await backup(page));
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  await tab(page, "Laskuri").click();
+  const frame = page.frameLocator("#plannerFrame");
+  await expect(frame.locator("#limitA")).toHaveValue("48000");
+  await frame.locator("#rateA").fill("27");  // the user's own value in the card group
+  page.on("dialog", dialog => dialog.accept());
+  await tab(page, "Asetukset").click();
+  await page.locator("#clearButton").click();
+  await expect(page.locator("#backupStatus")).toContainText("poistettu");
+  await tab(page, "Laskuri").click();
+  // Fields still holding our value return to defaults; the edited one stays.
+  await expect(frame.locator("#limitA")).toHaveValue("77000");
+  await expect(frame.locator("#extraA")).toHaveValue("48");
+  await expect(frame.locator("#rateA")).toHaveValue("27");
+  await expect(frame.locator("#retailPrefillNote")).toBeHidden();
+  await expect(frame.locator("#retailCardNote")).toBeHidden();
+});

@@ -297,24 +297,41 @@ function installPrefill() {
   byId("limitA").closest(".grid").before(cardNote);
   const weekendHint = byId("historyPreview")?.querySelector(":scope > p.hint");
   const weekendHintText = weekendHint?.textContent;
+  const GROUPS = [["limitA", "rateA", "extraA"], ["weekendGross"]];
+  const write = (id, value) => {
+    const node = byId(id);
+    node.value = String(value);
+    node.dispatchEvent(new Event("input", {bubbles: true}));
+  };
   window.addEventListener("message", event => {
     if (event.origin !== location.origin || event.source !== window.parent ||
-        event.data?.type !== "palkka:planner:prefill" || !event.data.backup?.records?.length) return;
-    let history;
-    try {
-      history = globalThis.PalkkaPlannerHistory.historySuggestions(event.data.backup, Number(byId("regularHours").value));
-    } catch { return; }
+        event.data?.type !== "palkka:planner:prefill") return;
+    // An empty or unusable history removes what we filled from it.
+    let groups = [];
+    if (event.data.backup?.records?.length) {
+      try {
+        const history = globalThis.PalkkaPlannerHistory.historySuggestions(event.data.backup, Number(byId("regularHours").value));
+        groups = prefillFromHistory(history, globalThis.PalkkaPlannerCore?.weekendPaylineEstimate);
+      } catch { groups = []; }
+    }
     const shown = [];
-    // A group (the whole tax card, or the weekend gross) is filled only if all of its fields are untouched.
-    for (const group of prefillFromHistory(history, globalThis.PalkkaPlannerCore?.weekendPaylineEstimate)) {
-      if (!group.ids.every(untouched)) continue;
-      for (const [id, value] of Object.entries(group.fields)) {
-        const node = byId(id);
-        node.value = String(value);
-        written.set(id, node.value);
-        node.dispatchEvent(new Event("input", {bubbles: true}));
+    for (const ids of GROUPS) {
+      const group = groups.find(item => item.ids[0] === ids[0]);
+      if (group) {
+        // A group (the whole tax card, or the weekend gross) is filled only if all of its fields are untouched.
+        if (!ids.every(untouched)) continue;
+        for (const id of ids) {
+          if (id in group.fields) { write(id, group.fields[id]); written.set(id, byId(id).value); }
+          else if (written.has(id)) { write(id, byId(id).defaultValue); written.delete(id); }
+        }
+        shown.push(group.note);
+      } else {
+        // The history no longer supports it: restore defaults in fields that still hold our value.
+        for (const id of ids) {
+          if (written.has(id) && written.get(id) === byId(id).value) write(id, byId(id).defaultValue);
+          written.delete(id);
+        }
       }
-      shown.push(group.note);
     }
     note.hidden = !shown.length;
     const cardShown = shown.some(text => text.startsWith("verokortti"));
