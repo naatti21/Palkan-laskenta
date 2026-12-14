@@ -3,6 +3,7 @@ import "./pre-retail-tax-reference-2027.mjs";
 import "./ab-summary-v6.mjs";
 import { taxReferenceForPlanningYear } from "./net-reference-2026.mjs";
 import { paycheckView } from "./pre-retail-paycheck.mjs";
+import { prefillFromHistory } from "./pre-retail-prefill.mjs";
 import { weekendChart, chartCss } from "../../pre-retail-charts.mjs";
 
 const COLORS = Object.freeze({A: "#87b8ff", B: "#cca4ff", C: "#ffe047", gross: "#fafafa"});
@@ -274,6 +275,62 @@ window.addEventListener("message", event => {
       event.data?.type === "palkka:retail:forecast-request") publish(current);
 });
 
+// Fill tax card A and the 16 h weekend gross from payslips as well. Only
+// fields the user has not changed are written: a field is ours while it still
+// holds the template default or the value we last wrote.
+function installPrefill() {
+  const written = new Map();
+  const untouched = id => {
+    const node = byId(id);
+    return !!node && (written.has(id) ? written.get(id) === node.value : node.value === node.defaultValue);
+  };
+  const note = document.createElement("p");
+  note.className = "hint retail-prefill";
+  note.id = "retailPrefillNote";
+  note.hidden = true;
+  byId("historyStatus").after(note);
+  // Step 4 says which card A came from, next to the fields themselves.
+  const cardNote = document.createElement("p");
+  cardNote.className = "hint retail-prefill";
+  cardNote.id = "retailCardNote";
+  cardNote.hidden = true;
+  byId("limitA").closest(".grid").before(cardNote);
+  const weekendHint = byId("historyPreview")?.querySelector(":scope > p.hint");
+  const weekendHintText = weekendHint?.textContent;
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== window.parent ||
+        event.data?.type !== "palkka:planner:prefill" || !event.data.backup?.records?.length) return;
+    let history;
+    try {
+      history = globalThis.PalkkaPlannerHistory.historySuggestions(event.data.backup, Number(byId("regularHours").value));
+    } catch { return; }
+    const shown = [];
+    // A group (the whole tax card, or the weekend gross) is filled only if all of its fields are untouched.
+    for (const group of prefillFromHistory(history, globalThis.PalkkaPlannerCore?.weekendPaylineEstimate)) {
+      if (!group.ids.every(untouched)) continue;
+      for (const [id, value] of Object.entries(group.fields)) {
+        const node = byId(id);
+        node.value = String(value);
+        written.set(id, node.value);
+        node.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+      shown.push(group.note);
+    }
+    note.hidden = !shown.length;
+    const cardShown = shown.some(text => text.startsWith("verokortti"));
+    const weekendShown = shown.some(text => text.startsWith("16 h"));
+    cardNote.hidden = !cardShown;
+    cardNote.textContent = cardShown ? "A on täytetty " + shown.find(text => text.startsWith("verokortti")).slice("verokortti A ".length) +
+      ". B on oma vertailukorttisi." : "";
+    if (weekendHint) weekendHint.textContent = weekendShown
+      ? "Bonuksia ei lisätä automaattisesti suunnitteluvuoteen. Viikonlopun brutto on täytetty arviona tuntipalkasta ja KTA:sta: tarkista se omista viikonloppulaskelmistasi."
+      : weekendHintText;
+    note.textContent = shown.length ? "Täytetty myös palkkalaskelmista: " + shown.join(" ja ") + "." +
+      (cardShown ? " Laskelman verokortti on sen hetken kortti, ei välttämättä suunnitteluvuoden: tarkista se OmaVerosta." : "") +
+      " Kaikkia lukuja voi muuttaa." : "";
+  });
+}
+
 if (window.parent !== window) {
   document.documentElement.dataset.parentProduct = "Palkka";
   const history = byId("history-title").closest("section");
@@ -291,5 +348,6 @@ if (window.parent !== window) {
     "Laskurin arviot lasketaan laitteellasi. Tarkista vero- ja palkkatiedot alkuperäisistä lähteistä.";
   installHeadline();
   installFlow();
+  installPrefill();
   document.documentElement.dataset.retailPlanner = "ready";
 }
