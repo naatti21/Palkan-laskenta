@@ -103,8 +103,8 @@ test("planner layout stays separated across the full iframe and expanded compari
   await open(page);
   const frame = await planner(page);
   const compare = frame.locator("#allComparisonsToggle");
-  // The comparison table lives in the collapsed "Tarkemmat tulokset" section.
-  await frame.locator("#retailMore > summary").click();
+  // Only the 53 rows are optional. The comparison control is always visible.
+  await expect(frame.locator("#allComparisonsToggle")).toBeVisible();
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({width,height:860});
     for (const expanded of [false, true]) {
@@ -379,7 +379,7 @@ for (const width of [360, 390]) {
         await info.attach(name,{path,contentType:"image/png"});
       }
     }
-    await frame.locator("#retailMore > summary").click();
+    await expect(frame.locator("#allComparisonsToggle")).toBeVisible();
     await frame.locator("#betaProgressChart").scrollIntoViewIfNeeded();
     const lower = join(directory,`retail-${width}-04-laskuri-kuvaajat.png`);
     await page.screenshot({path:lower,animations:"disabled"});
@@ -554,8 +554,9 @@ test.describe("Android calculator", () => {
       maxLongTaskMs:Math.max(0,...longTasks),longTaskCount:longTasks.length,before,after,visits};
     console.log("PLANNER_MOBILE " + JSON.stringify(report));
     await info.attach("planner-mobile.json",{body:JSON.stringify(report,null,2),contentType:"application/json"});
-    await frame.locator("#retailKtaDetails > summary").click();
-    await frame.locator("#weekendMethod").selectOption("paylines");
+    await expect(frame.locator("#ktaRate")).toBeVisible();
+    await frame.getByRole("radio",{name:"Tunnit ja KTA"}).check();
+    await expect(frame.locator("#weekendMethod")).toHaveValue("paylines");
     await expect(frame.locator("#validation")).toContainText("Vahvista ensin");
     await frame.locator("#hourlyRate").fill("24.51");
     await frame.locator("#ktaRate").fill("25.07");

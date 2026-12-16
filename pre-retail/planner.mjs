@@ -75,7 +75,7 @@ function installHeadline() {
   card.className = "card retail-headline";
   card.setAttribute("aria-labelledby", "retailHeadlineTitle");
   card.innerHTML = `<h2 id="retailHeadlineTitle">Vuosinetto työviikonloppujen mukaan</h2>
-    <p class="hint" id="retailHeadlineLead">Napauta tai liu'uta kuvaajaa. Valitse omat työviikonloppusi A- ja B-korteista heti alta.</p>
+    <p class="hint" id="retailHeadlineLead">Kuvaaja vertaa A:ta, B:tä ja C:tä samalla viikonloppumäärällä. Valitse A:n ja B:n omat määrät vaiheessa 3.</p>
     <div id="retailHeadlineChart"></div>
     <p class="hint" id="retailHeadlineSource"></p>
     <div class="retail-paycheck" id="retailPaycheck" hidden>
@@ -138,8 +138,8 @@ function installHeadline() {
   byId("retailMinHour").addEventListener("input", paycheck);
   let last = "";
   const draw = () => {
-    const forecast = plannerForecast();
-    const key = JSON.stringify(forecast);
+    const forecast = byId("validation").classList.contains("error") ? null : plannerForecast();
+    const key = JSON.stringify(forecast ?? byId("validation").textContent);
     if (key === last) return;
     last = key;
     shown = forecast;
@@ -149,7 +149,8 @@ function installHeadline() {
       host.replaceChildren();
       const hint = document.createElement("p");
       hint.className = "status";
-      hint.textContent = "Kuvaaja piirtyy, kun vaiheessa 2 on perusansio tai palkkahistoria on tuotu.";
+      byId("retailHeadlineSource").textContent = "";
+      hint.textContent = forecast ? "Kuvaaja piirtyy, kun lisäät ansiot vaiheessa 2." : byId("validation").textContent;
       host.append(hint);
       publish(null);
       return;
@@ -179,88 +180,206 @@ function installHeadline() {
   draw();
 }
 
-// One path for a first-time user: answer first, then the inputs in the order
-// they build the answer (year and history → gross → weekend hours → tax cards
-// → optional goal), with reference tables collapsed at the end.
-// Moves existing nodes only, so every ID and binding stays as it was.
+// Keep links in the embedded document. Move focus as well as the viewport,
+// without adding history entries or opening the keyboard on a phone.
+function jumpButton(target, text) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "retail-jump";
+  button.textContent = text;
+  button.setAttribute("aria-controls", target.id);
+  button.addEventListener("click", () => {
+    target.tabIndex = -1;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: "start"});
+  });
+  return button;
+}
+
+function installWeekendChoice() {
+  const method = byId("weekendMethod");
+  const kta = byId("weekendPayDetails");
+  const manual = byId("manualWeekendField");
+  const choices = document.createElement("fieldset");
+  choices.className = "retail-method";
+  choices.innerHTML = `<legend>Viikonlopun brutto</legend>
+    <label><input type="radio" name="retailMethod" value="manual">16 h summa</label>
+    <label><input type="radio" name="retailMethod" value="paylines">Tunnit ja KTA</label>`;
+  manual.before(choices);
+  manual.querySelector('label[for="weekendGross"]').textContent = "16 tunnin viikonlopun brutto (€)";
+  // Keep the original planner control as the single source, including history fills.
+  method.closest(".field").hidden = true;
+  choices.addEventListener("change", event => {
+    method.value = event.target.value;
+    method.dispatchEvent(new Event("change", {bubbles: true}));
+  });
+  byId("betaKtaHeading").textContent = "Keskituntiansio (KTA) ja korvaukset";
+  kta.querySelector("p.hint").textContent =
+    "Käytä näitä tietoja, jos valitsit Tunnit ja KTA tai haluat hyväksyä 16 tunnin ehdotuksen. Tarkista korvaukset työehtosopimuksestasi.";
+  kta.querySelector('label[for="hourlyRate"]').textContent = "Perustuntipalkka (€/h)";
+  kta.querySelector('label[for="ktaRate"]').textContent = "KTA (€/h)";
+  for (const id of ["hourlyRate", "ktaRate"]) byId(id).placeholder = "€/h";
+  const message = document.createElement("p");
+  message.className = "retail-check";
+  message.setAttribute("role", "status");
+  byId("rulesConfirmed").closest("label").after(message);
+  return () => {
+    const pay = method.value === "paylines";
+    for (const radio of choices.querySelectorAll("input")) radio.checked = radio.value === method.value;
+    // The core may return early on invalid input. Keep the chosen method editable.
+    const gross = byId("weekendGross").validity;
+    manual.hidden = pay && !gross.rangeOverflow && !gross.rangeUnderflow;
+    const issue = !pay ? "" : !["hourlyRate","ktaRate"].every(id => byId(id).valueAsNumber > 0 && !byId(id).validity.rangeOverflow)
+      ? "Täytä tuntipalkka ja KTA." : !byId("rulesConfirmed").checked ? "Vahvista korvaussäännöt." : "";
+    if (message.textContent !== issue) message.textContent = issue;
+    return issue;
+  };
+}
+
 function installFlow() {
-  const section = id => byId(id)?.closest("section");
+  const section = id => byId(id).closest("section");
   const headline = document.querySelector(".retail-headline");
   const summary = byId("betaAnnualABSummary");
   const steps = [
-    [section("history-title"), "history-title", "1. Vuosi ja palkkahistoria"],
-    [section("income-title"), "income-title", "2. Mistä vuosibrutto muodostuu?"],
-    [section("weekends-title"), "weekends-title", "3. Työviikonlopun tunnit"],
-    [section("tax-title"), "tax-title", "4. Verokortit A ja B"],
-    [byId("betaCGoalSection"), "betaCGoalHeading", "5. Nettotavoite · C (valinnainen)"]
+    ["history-title", "Vuosi ja palkkahistoria", "Vuosi ja historia"],
+    ["income-title", "Ansiot ja viikonlopun brutto", "Ansiot ja KTA"],
+    ["weekends-title", "Työviikonloput A ja B", "Viikonloput"],
+    ["tax-title", "Verokortit A ja B", "Verokortit"],
+    ["betaCGoalHeading", "Nettotavoite C (valinnainen)", "Nettotavoite C"]
   ];
-  const reference = byId("betaNetReference2026"), advanced = byId("plannerAdvanced");
-  if (!headline || !summary || !reference || !advanced || steps.some(([node]) => !node)) return;
-  let previous = headline;
-  previous.after(summary);
-  previous = summary;
+  const guide = document.createElement("nav");
+  guide.id = "retailSteps";
+  guide.setAttribute("aria-labelledby", "retailStepsTitle");
+  guide.innerHTML = '<h2 id="retailStepsTitle">Laskurin vaiheet</h2>';
+  const answer = document.createElement("div");
+  answer.className = "retail-answer";
+  answer.innerHTML = '<span>Arvioitu vuosinetto</span><strong></strong><strong></strong>';
+  guide.prepend(answer);
+  headline.before(guide);
+  headline.after(summary);
+  summary.querySelector("nav")?.remove();
+  byId("betaABHeading").textContent = "Vuosiansio verokorteilla A ja B";
   const label = document.createElement("p");
   label.className = "retail-step-label";
   label.textContent = "Lähtötiedot";
-  previous.after(label);
-  previous = label;
-  for (const [node, id, title] of steps) {
+  summary.after(label);
+  let previous = label;
+  const states = steps.map(([id, title, short], index) => {
+    const heading = byId(id);
+    const node = section(id);
     previous.after(node);
     previous = node;
-    byId(id).textContent = title;
+    heading.textContent = (index + 1) + ". " + title;
+    const button = jumpButton(heading, "");
+    const name = document.createElement("span");
+    name.textContent = (index + 1) + ". " + short;
+    const status = document.createElement("span");
+    button.append(name, status);
+    guide.append(button);
+    return status;
+  });
+
+  // One set of actual A/B controls, together with the hours that govern both.
+  const weekends = section("weekends-title");
+  const counts = document.createElement("div");
+  counts.className = "grid two retail-counts";
+  for (const card of ["A","B"]) {
+    const field = byId("betaWeekends" + card).closest("label");
+    field.firstChild.textContent = card + " · viikonloppuja vuodessa";
+    counts.append(field);
   }
-  // The pay-line (KTA) estimate is an optional refinement of step 2's 16 h value.
-  const kta = byId("weekendPayDetails");
-  if (kta) {
-    const disclosure = document.createElement("details");
-    disclosure.className = "retail-kta";
-    disclosure.id = "retailKtaDetails";
-    disclosure.innerHTML = "<summary>Tarkempi viikonloppuarvio palkkalajeista (KTA, valinnainen)</summary>";
-    kta.before(disclosure);
-    disclosure.append(kta);
-    byId("betaKtaHeading").hidden = true;
-    if (byId("weekendMethod")?.value === "paylines") disclosure.open = true;
-  }
-  // The history breakdown is reference material; its suggestions are applied by the buttons below it.
-  const evidence = document.querySelector(".history-evidence");
-  if (evidence && !evidence.querySelector(":scope > summary")) {
-    const disclosure = document.createElement("details");
-    disclosure.className = "retail-kta retail-evidence";
-    disclosure.id = "retailEvidenceDetails";
-    const heading = evidence.querySelector("h3,h4,strong");
-    disclosure.innerHTML = "<summary></summary>";
-    disclosure.firstChild.textContent = heading?.textContent.trim() || "Palkkahistorian erittely";
-    if (heading) heading.hidden = true;
-    evidence.before(disclosure);
-    disclosure.append(evidence);
-  }
-  const more = document.createElement("details");
-  more.className = "card retail-more";
+  const hint = weekends.querySelector(".hint");
+  const countWarning = document.createElement("p");
+  countWarning.className = "retail-check";
+  countWarning.setAttribute("role", "status");
+  hint.after(countWarning);
+  weekends.querySelector(".subtitle .tag")?.remove(); // Range is next to the counts.
+  hint.before(counts);
+  hint.textContent = "Tunnit ovat samat molemmille korteille. Valitse kummallekin 0–52 viikonloppua.";
+  section("income-title").querySelector("p.muted").textContent =
+    "Anna vuoden perusansiot ilman viikonlopputöitä ja alla erikseen lisättäviä tuloja.";
+  const updateMethod = installWeekendChoice();
+
+  // All controls and explanations stay in the document flow. Only the 53-row
+  // reference table retains its own show/hide button.
+  const more = document.createElement("section");
   more.id = "retailMore";
-  more.innerHTML = `<summary>Tarkemmat tulokset, taulukot ja veroprogressio</summary>`;
+  more.innerHTML = '<h2 id="retailMoreTitle">Tarkemmat tulokset ja veroprogressio</h2>';
   previous.after(more);
-  more.append(reference, advanced);
-  // The curves section is hidden; keep its ±0/1/2 sensitivity control reachable.
-  const sensitivity = byId("sensitivityPanel");
-  if (sensitivity) more.append(sensitivity);
+  more.append(byId("betaNetReference2026"), byId("plannerAdvanced"), byId("sensitivityPanel"));
   byId("plannerAdvancedTitle").hidden = true;
-  for (const [id, title] of [["results-title", "Mitä näistä jää?"], ["sample-title", "Vertailupisteet"]]) {
-    if (byId(id)) byId(id).textContent = title;
+  byId("results-title").textContent = "Mitä näistä jää?";
+  byId("sample-title").textContent = "Vertailupisteet";
+  const jumpBar = (node, targets) => {
+    const bar = document.createElement("div");
+    bar.className = "retail-jumps";
+    for (const [id, text] of targets) bar.append(jumpButton(byId(id), text));
+    node.append(bar);
+  };
+  jumpBar(guide, [["betaABHeading", "A/B-tulokset"], ["betaProgressTitle", "Veroprogressio"]]);
+  jumpBar(summary, [["weekends-title", "Muuta viikonloppuja"], ["retailSteps", "Vaiheet"]]);
+  steps.forEach(([id], index) => {
+    const next = steps[index + 1];
+    const actions = [["retailSteps", "Vaiheet"]];
+    if (index >= 3) actions.push(["betaABHeading", "A/B-tulokset"]);
+    if (next) actions.push([next[0], next[2] + " →"]);
+    jumpBar(section(id), actions);
+  });
+  jumpBar(more, [["retailSteps", "Takaisin vaiheisiin"]]);
+
+  const output = summary.querySelector(".beta-ab-cards");
+  const unavailable = document.createElement("p");
+  unavailable.className = "hint";
+  output.before(unavailable);
+  const values = ["A","B"].map(card => byId("betaABYear" + card));
+  function update() {
+    const ktaIssue = updateMethod();
+    const [year, income, time, tax, goal] = states;
+    const status = (node, value, warn = false) => {
+      node.textContent = value;
+      node.classList.toggle("retail-attention", warn);
+    };
+    const number = id => byId(id).valueAsNumber;
+    const yearValid = byId("planYear").value && byId("planYear").validity.valid;
+    status(year, yearValid ? byId("planYear").value : "Tarkista vuosi", !yearValid);
+    const a = number("betaWeekendsA"), b = number("betaWeekendsB");
+    const countsOk = [a,b].every(n => Number.isInteger(n) && n >= 0 && n <= 52);
+    const needsGross = (a > 0 || b > 0) && byId("weekendMethod").value === "manual" && !(number("weekendGross") > 0);
+    const issue = ktaIssue || (needsGross ? "Anna 16 h brutto" : !(number("baseGross") > 0) ? "Tarkista perusansio" : "");
+    status(income, issue || (byId("weekendMethod").value === "manual" ? "16 h summa" : "KTA käytössä"), !!issue);
+    const hours = number("sat") + number("sun");
+    const hoursOk = Number.isFinite(hours) && (hours > 0 || (a === 0 && b === 0)) &&
+      ["sat", "sun"].every(id => number(id) >= 0 && number(id) <= 24);
+    status(time, !countsOk ? "Valitse 0–52" : !hoursOk ? "Tarkista tunnit" : "A " + a + " · B " + b, !countsOk || !hoursOk);
+    const countIssue = !countsOk ? "Anna molemmille kokonaisluku väliltä 0–52." :
+      !hoursOk ? "Tarkista lauantain ja sunnuntain tunnit." :
+      needsGross ? "Anna vaiheessa 2 viikonlopun brutto tai valitse Tunnit ja KTA." : "";
+    if (countWarning.textContent !== countIssue) countWarning.textContent = countIssue;
+    const missing = ["A","B"].filter(card => !byId("rateConfirmed" + card).checked);
+    status(tax, missing.length ? "Tarkista " + missing.join(" ja ") : "Tarkistettu OmaVerosta", !!missing.length);
+    status(goal, byId("betaCTarget").value ? byId("betaCTarget").value + " €/kk" : "Valinnainen");
+
+    // Reuse the formatted results. Suppress stale values and the template's
+    // "0 € vs 0 €" verdict before any income has been supplied.
+    const empty = !["baseGross","holiday","bonus","other"].some(id => number(id) > 0) && !a && !b;
+    const invalid = byId("validation").classList.contains("error");
+    const ready = !invalid && !empty && !countIssue && values.every(value => value.textContent.includes("€"));
+    byId("weekendBreakdown").hidden = invalid;
+    answer.hidden = !ready;
+    output.hidden = invalid || empty || !!countIssue;
+    byId("betaABDifference").hidden = output.hidden;
+    unavailable.hidden = !output.hidden;
+    unavailable.textContent = invalid ? byId("validation").textContent : countIssue || "Täytä ansiot vaiheessa 2, niin näet vertailun.";
+    answer.querySelectorAll("strong").forEach((node, i) => {
+      node.textContent = ready ? (i ? "B " : "A ") + values[i].textContent : "";
+    });
   }
-  // The summary's quick links point at the renumbered steps.
-  const style = document.createElement("style");
-  style.textContent = `
-    .retail-step-label{margin:22px 4px 0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c5c6cb}
-    .retail-more{padding:0!important}
-    .retail-more>summary{padding:15px 17px;font-size:16px;font-weight:700;color:#fafafa;list-style-position:inside}
-    .retail-more[open]>summary{border-bottom:1px solid #484a52}
-    .retail-more>:not(summary){margin:12px!important}
-    .retail-more .card{box-shadow:none}
-    .retail-kta{margin-top:14px;border:1px solid #484a52;border-radius:12px;padding:0}
-    .retail-kta>summary{padding:12px 14px;font-weight:700;color:#fafafa}
-    .retail-kta>section{margin:0!important;border:0!important;border-top:1px solid #484a52!important;border-radius:0 0 12px 12px!important}
-  `;
-  document.head.append(style);
+  document.addEventListener("input", update);
+  document.addEventListener("change", update);
+  // History can also write fields directly and render without a user event.
+  const observer = new MutationObserver(update);
+  for (const node of [byId("validation"), ...values]) observer.observe(node, {childList:true});
+  update();
 }
 
 let current = null;

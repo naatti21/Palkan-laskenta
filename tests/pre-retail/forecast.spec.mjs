@@ -91,25 +91,27 @@ test("C follows the planning year: 2026 table, 2027 preliminary, later years 202
   await expect(readout).toContainText("C · 2027-viite 30 480 €");
 });
 
-test("Laskuri reads top-down: answer, numbered inputs, collapsed details", async ({page}) => {
+test("Laskuri keeps numbered steps, KTA, comparison and progress visible", async ({page}) => {
   const frame = await openPlanner(page);
   const order = await frame.locator(".shell").evaluate(shell => [...shell.children]
     .filter(node => node.getBoundingClientRect().height > 0)
     .map(node => node.id || node.querySelector("h2")?.id || node.className));
-  expect(order.slice(0, 9)).toEqual([
-    "retailHeadlineTitle", "betaAnnualABSummary", "retail-step-label",
+  expect(order.slice(0, 10)).toEqual([
+    "retailSteps", "retailHeadlineTitle", "betaAnnualABSummary", "retail-step-label",
     "history-title", "income-title", "weekends-title", "tax-title", "betaCGoalSection", "retailMore"
   ]);
   const headings = await frame.locator(".shell > section > h2, .shell > section > .subtitle > h2, .shell > section > .retail-planner-intro h2")
     .evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height).map(node => node.textContent.trim()));
   expect(headings.filter(text => /^\d\./.test(text))).toEqual([
-    "1. Vuosi ja palkkahistoria", "2. Mistä vuosibrutto muodostuu?", "3. Työviikonlopun tunnit",
-    "4. Verokortit A ja B", "5. Nettotavoite · C (valinnainen)"
+    "1. Vuosi ja palkkahistoria", "2. Ansiot ja viikonlopun brutto", "3. Työviikonloput A ja B",
+    "4. Verokortit A ja B", "5. Nettotavoite C (valinnainen)"
   ]);
-  await expect(frame.locator("#retailMore")).not.toHaveAttribute("open", "");
-  await expect(frame.locator("#retailKtaDetails")).not.toHaveAttribute("open", "");
-  await expect(frame.locator("#betaProgressChart")).toBeHidden();
-  await frame.locator("#retailMore > summary").click();
+  await expect(frame.locator(".shell details")).toHaveCount(0);
+  for (const id of ["rulesConfirmed","hourlyRate","ktaRate","betaWeekendsA","betaWeekendsB",
+    "rateConfirmedA","rateConfirmedB","betaCTarget","rateUncertainty","allComparisonsToggle"]) {
+    await expect(frame.locator("#" + id)).toBeVisible();
+  }
+  await expect(frame.locator("#allComparisonsToggle")).toHaveAttribute("aria-expanded", "false");
   await expect(frame.locator("#betaProgressChart svg")).toBeVisible();
 });
 
@@ -140,6 +142,8 @@ test("empty Laskuri shows a hint instead of a flat 0 € chart and table", async
   await tab(page, "Laskuri").click();
   const frame = page.frameLocator("#plannerFrame");
   await expect(frame.locator("#retailHeadlineChart")).toContainText("Kuvaaja piirtyy, kun");
+  await expect(frame.locator("#retailSteps .retail-answer")).toBeHidden();
+  await expect(frame.locator("#betaABDifference")).toBeHidden();
   await expect(frame.locator("#retailHeadlineChart svg")).toHaveCount(0);
   await expect(frame.locator("#retailPaycheck")).toBeHidden();
   await frame.locator("#baseGross").fill("35000");
@@ -161,8 +165,7 @@ test("Ennuste marks the 2027 C reference as preliminary", async ({page}) => {
 test("rate sensitivity choice stays reachable under Tarkemmat tulokset", async ({page}) => {
   const frame = await openPlanner(page);
   const select = frame.locator("#rateUncertainty");
-  await expect(select).toBeHidden();
-  await frame.locator("#retailMore > summary").click();
+  await expect(frame.locator("#retailMore #rateUncertainty")).toHaveCount(1);
   await expect(select).toBeVisible();
   const summary = frame.locator("#sensitivitySummary");
   const before = await summary.textContent();
@@ -180,4 +183,73 @@ test("charts redrawn after an input change still follow a narrower screen", asyn
   await page.setViewportSize({width: 360, height: 800});
   await expect.poll(async () =>
     Number(await chart.getAttribute("width"))).toBeLessThan(wide);
+});
+
+test("visible steps lead through KTA, independent weekends and OmaVero without losing focus or values", async ({page}) => {
+  const frame = await openPlanner(page);
+  const guide = frame.locator("#retailSteps");
+  const answer = guide.locator(".retail-answer");
+  const step = id => guide.locator(`[aria-controls="${id}"]`);
+  const jump = async id => {
+    await step(id).click();
+    await expect(frame.locator("#" + id)).toBeFocused();
+    await expect(frame.locator("#" + id)).toBeInViewport({ratio: 1});
+  };
+  await expect(answer).toContainText(await frame.locator("#betaABYearA").innerText());
+  await expect(step("tax-title")).toContainText("Tarkista A ja B");
+  await jump("income-title");
+  await frame.getByRole("radio", {name: "Tunnit ja KTA"}).check();
+  await expect(answer).toBeHidden();
+  await expect(frame.locator("#retailHeadlineChart")).toContainText("Vahvista ensin");
+  await expect(frame.locator("#weekendBreakdown")).toBeHidden();
+  await expect(step("income-title")).toContainText("Täytä tuntipalkka ja KTA");
+  await frame.locator("#hourlyRate").fill("24.51");
+  await frame.locator("#ktaRate").fill("25.07");
+  await expect(frame.locator("#weekendPayDetails .retail-check")).toContainText("Vahvista korvaussäännöt");
+  await frame.locator("#rulesConfirmed").check();
+  await expect(step("income-title")).toContainText("KTA käytössä");
+  await expect(answer).toBeVisible();
+  await frame.getByRole("radio", {name: "16 h summa"}).check();
+  await expect(frame.locator("#weekendGross")).toHaveValue("1000");
+  await frame.getByRole("button", {name: "Viikonloput →"}).click();
+  await expect(frame.locator("#weekends-title")).toBeFocused();
+  await frame.locator("#betaWeekendsB").fill("7");
+  await expect(step("weekends-title")).toContainText("A 3 · B 7");
+  await expect(answer).toContainText(await frame.locator("#betaABYearB").innerText());
+  await jump("tax-title");
+  await frame.locator("#rateConfirmedA").check();
+  await expect(step("tax-title")).toContainText("Tarkista B");
+  await frame.locator("#rateConfirmedB").check();
+  await expect(step("tax-title")).toContainText("Tarkistettu OmaVerosta");
+  await frame.locator("#rateA").fill("21");
+  await expect(step("tax-title")).toContainText("Tarkista A");
+  await frame.locator('[aria-labelledby="tax-title"] button[aria-controls="retailSteps"]').click();
+  await expect(answer).toBeInViewport({ratio:1});
+  await jump("betaProgressTitle");
+  await jump("betaCGoalHeading");
+  await frame.locator("#betaCTarget").fill("2400");
+  await expect(step("betaCGoalHeading")).toContainText("2400 €/kk");
+  await step("history-title").focus();
+  await page.keyboard.press("Enter");
+  await expect(frame.locator("#history-title")).toBeFocused();
+  await frame.locator("#planYear").fill("202");
+  await expect(answer).toBeHidden();
+  await expect(frame.locator("#retailHeadlineChart svg")).toHaveCount(0);
+  await frame.locator("#planYear").fill("2027");
+  await expect(step("tax-title")).toContainText("Tarkista A ja B");
+  await expect(answer).toBeVisible();
+});
+
+
+test("a missing weekend amount for B is explained where the user sets the count", async ({page}) => {
+  const frame = await openPlanner(page);
+  await frame.locator("#betaWeekendsA").fill("0");
+  await frame.locator("#weekendGross").fill("0");
+  await frame.locator("#betaWeekendsB").fill("6");
+  await expect(frame.locator(".retail-counts ~ .retail-check")).toContainText("Anna vaiheessa 2");
+  await expect(frame.locator(".retail-answer")).toBeHidden();
+  await frame.locator("#weekendGross").fill("900");
+  await expect(frame.locator(".retail-counts ~ .retail-check")).toBeHidden();
+  await expect(frame.locator(".retail-answer")).toBeVisible();
+  await expect(frame.locator("#betaWeekendsB")).toHaveValue("6");
 });

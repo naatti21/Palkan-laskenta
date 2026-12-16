@@ -57,3 +57,73 @@ html.beta-integrated .netref26-head span {
 html.beta-integrated :is(.netref26,.beta-ab-summary,.beta-progress,.beta-progress-legend) {
   min-width:0; max-width:100%;
 }
+
+/* These shortcuts are ordinary controls in the frame, never a floating menu. */
+#retailSteps {
+  border:1px solid var(--edge); border-radius:12px; background:var(--surface);
+  padding:0 12px 12px; margin:0 0 12px;
+}
+#retailSteps h2 { font-size:1.04rem; margin:12px 0 8px; }
+html.beta-integrated .shell .retail-jump {
+  display:flex; align-items:center; justify-content:center; min-height:44px;
+  min-width:0; text-align:center; font-size:.875rem; line-height:1.35;
+  padding:8px; color:var(--cyan); border:1px solid var(--edge); border-radius:8px;
+  background:var(--raised); font-weight:650; box-shadow:none; cursor:pointer;
+}
+html.beta-integrated #retailSteps > .retail-jump {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 8px;
+  width:100%; gap:8px; text-align:left; padding:8px 2px; color:var(--ink);
+  background:none; border:0; border-top:1px solid #36373e; border-radius:0;
+}
+#retailSteps > .retail-jump::after {
+  content:""; width:6px; height:6px; border:solid var(--cyan); border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);
+}
+#retailSteps .retail-jump span + span {
+  color:var(--sub); text-align:right; font-size:.82rem; font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+#retailSteps .retail-jump span.retail-attention,.retail-check { color:var(--amber); }
+.retail-check { font-weight:650; font-size:.9rem; }
+.retail-check:empty { display:none; }
+.retail-jumps { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.retail-jumps button { flex:1 1 auto; }
+html.beta-integrated .shell .retail-jump:is(:hover,:active) { background:#283442; }
+html.beta-integrated .shell :is(h2,h3,#retailSteps)[tabindex="-1"] { scroll-margin-block-start:18px; }
+.retail-step-label { margin:22px 4px 0; font-size:.8rem; font-weight:750; letter-spacing:.06em; text-transform:uppercase; color:var(--sub); }
+.retail-method {
+  grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px;
+  min-width:0; margin:8px 0 0; padding:0; border:0;
+}
+.retail-method legend { padding:0 0 8px; font-weight:700; font-size:1rem; }
+html.beta-integrated .retail-method label {
+  display:flex; align-items:center; gap:6px; min-height:46px; padding:6px 8px; margin:0;
+  border-radius:8px; border:1px solid var(--edge); cursor:pointer; font-size:.875rem;
+}
+html.beta-integrated .retail-method label:has(:checked) {
+  border-color:var(--mint); background:#12271e; color:var(--mint);
+}
+html.beta-integrated .retail-method input[type="radio"] {
+  appearance:auto; accent-color:var(--mint); width:17px; height:17px; min-height:0;
+  padding:0; margin:0; flex:none;
+}
+html.beta-integrated .shell label.toggle { min-height:44px; cursor:pointer; }
+.retail-counts { margin:14px 0 8px; }
+.retail-counts label { min-width:0; display:grid; gap:6px; align-items:end; font-size:.875rem; font-weight:650; }
+.retail-counts input {
+  width:100%; min-width:0; min-height:44px; font-size:1rem; padding:10px 11px;
+  border:1px solid var(--control-edge); border-radius:10px;
+}
+.retail-counts .beta-ab-workload-a { color:#87b8ff; }
+.retail-counts .beta-ab-workload-b { color:#cca4ff; }
+#retailMore { min-width:0; margin-top:20px; }
+#retailMore > .card { margin-top:12px; }
+#retailHeadlineChart .retail-chart-readout.is-choice::after { content:" (A:n valinta)"; }
+.retail-answer {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px;
+  padding:12px 0; border-bottom:1px solid var(--edge);
+}
+.retail-answer span { grid-column:1/-1; color:var(--sub); font-size:.825rem; }
+.retail-answer strong { font-size:1.04rem; color:#87b8ff; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.retail-answer strong + strong { color:#cca4ff; }
+#weekendPayDetails .field:not([hidden]) { display:flex; flex-direction:column; justify-content:flex-end; }
