@@ -205,7 +205,7 @@ test("visible steps lead through KTA, independent weekends and OmaVero without l
   await expect(step("income-title")).toContainText("Täytä tuntipalkka ja KTA");
   await frame.locator("#hourlyRate").fill("24.51");
   await frame.locator("#ktaRate").fill("25.07");
-  await expect(frame.locator(".retail-check")).toContainText("Vahvista korvaussäännöt");
+  await expect(frame.locator("#weekendPayDetails .retail-check")).toContainText("Vahvista korvaussäännöt");
   await frame.locator("#rulesConfirmed").check();
   await expect(step("income-title")).toContainText("KTA käytössä");
   await expect(answer).toBeVisible();
