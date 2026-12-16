@@ -131,3 +131,7 @@ html,body { background:var(--retail-canvas) !important; color:var(--retail-text)
 input,select,textarea { background:#1b1c21; color:#fafafa; border-color:#585b64; }
 a[href] { text-underline-offset:3px; }
 :focus-visible { outline:2px solid var(--retail-focus); outline-offset:2px; }
+
+/* Keep the first planner action in view directly below the history status. */
+.shell .beta-planning-header { padding-block:4px 0; }
+.shell .beta-planning-card #plannerSyncStatus { margin:0 0 8px; font-size:.875rem; }
