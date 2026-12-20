@@ -3,28 +3,49 @@
 Shared rules for every coding agent in this repository (Claude Code, ChatGPT Codex and others).
 Claude-specific notes are in `CLAUDE.md`; security and privacy review rules are in `SECURITY.md`.
 
-## How we work together
+## Codi-led coordination and GitHub collaboration
 
-The owner is Teemu (`naatti21`). Agents collaborate through GitHub pull requests so that he does not have to relay messages.
+Owner: Teemu (`naatti21`). **Codi** is the designated Codex coordination role: it leads planning, task routing, progress checks and final reporting. Codi is a role in a specifically started Codex session, **not** a separate always-on bot or GitHub identity. Teemu has final authority and can pause, redirect or cancel any task.
 
-1. **Author** (usually Claude; Codex for delegated work and graphics) works on a branch (`claude/...`, `codex/...`) and opens a pull request against the active line (below). The description says what changed, why, how it was tested and which widths were checked.
-2. **Reviewer** (usually Codex; Claude reviews Codex's pull requests) reviews the pull request automatically using the guidelines below.
-3. The author answers every review comment: fixes it and pushes, or replies once with the reason it should stay as it is. Codex reviews automatically when a pull request is opened and again on each new push. If no review starts within a few minutes, comment `@codex review` on the pull request.
-4. **Claude merges** (squash) pull requests into the active line once Codex's latest review on the current head has no open findings, every review thread is answered and CI is green. Teemu decided this on 2026-12-12. Teemu can stop any merge by saying so in the pull request or thread.
+**GitHub is the durable, shared message board.** Issues hold assignments and decisions, pull requests hold code changes, reviews and CI results. Do not require Teemu to relay agent messages that can be recorded in the relevant issue/PR. Do not presume that a GitHub mention, an instruction file or a comment automatically wakes Claude, Codex or Kimi: start and connect those agents only through a supported integration or an explicit session.
 
-Bringing the active line into `main` (production) stays Teemu's decision after he has tested Retail on his phone. No agent pushes straight to `main` or a release line, force-pushes shared branches or deletes others' branches. Codex does not merge Claude's pull requests; Claude merges Codex's only after reviewing them.
+### Roles and independence
 
-If the author and reviewer disagree after one round, leave the thread open and let Teemu decide. Do not loop.
+| Participant | Responsibility | Branch |
+| --- | --- | --- |
+| **Codi** (designated Codex coordinator) | Owns scope, task routing, acceptance evidence and gated merge decisions; may implement only with separate review and may not merge its own work | `codex/codi-...` |
+| **Codex implementer / tester** (separate task session when possible) | Targeted coding, tests, bug fixes, UI prototypes and repeatable verification | `codex/...` |
+| **Claude Code** | Invited only: scoped implementer or independent reviewer. No standing assignment, leadership, merge, or release authority. | `claude/...` |
+| **Kimi Code** (optional) | Large bounded mechanical changes, migrations, tests, translations and source-backed tables; may require Teemu to start a local session | `kimi/...` |
+| **Teemu** | Product decisions, sensitive approvals, stopping work and final say | — |
 
-Write pull request descriptions and review comments in Finnish. The app UI is Finnish.
+The change author cannot be the only reviewer of the same change. A Codi/Codex implementation requires an independent reviewer in a separate session (Claude only by explicit invitation); if none is available, mark review PENDING and request Teemu's decision. Never claim independent review when it did not occur. Keep the existing repository-specific tests, security and quality gates below.
 
-## Who does what
+### Native Codex teamwork by default
 
-Claude leads the work and Codex is Claude's assistant. Each does what it is best at:
+- Codi leads as soon as the task starts. For substantive work with independent parts, Codi starts real native Codex subagents without waiting for Teemu to ask again. Start with the smallest useful team, typically two or three agents. Handle small, clearly contained tasks directly unless a required review or test gate calls for another agent.
+- Split responsibilities deliberately: an implementer owns the change, a tester prepares checks and tests the resulting change, and an independent reviewer examines the final diff at the exact PR head. Run independent work in parallel (for example implementation and test design); run checks that depend on the diff after it exists. Do not assign multiple agents to edit the same files or share a writable branch.
+- Use the named project roles where the current client actually loads them. Otherwise, use built-in native agents with explicit, separate tasks. If delegation is unavailable, state that plainly and leave required independent review pending. Never report a simulated role as an agent run. Claude joins only when explicitly invited and has no merge or release authority.
+- Codi checks the evidence and records in the existing GitHub issue or PR who did what, the exact commit, tests actually run or skipped, and unresolved findings. This default does not expand permissions or replace any existing review, CI, merge, or release approval.
 
-- **Claude: lead and implementation.** Plans the work, writes code and tests, opens pull requests, fixes review comments, writes release notes and checks each change on every surface with screenshots. Claude decides which subtasks to hand to Codex.
-- **Codex / ChatGPT: assistant.** Reviews every pull request (see Review guidelines); makes images and graphics (icons, illustrations, empty-state art, UI and chart mockups, visual explorations before a UI change); takes subtasks Claude or Teemu delegates to it. Codex opens its own pull request only for delegated work or graphics, and Claude reviews those.
-- Teemu can reassign any task. The author never reviews its own pull request.
+### Issue-to-PR handoff protocol
+
+1. **Codi scopes an issue** before nontrivial work: desired outcome, links to project context, intended base branch, in-scope/out-of-scope paths, acceptance criteria, risk, verification commands, responsible agent, and current status (`BACKLOG / READY / IN PROGRESS / REVIEW / BLOCKED / DONE`).
+2. **Claim ownership publicly** in an issue comment before editing; other agents check the issue and open PRs first to avoid duplicate work. Independent agents use separate branches/worktrees. No simultaneous edits on one shared branch.
+3. **Implementer opens a PR** against the issue's correct base branch. PR body links `Closes #N` when appropriate and states scope, tests actually run, screenshots if UI, risks, and work left undone.
+4. **Review and discussion stay on GitHub** in PR reviews/comments. Respond to findings with a fix or one reasoned response; if there is a dispute after one round, involve Teemu rather than looping. If a mention such as `@codex review` is used, verify that an actual review arrived.
+5. **Codi tracks the outcome** in the issue: PR link, latest verified CI/test state, accepted or unresolved findings, and next owner/action. It never describes an unrun test as passing. Use `PROJECT_STATE.md` where present for durable project state, not as a chat log.
+6. **Codi owns merge decisions and is the only agent authorized to perform a gated squash merge.** Do not merge your own change; if Codi authored it, leave the merge to Teemu after independent review. Use the repository's authorized target branch. Before merging, verify a genuinely independent review of the exact current head, no unresolved findings, all review threads addressed, required CI green, and project-specific tests, security, and approval gates satisfied. Any new push invalidates the previous review. If automated CI is absent, record the required local/manual checks and wait for Teemu's explicit exception; missing CI is not green. If a distinct review, required check, or approval is missing, or Teemu says stop, do not merge. No direct pushes to protected/default/release branches, force-pushes to shared branches, deletion of others' branches, or unauthorized deployments. An instruction file does not grant GitHub permissions or production approval.
+
+Palkka: routine work targets `pre-retail/v0.1-foundation-20261124`. Teemu alone authorizes promotion to `main` after testing Retail on his phone. Follow `SECURITY.md`, tax verification and existing release gates; use no real payslips or personal data in GitHub or tests.
+
+PRs, issues and review conversation are written in Finnish for Teemu. Preserve the project's existing code/UI language and local validation rules.
+
+### Handoff when an agent cannot be started directly
+
+Codi posts a complete issue comment and gives Teemu one copyable prompt with repository, base, issue URL, assigned agent, allowed files, acceptance checks and instruction to return a PR. Claude participates only when Teemu or Codi explicitly requests a scoped visit; starting it still requires a supported connection or session. GitHub comments are the shared record, **not** a guarantee that another agent has read them.
+
+### Images and mockups
 
 Generated assets go in a pull request like any other change, with the prompt or source noted in the description:
 
@@ -38,7 +59,7 @@ Generated assets go in a pull request like any other change, with the prompt or 
 Repository skills for Codex are in `.agents/skills/` (Codex reads them by itself; in the CLI or app they can also be called with `$<name>`):
 
 - `pr-review`: how to review a pull request here, which checks to run, P1/P2, GitHub suggestion blocks and the `needs-phone-test` label.
-- `ui-mockup`: sketch or screenshot to a clickable HTML mockup at 320–390 px and 1280 px, in `docs/design/<topic>/`, before Claude implements a larger UI change.
+- `ui-mockup`: sketch or screenshot to a clickable HTML mockup at 320–390 px and 1280 px, in `docs/design/<topic>/`, before a larger UI change.
 - `video-bug-report`: Teemu's screen recording to a GitHub issue with steps to reproduce, with payslip data replaced by synthetic values.
 - `long-data-task`: long delegated data work, above all the yearly tax reference update, run in Codex persistent mode with an official source for every value.
 
