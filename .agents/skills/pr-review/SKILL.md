@@ -18,4 +18,4 @@ description: Review a pull request in the Palkka app against AGENTS.md and SECUR
    ````
 
 6. If the change can only be confirmed on Teemu's phone (install, offline, PDF import, IndexedDB migration), add the label `needs-phone-test` and list what he should check on Retail.
-7. Do not comment on style the surrounding code already uses. Do not approve or merge; Claude merges when your latest review has no open findings.
+7. Do not comment on style the surrounding code already uses. Reviewers do not approve or merge. Follow the merge and release gates in `AGENTS.md`.
