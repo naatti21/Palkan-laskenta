@@ -40,7 +40,7 @@ Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#
 ## Decisions
 
 - Laskuri keeps one big chart; other charts live in Analyysi.
-- Retail first, `main` only on Teemu's word. Claude merges its own PRs into Retail when Codex and CI are clean.
+- Retail first, `main` only on Teemu's word. Codi coordinates independent review and follows the merge gates in `AGENTS.md`.
 - Images and fixtures never contain real payslip data.
 
 ## Next
