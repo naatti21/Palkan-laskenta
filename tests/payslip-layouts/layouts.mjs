@@ -3,6 +3,7 @@
 // employer and amount is invented. `outcome` says what the app must do:
 //   saved   = every core value is read and the amounts add up, so it may save
 //   review  = the app must ask; a prefilled value must still be right
+//             `uncertain` lists the core values it has to show
 //   unknown = not a payslip, or nothing to read
 const R = { right: true };
 const right = (x, text, more = {}) => [x, text, { ...R, ...more }];
@@ -377,6 +378,33 @@ export const layouts = [
     outcome: "review",
     expected: { grossPay: 3000, netPay: 2200, ytdTaxableIncome: 15000 },
     pages: [["1.3.2026", "31.3.2026"], ["1.4.2026", "30.4.2026"]].map(([a, b]) => [...head("15.5.2026", a, b), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ...deductions, ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])])
+  },
+  {
+    name: "vuosisarake ensin, sivuarvot oikeasta sarakkeesta",
+    outcome: "saved",
+    expected: {...april, grossPay: 3020, cashPay: 3000, withholdingPeriod: -600, withholdingYtd: -3000, previousYearTaxableIncome: 34000},
+    pages: [[...head(), [720, right(340, "Edellinen vuosi"), right(430, "Vuoden alusta"), right(520, "Kausi")], ...table(700, [340, 430, 520], [["Rahapalkka", "33 900,00", "14 900,00", "3 000,00"], ["Puhelinetu", "100,00", "100,00", "20,00"], ["Ennakonpid. al. tulo", "34 000,00", "15 000,00", "3 020,00"], ["Ennakonpidätys", "-6 800,00", "-3 000,00", "-600,00"], ["Työeläkemaksu", "-2 400,00", "-1 095,00", "-200,00"], ["Maksetaan", "24 700,00", "10 805,00", "2 200,00"]])]]
+  },
+  {
+    name: "rahapalkka ja luontoisetu ilman bruttosummaa",
+    outcome: "review",
+    expected: { payDate: "2026-05-15", netPay: 2200, ytdTaxableIncome: 15000 },
+    uncertain: ["grossPay"],
+    pages: [[...head(), ...table(700, [420], [["Rahapalkka", "3 000,00"], ["Puhelinetu", "20,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Maksetaan", "2 200,00"], ["Veronalainen tulo vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "luontoisetu puuttuu bruttosummasta",
+    outcome: "review",
+    expected: { payDate: "2026-05-15", netPay: 2200, ytdTaxableIncome: 15000 },
+    uncertain: ["grossPay"],
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ["Puhelinetu", "20,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "jäsenmaksu peritään nettopalkasta eikä maksettavaa näytetä",
+    outcome: "review",
+    expected: { payDate: "2026-05-15", grossPay: 3000, ytdTaxableIncome: 15000 },
+    uncertain: ["netPay"],
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ...deductions, ["Nettopalkka", "2 200,00"], ["Ay-jäsenmaksu", "-40,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
   },
   { name: "skannattu kuva ilman tekstiä", outcome: "noText", pages: [[]] }
 ];

@@ -45,6 +45,7 @@ for (const layout of layouts) {
       if (layout.outcome === "review" && (field.value == null || field.conflict)) continue;
       assert.equal(field.value, value, key);
     }
+    for (const key of layout.uncertain ?? []) assert.ok(parsed.fields[key].confidence < 0.95, `${key} must be shown`);
     for (const key of layout.missing ?? []) assert.equal(parsed.fields[key].value, null, key);
   });
 }

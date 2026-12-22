@@ -385,27 +385,25 @@ function collect(layout) {
 
 const unique = values => [...new Map(values.map(value => [value.toFixed(2), value])).values()];
 
-// Tries the ways payslips present deductions. True only when the printed parts
-// lead from the gross amount to the net amount exactly.
-function addsUp(get, target) {
+// True only when every printed part leads from the gross amount to the paid
+// amount. A benefit in kind is taxed but not paid out, so it is taken off; a
+// benefit this reader does not know leaves a difference and asks for a review.
+function addsUp(get, gross, target) {
   const withholding = unique(get("withholding").map(Math.abs));
   const totals = unique(get("deductions").map(Math.abs));
-  if (target == null || (!withholding.length && !totals.length)) return false;
   const one = key => unique(get(key).map(Math.abs));
   const sum = values => values.reduce((total, value) => total + value, 0);
   const statutory = sum(one("pension").slice(0, 1)) + sum(one("unemployment").slice(0, 1));
-  const optional = [0, sum(one("union").slice(0, 1)), sum(one("other")), sum(one("union").slice(0, 1)) + sum(one("other"))];
-  const benefits = sum(one("benefit"));
-  const allowances = sum(unique(get("allowance")));
+  const optional = sum(one("union").slice(0, 1)) + sum(one("other"));
+  const start = gross - sum(one("benefit")) + sum(unique(get("allowance")));
 
-  const starts = [...get("cash"), ...get("taxable"), ...get("gross")]
-    .flatMap(value => benefits ? [value, value - benefits] : [value]);
+  // Payslips list the deductions one by one, as a total, or as a total beside
+  // the withholding tax.
   const deductions = [
-    ...(withholding.length && statutory ? optional.map(extra => sum(withholding) + statutory + extra) : []),
+    ...(withholding.length && statutory ? [sum(withholding) + statutory + optional] : []),
     ...totals, ...(withholding.length ? totals.map(value => value + sum(withholding)) : [])
   ];
-  return starts.some(start => deductions.some(deduction =>
-    [0, allowances].some(extra => near(start - deduction + extra, target, TOLERANCE))));
+  return deductions.some(deduction => near(start - deduction, target, TOLERANCE));
 }
 
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000;
@@ -455,8 +453,9 @@ export function readLayout(layout) {
   const netKey = ["paid", "net"].find(key => period(key).length) ?? null;
   const netValues = netKey ? unique(period(netKey)) : [];
   const net = single(netValues);
-  const verified = periodOk && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
-    addsUp(period, net);
+  // Money paid out alone does not tell the taxable amount.
+  const verified = periodOk && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
+    addsUp(period, gross, net);
 
   const ytdKey = ["taxable", grossKey, "gross", "cash"].find(key => key && ytd(key).length) ?? null;
   const ytdValue = ytdKey ? single(ytd(ytdKey)) : null;
@@ -479,12 +478,13 @@ export function readLayout(layout) {
   put("payPeriodStart", periodStart, periodOk ? 0.97 : UNVERIFIED, "Palkkakausi");
   put("payPeriodEnd", periodEnd, periodOk ? 0.97 : UNVERIFIED, "Palkkakausi");
   const conflict = values => values.length > 1 ? { conflict: true, candidates: values } : {};
-  put("grossPay", gross ?? grossValues[0], grossValues.length > 1 ? 0.5 : verified ? VERIFIED : UNVERIFIED, `Bruttopalkka, ${checked}`, conflict(grossValues));
+  put("grossPay", gross ?? grossValues[0], grossValues.length > 1 ? 0.5 : verified ? VERIFIED : UNVERIFIED, `Bruttopalkka, ${checked}`, { ...conflict(grossValues), weak: grossKey === "cash" });
   put("netPay", net ?? netValues[0], netValues.length > 1 ? 0.5 : verified ? VERIFIED : UNVERIFIED, `Maksettava palkka, ${checked}`, conflict(netValues));
-  put("ytdTaxableIncome", ytdValue, ytdSafe ? VERIFIED : UNVERIFIED, ytdKey === "cash" ? "Rahapalkka vuoden alusta" : "Bruttopalkka vuoden alusta");
+  put("ytdTaxableIncome", ytdValue, ytdSafe ? VERIFIED : UNVERIFIED, ytdKey === "cash" ? "Rahapalkka vuoden alusta" : "Bruttopalkka vuoden alusta", { weak: ytdKey === "cash" });
   put("cashPay", single(period("cash")), UNVERIFIED, "Rahapalkka");
   const negative = value => value == null ? null : -Math.abs(value);
   put("withholdingPeriod", negative(single(period("withholding"))), verified ? VERIFIED : UNVERIFIED, "Ennakonpidätys kaudelta");
+  put("previousYearTaxableIncome", single(scoped("previous")("taxable")), UNVERIFIED, "Veronalainen ansio edelliseltä vuodelta");
   put("withholdingYtd", negative(single(ytd("withholding"))), UNVERIFIED, "Ennakonpidätys vuoden alusta");
 
   const seen = new Set(observations.map(o => o.key));

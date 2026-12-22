@@ -660,7 +660,8 @@ function documentSignals(text) {
 }
 
 const LAYOUT_FIELDS = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netPay", "ytdTaxableIncome",
-  "cashPay", "withholdingPeriod", "withholdingYtd"];
+  "cashPay", "withholdingPeriod", "withholdingYtd", "previousYearTaxableIncome"];
+const CORE_AMOUNTS = ["grossPay", "netPay", "ytdTaxableIncome"];
 
 // Adds what the position-based reader found. The line-based parser keeps its
 // own clear findings. When both are sure and disagree, the user decides.
@@ -684,13 +685,25 @@ function mergeLayoutFields(fields, found) {
     } else if (key === "netPay" && !same && found.verified && found.yearNets.includes(own.value)) {
       fields[key] = extra;
       used = true;
-    } else if (!same && !own.conflict && (found.verified || key === "netPay") && ["grossPay", "netPay", "ytdTaxableIncome"].includes(key) &&
-        (key === "netPay" || extra.confidence >= 0.95)) {
+    } else if (!same && !own.conflict && CORE_AMOUNTS.includes(key) && !extra.weak) {
       fields[key] = { ...own, confidence: 0.5, conflict: true, candidates: [own.value, extra.value] };
       used = true;
     } else if (key === "payDate" && (!same || extra.confidence < 0.6)) {
       fields[key] = { ...own, confidence: 0.5, source: extra.source };
       used = true;
+    } else if (!same && !own.conflict && !CORE_AMOUNTS.includes(key)) {
+      // The review shows core values only, so a doubtful one of these would be
+      // saved unseen. Use the column-based value when the sums prove the
+      // columns, and leave the field empty otherwise.
+      fields[key] = found.verified ? extra : { value: null, confidence: 0, source: `Ristiriitaiset havainnot: ${extra.source}` };
+      used = true;
+    }
+  }
+  // A new structure whose sums do not match: show every amount in the review,
+  // also the ones the line-based parser was sure of.
+  if (!found.verified && CORE_AMOUNTS.some(key => fields[key] && fields[key] === found.fields[key])) {
+    for (const key of CORE_AMOUNTS) {
+      if (fields[key]?.confidence >= 0.95) fields[key] = { ...fields[key], confidence: 0.85, source: `${fields[key].source}, summia ei voitu tarkistaa` };
     }
   }
   if (found.netUnclear && fields.netPay?.value != null && !fields.netPay.conflict) {
