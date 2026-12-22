@@ -385,29 +385,48 @@ function collect(layout) {
 
 const unique = values => [...new Map(values.map(value => [value.toFixed(2), value])).values()];
 
-// Finds whether every printed part leads from the gross amount to the paid
-// amount, or returns null. A benefit in kind is taxed but not paid out, so it is taken off; a
-// benefit this reader does not know leaves a difference and asks for a review.
-function addsUp(get, gross, target) {
-  const withholding = unique(get("withholding").map(Math.abs));
-  const totals = unique(get("deductions").map(Math.abs));
-  const one = key => unique(get(key).map(Math.abs));
-  const sum = values => values.reduce((total, value) => total + value, 0);
-  const statutory = sum(one("pension")) + sum(one("unemployment"));
-  const optional = sum(one("union")) + sum(one("other"));
-  const start = gross - sum(one("benefit")) + sum(unique(get("allowance")));
+const sum = values => values.reduce((total, value) => total + value, 0);
+const PARTS = ["withholding", "pension", "unemployment", "union", "other", "benefit", "allowance"];
 
-  // Payslips list the deductions one by one, as a total, or as a total beside
-  // the withholding tax.
-  const deductions = [
-    ...(withholding.length && statutory ? [sum(withholding) + statutory + optional] : []),
-    ...totals, ...(withholding.length ? totals.map(value => value + sum(withholding)) : [])
-  ];
-  const matches = deduction => near(start - deduction, target, TOLERANCE);
-  if (!deductions.some(matches)) return null;
-  // The withholding total is proven only when it was itself part of the sum.
-  const itemised = deductions.filter(deduction => !totals.includes(deduction));
-  return { withholding: withholding.length && itemised.some(matches) ? sum(withholding) : null };
+// The same amount twice is either two separate rows or one row repeated in a
+// summary. Returns every way to read the rows.
+function readings(get) {
+  let options = [{}];
+  for (const key of PARTS) {
+    const all = get(key).map(value => key === "allowance" ? value : Math.abs(value));
+    const once = unique(all);
+    options = options.flatMap(option => (once.length === all.length ? [all] : [all, once]).map(rows => ({ ...option, [key]: rows })));
+  }
+  return options;
+}
+
+// Finds whether everything printed leads from the gross amount to the paid
+// amount: each deduction row, and the printed totals when there are any. A
+// benefit in kind is taxed but not paid out, so it is taken off. A row this
+// reader does not know leaves a difference and asks for a review. Returns the
+// withholding rows of the period, or null when nothing is proven.
+function findProof(get, gross, target) {
+  const equal = (a, b) => near(a, b, TOLERANCE);
+  const totals = unique(get("deductions").map(Math.abs));
+
+  const proven = readings(get).filter(rows => {
+    const paidBefore = gross - sum(rows.benefit) + sum(rows.allowance);
+    const tax = sum(rows.withholding);
+    const statutory = sum(rows.pension) + sum(rows.unemployment);
+    const optional = sum(rows.union) + sum(rows.other);
+    if (statutory) {
+      const known = [tax + statutory + optional, statutory + optional, tax + statutory, statutory, optional];
+      return rows.withholding.length > 0 && equal(paidBefore - tax - statutory - optional, target) &&
+        totals.every(total => known.some(value => equal(value, total)));
+    }
+    // Only a total is printed, with or without the tax beside it.
+    if (totals.length !== 1 || rows.withholding.length > 1) return false;
+    const [total] = totals;
+    return equal(paidBefore - total, target) && total >= tax + optional - TOLERANCE ||
+      equal(paidBefore - tax - total, target) && total >= optional - TOLERANCE;
+  });
+  if (!proven.length || !proven.every(rows => equal(sum(rows.withholding), sum(proven[0].withholding)))) return null;
+  return proven[0].withholding;
 }
 
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000;
@@ -461,7 +480,7 @@ export function readLayout(layout) {
   // A row that could not be read may hide a deduction, so nothing is proven.
   const unread = [...ambiguous].some(key => !["paid", "net"].includes(key));
   const proof = periodOk && !unread && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
-    addsUp(period, gross, net) || null;
+    findProof(period, gross, net) || null;
   const verified = Boolean(proof);
 
   const ytdKey = ["taxable", grossKey, "gross", "cash"].find(key => key && ytd(key).length) ?? null;
@@ -490,7 +509,7 @@ export function readLayout(layout) {
   put("ytdTaxableIncome", ytdValue, ytdSafe ? VERIFIED : UNVERIFIED, ytdKey === "cash" ? "Rahapalkka vuoden alusta" : "Bruttopalkka vuoden alusta", { weak: ytdKey === "cash" });
   put("cashPay", single(period("cash")), UNVERIFIED, "Rahapalkka");
   const negative = value => value == null ? null : -Math.abs(value);
-  put("withholdingPeriod", negative(proof?.withholding ?? single(period("withholding"))), proof?.withholding != null ? VERIFIED : UNVERIFIED, "Ennakonpidätys kaudelta");
+  put("withholdingPeriod", negative(proof?.length ? sum(proof) : single(period("withholding"))), proof?.length ? VERIFIED : UNVERIFIED, "Ennakonpidätys kaudelta");
   put("previousYearTaxableIncome", single(scoped("previous")("taxable")), UNVERIFIED, "Veronalainen ansio edelliseltä vuodelta");
   put("withholdingYtd", negative(single(ytd("withholding"))), UNVERIFIED, "Ennakonpidätys vuoden alusta");
 
@@ -504,5 +523,5 @@ export function readLayout(layout) {
   const yearNets = unique([...ytd("paid"), ...ytd("net"), ...scoped("previous")("paid")]);
   return { fields, verified, looksLikePayslip, signals, netUnclear, yearNets,
     // Rows proven to be parts of one period, so none of them is a year total.
-    withholdingParts: proof?.withholding != null ? unique(period("withholding").map(Math.abs)) : [] };
+    withholdingParts: proof ?? [] };
 }

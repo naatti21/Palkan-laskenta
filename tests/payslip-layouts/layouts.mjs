@@ -432,5 +432,31 @@ export const layouts = [
     expected: april,
     pages: [[...head(), ...table(700, [420, 520], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Ay-jäsenmaksu", "-40,00", "-75,00"], ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
   },
+  {
+    name: "ennakonpidätys kahdella samansuuruisella rivillä",
+    outcome: "saved",
+    expected: {...april, withholdingPeriod: -600},
+    missing: ["withholdingYtd"],
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-300,00"], ["Ennakonpidätys", "-300,00"], ["Työeläkemaksu", "-200,00"], ["Vähennykset yhteensä", "800,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "samansuuruiset pidätysrivit ennestään tutulla sanastolla",
+    outcome: "saved",
+    expected: {...april, withholdingPeriod: -600},
+    missing: ["withholdingYtd"],
+    pages: [[...head(), ...table(700, [420], [["Veronalainen palkka", "3 000,00"], ["Ennakonpidätys", "-300,00"], ["Ennakonpidätys", "-300,00"], ["Työeläkemaksu", "-200,00"], ["Vähennykset yhteensä", "800,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "sama pidätys toistuu yhteenvedossa",
+    outcome: "saved",
+    expected: {...april, withholdingPeriod: -600},
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Vähennykset yhteensä", "800,00"], ["Ennakonpidätys yhteensä", "600,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "vähennysten yhteissumma ei vastaa erittelyä",
+    outcome: "review",
+    expected: april,
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-700,00"], ["Työeläkemaksu", "-200,00"], ["Vähennykset yhteensä", "800,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
+  },
   { name: "skannattu kuva ilman tekstiä", outcome: "noText", pages: [[]] }
 ];

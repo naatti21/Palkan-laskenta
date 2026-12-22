@@ -32,7 +32,7 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.
 - PRs #94/#95 (2027 Helsinki tax references) superseded by #100; can be closed, Teemu has not answered. Many stale Oct–Nov stacked PRs remain open.
 - Release readiness (`docs/pre-retail/release-readiness.md`): real-device testing and tax verification still outstanding.
-- PDF import is tested with 36 synthetic layouts only. Real payslips from other employers are untested; check them on the owner's device, never in the repo. Gaps are listed in `docs/pdf-tuonti.md`.
+- PDF import is tested with 40 synthetic layouts only. Real payslips from other employers are untested; check them on the owner's device, never in the repo. Gaps are listed in `docs/pdf-tuonti.md`.
 - Beta suite has a timing flake (`#backupStatus` "Palautus valmis" 5 s) and a date-dependent test in `tests/beta/entry.spec.mjs`.
 
 ## Technical findings

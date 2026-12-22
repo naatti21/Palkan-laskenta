@@ -16,7 +16,7 @@ Ennestään tutut rakenteet toimivat kuten ennen, ilman summatarkistusta.
 
 ## Testatut rakenteet
 
-`tests/payslip-layouts/layouts.mjs` sisältää 36 synteettistä PDF:ää. Rakenteiden lähteet:
+`tests/payslip-layouts/layouts.mjs` sisältää 40 synteettistä PDF:ää. Rakenteiden lähteet:
 
 - [Netvisor: palkkalaskelman PDF](https://support.netvisor.fi/en/articles/766628-payslip-pdf) ja [laskennalliset palkkalajit](https://support.netvisor.fi/en/articles/766764-calculatory-salary-types)
 - [Monetra: palkkalaskelman lukuohje](https://monetra.fi/konserni/wp-content/uploads/2023/03/Palkkalaskelman-lukuohje_riviselitteet.pdf), hyvinvointialueen laskelma
