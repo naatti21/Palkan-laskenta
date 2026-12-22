@@ -1,8 +1,20 @@
 # Julkaisuarvio · Palkka Pre-retail v0.1
 
-**NEEDS WORK julkaisua varten.** Vedos toimii määritellyssä paikallisessa osoitteessa, ja PR soveltuu katselmointiin.
+## Retailin Laskuri · puhelinhyväksyntä kesken
 
-## Varmennus
+Retailin viisi vaihetta, KTA-laskentatavan valinta ja verokorttien tarkistus näkyvät suoraan. Vain pitkä 53 rivin vertailutaulukko avataan erikseen. A/B-yhteenvedossa kummankin kortin vuosinetto perustuu sen omaan viikonloppumäärään. Kuvaajassa vaihtoehtoja verrataan samalla työmäärällä. Palkkakaavoihin, veroviitteisiin, tietokantaan ja varmuuskopioihin ei tehty muutoksia.
+
+**Kuvallinen tarkistus synteettisillä luvuilla** · [360 px ennen](../design/laskurin-vaiheet/before-filled-360.webp) · [tyhjä laskuri](../design/laskurin-vaiheet/review-empty.webp) · [320 px](../design/laskurin-vaiheet/review-filled-320.webp) · [360 px](../design/laskurin-vaiheet/review-filled-360.webp) · [390 px](../design/laskurin-vaiheet/review-filled-390.webp) · [1280 px](../design/laskurin-vaiheet/review-filled-1280.webp) · [KTA](../design/laskurin-vaiheet/kta.webp) · [viikonloput](../design/laskurin-vaiheet/jump-weekends-title.webp)
+
+### Tarkista puhelimella ennen tuotantopäätöstä
+
+- [ ] Avaa Laskuri selaimessa ja asennetussa PWA:ssa. Tarkista jokainen vaihe ja paluu ylös myös numeronäppäimistön sulkemisen jälkeen.
+- [ ] Syötä vuosiansioksi 35 000 €, 16 tunnin brutoksi 1 000 € ja muiksi tuloiksi sekä korotukseksi 0. Valitse 8 + 8 tuntia ja A:lle 3 sekä B:lle 7 viikonloppua. A:n tuloraja on 43 000 € ja prosentit 22/45. B:n tuloraja on 48 000 € ja prosentit 25/45. Muut vähennykset ovat 10 %. Tarkista A:n vuosinetto 38 000 × 0,68 = 25 840 € ja B:n 42 000 × 0,65 = 27 300 €. Nämä ovat pidätysarvioita.
+- [ ] Vaihda laskentatavaksi Tunnit ja KTA. Kokeile puuttuvaa vahvistusta ja tarkista virheviesti. Palaa 16 tunnin summaan ja tarkista, että oma summa säilyi.
+- [ ] Merkitse testikortit tarkistetuiksi. Muuta A:n prosenttia ja tarkista, että vain A vaatii uuden tarkistuksen. Vuoden vaihto nollaa kummankin vahvistuksen.
+- [ ] Tarkista verkkoyhteydettä käynnistyminen, aiemman historian säilyminen päivityksessä ja varmuuskopion palautus erillisessä testiprofiilissa.
+
+## Aiemman v0.1-vedoksen varmennus ja mittaukset
 
 Paikallinen Node-suite läpäisi 284 testiä. Pre-retailin yhdeksän Playwright-testiä läpäisivät katselmointikorjausten jälkeen. Ne kattavat 320, 360, 390, 430, 768 ja 1280 px, viisi näkymää, näppäimistöohituksen, tuonnin Esc-paluun, kuusi valittua axe-sääntöä, vanhan varmuuskopion palautuksen, vioittuneen JSON:n, varmuuskopion lataamisen, puutteellisen PDF:n, duplikaatin, jonon sulkemisen ja offline-päivityksen. Historiasta verrataan myös ennen ja jälkeen otetun kuvan tiivistettä samassa selaimessa. Testi vaihtaa service workerin revisiota, odottaa uuden workerin valmiiksi ja sulkee vanhan asiakkaan ennen aktivointia. Se osoittaa saman alkuperän historian säilymisen, ei koko kauppajakelun päivitysketjua.
 
@@ -39,10 +51,10 @@ Mittaus on suuntaa antava, eikä 150 tietuetta osoita tuhansien maksujen käsitt
 
 ## Julkaisun portit
 
-1. Hyväksy erillinen HTTPS-alkuperä, tietojen siirtomenettely ja palautus. Nykyinen build hyväksyy vain portin 4190 loopbackissa.
+1. Testaa tietojen siirto varmuuskopiolla ja palautus. Retailin Cloudflare-osoite ja tuotannon GitHub Pages ovat eri alkuperiä. Selaimen paikallinen historia ei siirry automaattisesti.
 2. Testaa asennus ja päivitys oikeilla Android- ja iOS-laitteilla sekä molempien ruudunlukijoilla. Varmenna niukka levytila ja tuontiprosessin katkaisu natiivisti.
 3. Koeponnista pitkät ja poikkeavat PDF:t, täydellinen varmuuskopion palautus keskeytystilassa ja arkaluonteisen datan säilyminen. Tarjoa päivityksen aktivoinnista ymmärrettävä palaute.
-4. Varmenna verokoneisto ja palkkakäytännöt synteettisiksi muunnetuilla, domain-asiantuntijan tarkistamilla tapauksilla. C:n lähde on vuoden 2026 viite.
+4. Varmenna verokoneisto ja palkkakäytännöt synteettisiksi muunnetuilla, domain-asiantuntijan tarkistamilla tapauksilla. C käyttää vuoden 2026 viitettä tai Veronmaksajien 20.11.2026 julkaisemaa vuoden 2027 ennakkoarviota. Tarkista lähde ja vuosimerkintä myös myöhemmille vuosille.
 
 `npm audit` ilmoitti paikallisessa ajossa nolla tunnettua haavoittuvuutta. Se kuvaa rekisterin tiedossa olleita riippuvuusilmoituksia. PDF:n muistirajat, omien tietovirtojen koko XSS-auditointi ja CSP jäävät julkaisutarkastukseen. Palkkatiedot ja varmuuskopiot ovat paikallisia ja arkaluonteisia. Julkaisun kannalta vähemmän kiireisiä ovat irralliset Beta-CSS-ylikirjoitukset, sisäisten moduulien nimien yhtenäistys ja kuvakohteiden automaattiset kultaiset vertailut selainmatriisissa.
 
