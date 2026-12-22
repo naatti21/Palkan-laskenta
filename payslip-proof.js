@@ -27,6 +27,36 @@ function rowSets(values) {
   return sets;
 }
 
+// Meals and a loan can cost the same, so for these kinds an equal amount is a
+// repeat only under the same name, and a sum only when the row is called one.
+function namedSets(rows) {
+  const sets = [rows];
+  const once = [...new Map(rows.map(row => [`${row.label ?? ""}|${Math.abs(row.value).toFixed(2)}`, row])).values()];
+  if (once.length < rows.length) sets.push(once);
+  for (const list of [rows, once]) {
+    const parts = list.filter(row => !row.total);
+    if (parts.length && parts.length < list.length && list.filter(row => row.total).every(row => same(Math.abs(sum(parts.map(part => part.value))), Math.abs(row.value)))) sets.push(parts);
+  }
+  return sets.map(set => set.map(row => row.value));
+}
+// A second page can list the days and tickets behind an allowance. Its rows and
+// their sum stand together there; the sum is then compared with the first page.
+function withoutItemisation(rows) {
+  const main = rows.find(row => ["gross", "taxable"].includes(row.kind))?.page;
+  const left = [];
+  let block = [];
+  for (const row of rows) {
+    const apart = row.kind === "unknown" && row.page != null && row.page !== main;
+    if (apart && !row.total) { block.push(row); continue; }
+    if (!(apart && block.length && same(sum(block.map(item => item.value)), row.value))) left.push(...block);
+    block = [];
+    left.push(row);
+  }
+  return [...left, ...block];
+}
+const STATUTORY = ["withholding", "pension", "unemployment"];
+const PAYMENT_RE = /tili|pankki|maks|netto|bank|konto|account|net\b|\bpay/;
+
 // A deduction is printed as 12,00 or as -12,00. When one kind has both signs,
 // the rarer one is money given back.
 function asDeductions(values) {
@@ -43,7 +73,7 @@ function combinations(options) {
   return options.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
 }
 
-// rows: [{ kind, value, info }] in printing order, the pay period only. Kinds:
+// rows: [{ kind, value, label, total, page }] in printing order, the pay period only. Kinds:
 // the names in DEDUCTIONS, "benefit", "allowance", the totals "taxable", "gross",
 // "cash", "deductions", "benefits", "allowances", and "unknown". Returns
 // { withholding } or { reason } that tells why nothing was proven.
@@ -56,11 +86,11 @@ export function proveAmounts(rows, gross, paid) {
   // "Bruttopalkka" next to "Veronalainen palkka" is the same amount or the money part.
   const otherGross = [...of("gross"), ...of("taxable")].filter(value => !same(value, gross));
 
-  const unknown = rows.filter(row => row.kind === "unknown" && !same(row.value, 0));
-  const kinds = DEDUCTIONS.map(kind => rowSets(of(kind).filter(value => !same(value, 0))).flatMap(asDeductions));
+  const unknown = withoutItemisation(rows).filter(row => row.kind === "unknown" && !same(row.value, 0));
+  const kinds = DEDUCTIONS.map(kind => (STATUTORY.includes(kind) ? rowSets(of(kind).filter(value => !same(value, 0))) : namedSets(rows.filter(row => row.kind === kind && !same(row.value, 0)))).flatMap(asDeductions));
   // A single withholding row can also be a refund, when only its sign says so.
   if (kinds[0].every(set => set.length === 1)) kinds[0].push(...kinds[0].map(set => [-set[0]]));
-  const detail = (kind, total) => rowSets(of(kind)).map(sum).filter(value => !total.length || !of(kind).length || same(Math.abs(value), total[0]))
+  const detail = (kind, total) => namedSets(rows.filter(row => row.kind === kind)).map(sum).filter(value => !total.length || !of(kind).length || same(Math.abs(value), total[0]))
     .map(value => total.length ? total[0] : value);
   const options = [detail("benefit", printed.benefits), detail("allowance", printed.allowances), ...kinds];
   if (options.reduce((count, list) => count * list.length, 1) * (unknown.length + 1) > MAX_READINGS) return { reason: "Laskelmassa on liikaa toistuvia rivejä" };
@@ -99,9 +129,11 @@ export function proveAmounts(rows, gross, paid) {
         // Now everything else has to be a repeat or a subtotal of these.
         const subtotals = [...groups, gross, cash, paid, needed, paid - allowances, benefits, allowances, ...(payMatches ? [paySum] : []), ...(total == null ? [] : [total]), ...sets.flat(), cash - tax];
         const used = new Set([...(payMatches ? pay : []), ...(listed ? later : [])]);
-        if (pay.length && !payMatches && !pay.every(row => subtotals.some(value => same(Math.abs(row.value), Math.abs(value))))) continue;
-        const open = unknown.filter(row => !used.has(row) && !subtotals.some(value => same(Math.abs(row.value), Math.abs(value))) &&
-          !(used.size && [...used].some(other => same(other.value, row.value))));
+        // An equal amount alone proves nothing: a loan payment can be as large as
+        // the pension. The row has to be a sum by its name, or the pay itself.
+        const repeats = row => row.total ? [...subtotals, ...[...used].map(other => other.value)].some(value => same(Math.abs(row.value), Math.abs(value))) :
+          row.value > 0 && (same(row.value, gross) || same(row.value, cash) || same(row.value, paid) && PAYMENT_RE.test(row.label ?? ""));
+        const open = unknown.filter(row => !used.has(row) && !repeats(row));
         if (open.length) continue;
         proofs.push(tax);
       }

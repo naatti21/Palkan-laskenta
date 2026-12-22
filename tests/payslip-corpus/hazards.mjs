@@ -38,6 +38,8 @@ export const hazards = [
   hazard("eri valuutta", slip(standard, { more: "<p>Alla belopp i SEK (kr)</p>" }), { ...april, grossPay: null, netPay: null, ytdTaxableIncome: null }),
   hazard("oikaisulaskelma, kaikki miinuksella", slip([["Kuukausipalkka", "-300,00", "14 700,00"], ["Bruttopalkka", "-300,00", "14 700,00"], ["Ennakonpidätys", "65,43", "-3 206,07"], ["Työeläkemaksu", "21,90", "-1 073,10"], ["Työttömyysvakuutusmaksu", "2,67", "-130,83"], ["Maksetaan", "-210,00", "10 290,00"]]), { ...april, grossPay: -300, netPay: -210, ytdTaxableIncome: 14700 }),
   hazard("erittely ei täsmää bruttoon", slip(swap("Kuukausipalkka", "2 900,00", "15 000,00"))),
+  hazard("tuntematon vähennys on eläkemaksun suuruinen", slip(before("Maksetaan", ["Lainalyhennys", "-219,00", ""]))),
+  hazard("kaksi eri vähennystä samalla summalla", slip(before("Maksetaan", ["Lounasvähennys", "-50,00", ""], ["Ulosotto", "-50,00", ""]).map(row => row[0] === "Maksetaan" ? ["Maksetaan", "2 050,00", "10 500,00"] : row)), { ...april, netPay: 2050 }),
   hazard("vähennysten yhteissumma ei täsmää erittelyyn", slip(before("Maksetaan", ["Vähennykset yhteensä", "-890,00", ""]))),
   hazard("skannattu laskelma, jossa on piilotettu tekstikerros", null, april, { html: null, pdf: () => makeLayoutPdf(plainPages, { scan: "text" }) }),
   hazard("skannattu laskelma ilman tekstiä", null, null, { html: null, pdf: () => makeLayoutPdf([[]], { scan: "image" }), expect: "rejected" }),

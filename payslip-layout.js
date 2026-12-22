@@ -475,10 +475,11 @@ function collect(layout) {
           continue;
         }
 
+        const named = { label: normalizeLabel(label.text), total: TOTAL_RE.test(normalizeLabel(label.text)) };
         const values = inline.filter(s => s.type === "money");
         if (!values.length) {
           const below = amounts.length ? [] : valueBelow(rows, index, segments, label, "money");
-          if (below.length === 1) { add(key, scopeOf(scope, label.x0), below[0].value, { x1: below[0].x1 }); below[0].taken = true; }
+          if (below.length === 1) { add(key, scopeOf(scope, label.x0), below[0].value, { ...named, x1: below[0].x1 }); below[0].taken = true; }
           continue;
         }
         for (const value of values) taken.add(value);
@@ -487,7 +488,7 @@ function collect(layout) {
           const useful = placed.filter(p => p.column && p.column.scope !== "other");
           const used = new Set(useful.map(p => p.column));
           if (useful.length && used.size === useful.length) {
-            for (const { value, column } of useful) add(key, column.scope ?? "range", value.value, { range: column.range, x1: value.x1 });
+            for (const { value, column } of useful) add(key, column.scope ?? "range", value.value, { ...named, range: column.range, x1: value.x1 });
             continue;
           }
           if (columns.some(column => column.scope !== "period" && column.scope !== "other")) {
@@ -500,18 +501,18 @@ function collect(layout) {
         const count = inline.find(s => s.type === "quantity" && s.value == null && s.x1 <= values[0].x0)?.text.match(/\d+(?:[.,]\d+)?/)?.[0];
         const counts = count && numbers.length === 2 ? [toNumber(count)] : null;
         const where = scopeOf(scope, label.x0);
-        if (values.length === 1) add(key, where, numbers[0], { x1: values[0].x1 });
+        if (values.length === 1) add(key, where, numbers[0], { ...named, x1: values[0].x1 });
         else {
           const found = rowAmount(counts ? [...counts, ...numbers] : numbers);
           const last = numbers.at(-1);
           if (found) {
-            add(key, where, found.amount, { x1: values[numbers.indexOf(found.amount)].x1 });
+            add(key, where, found.amount, { ...named, x1: values[numbers.indexOf(found.amount)].x1 });
             for (const value of found.rest) add("unknown", where, value, { total: true, x1: values.at(-1).x1 });
-          } else if (values.length === 2 && same(numbers[0], last)) add(key, where, last, { x1: values[1].x1 });
+          } else if (values.length === 2 && same(numbers[0], last)) add(key, where, last, { ...named, x1: values[1].x1 });
           // "7,15 -233,40": a percentage and an amount. The gross pay proves it.
-          else if (values.length === 2 && numbers[0] > 0 && numbers[0] < 100) add(key, where, last, { rate: numbers[0], x1: values[1].x1 });
+          else if (values.length === 2 && numbers[0] > 0 && numbers[0] < 100) add(key, where, last, { ...named, rate: numbers[0], x1: values[1].x1 });
           // "18 077,71 -1 044,16": the income so far and the amount taken from the pay.
-          else if (DEDUCTION_KEYS.includes(key) && last < 0 && numbers.slice(0, -1).every(n => n > 0) && numbers.at(-2) > -last) add(key, where, last, { x1: values.at(-1).x1 });
+          else if (DEDUCTION_KEYS.includes(key) && last < 0 && numbers.slice(0, -1).every(n => n > 0) && numbers.at(-2) > -last) add(key, where, last, { ...named, x1: values.at(-1).x1 });
           else ambiguous.add(key);
         }
       }
@@ -604,7 +605,7 @@ function rowsToProve(facts, gross, paid) {
       const basis = PAY_BASIS_RE.test(o.label) && (alone || table.some(other => near(other.x1, o.x1, 4) || near(other.x0, o.x0, 2)));
       if (isInfo(o) && !basis) continue;
     }
-    rows.push({ kind: o.key, value: o.value, total: o.total, label: o.label });
+    rows.push({ kind: o.key, value: o.value, total: o.total, label: o.label, page: o.page });
   }
   return rows;
 }

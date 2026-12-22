@@ -38,3 +38,21 @@ test("a scanned payslip is called an image, and the next file gets its own messa
   await page.locator("#pdfInput").setInputFiles(pdf("lasku"));
   await expect(page.locator("#unknownSection h2")).toHaveText("Tämä ei vaikuta palkkalaskelmalta");
 });
+
+test.describe("an older browser", () => {
+  test.use({ serviceWorkers: "block" });
+  test("a payslip is read without the newest JavaScript functions", async ({ page }) => {
+    const remove = "for (const type of [Map, WeakMap]) { delete type.prototype.getOrInsert; delete type.prototype.getOrInsertComputed; } delete Math.sumPrecise; delete Promise.try; delete Uint8Array.prototype.toHex; delete Uint8Array.fromBase64;";
+    await page.addInitScript(remove);
+    let workers = 0;
+    await page.route("**/pdf.worker.min.mjs", async route => {
+      const response = await route.fetch();
+      workers++;
+      await route.fulfill({ response, body: `${remove}\n${await response.text()}` });
+    });
+    await open(page);
+    await page.locator("#pdfInput").setInputFiles(pdf("kuukausipalkka, sarakkeet"));
+    await expect(page.locator("#status")).toContainText("tallennettiin automaattisesti");
+    expect(workers).toBeGreaterThan(0);
+  });
+});

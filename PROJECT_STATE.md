@@ -37,6 +37,7 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 
 ## Technical findings
 
+- `prepare-pdfjs.mjs` copies the legacy build of pdf.js. The modern one needs functions such as `Map.getOrInsertComputed` that year-old browsers lack; the CI browser is older than the one in the cloud container.
 - CI once timed out before any test because apt's mirror did not answer during `playwright install --with-deps`. `scripts/install-browser.sh` limits each attempt and retries.
 - Text fixtures in `tests/fixtures/` are extracts without all deductions, so as PDFs they go to review on purpose.
 - The Beta PDF import flake came from a file chosen before `app.js` bound its handler: the change event was lost. `app.js` now handles a waiting file after start.

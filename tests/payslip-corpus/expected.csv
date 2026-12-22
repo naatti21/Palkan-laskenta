@@ -366,6 +366,8 @@ id;alkuperä;ryhmä;sääntö;payDate;payPeriodStart;payPeriodEnd;grossPay;netPa
 "riski / eri valuutta";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";;;;;
 "riski / oikaisulaskelma, kaikki miinuksella";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";-300.00;-210.00;14700.00;;
 "riski / erittely ei täsmää bruttoon";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
+"riski / tuntematon vähennys on eläkemaksun suuruinen";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
+"riski / kaksi eri vähennystä samalla summalla";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2050.00;15000.00;;
 "riski / vähennysten yhteissumma ei täsmää erittelyyn";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
 "riski / skannattu laskelma, jossa on piilotettu tekstikerros";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
 "riski / skannattu laskelma ilman tekstiä";"oma";"riski";"hylättävä";;;;;;;;

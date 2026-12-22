@@ -65,3 +65,19 @@ test("Kaksi samaa pidätystä, toistuva yhteenveto ja palautus erotetaan toisist
   assert.deepEqual(proveAmounts([...base, row("withholding", -600), row("withholding", 50)], 3000, 2250), { withholding: 550 });
   assert.deepEqual(proveAmounts([...base, row("withholding", -300), row("withholding", -300), row("withholding", -600)], 3000, 2200), { withholding: 600 });
 });
+
+test("Samansuuruinen vieras rivi ei katoa toistona", () => {
+  const rows = [row("gross", 3000), row("withholding", -600), row("pension", -200)];
+  const named = (kind, value, label, total = false) => ({ kind, value, label, total });
+  assert.ok(proveAmounts([...rows, named("unknown", -200, "lainalyhennys")], 3000, 2200).reason);
+  assert.deepEqual(proveAmounts([...rows, named("unknown", -200, "lainalyhennys")], 3000, 2000), { withholding: 600 });
+  assert.ok(proveAmounts([...rows, named("unknown", -800, "perintä")], 3000, 2200).reason);
+  assert.ok(proveAmounts([...rows, named("unknown", 2200, "lainan jäännös")], 3000, 2200).reason);
+  assert.deepEqual(proveAmounts([...rows, named("unknown", 2200, "tilille")], 3000, 2200), { withholding: 600 });
+  // Two different deductions of the same size are two deductions.
+  const two = [...rows, named("other", -100, "lounasvähennys"), named("other", -100, "ulosotto")];
+  assert.ok(proveAmounts(two, 3000, 2100).reason);
+  assert.deepEqual(proveAmounts(two, 3000, 2000), { withholding: 600 });
+  const repeated = [...rows, named("other", -100, "ulosotto"), named("other", -100, "ulosotto")];
+  assert.deepEqual(proveAmounts(repeated, 3000, 2100), { withholding: 600 });
+});

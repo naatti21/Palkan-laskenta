@@ -30,7 +30,7 @@ Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tar
 | --- | --- | --- |
 | Aito palkkaohjelman PDF | 0 | Mistään ohjelmasta ei löytynyt julkista, keksityillä tiedoilla tehtyä PDF:ää repoon |
 | Julkinen mallikuva | 8 | Rakenne ja luvut kirjoitettu kuvasta tai ohjeesta, PDF tehty itse |
-| Itse tehty | 366 | Yhdeksän rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
+| Itse tehty | 368 | Yhdeksän rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
 | Teemun testipaketti | 36 | Keksityt PDF:t kansiossa `package/`, lisäksi salasanalla suojattu tiedosto |
 
 Mallien lähteet:
