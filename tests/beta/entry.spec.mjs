@@ -475,3 +475,16 @@ test("beta offline service worker caches explanatory simulations locally",async(
    return (await cache.keys()).map(req=>new URL(req.url).pathname);
  })).toEqual(expect.arrayContaining(["/scenario-model.js","/scenario-ui.js","/experiments/year-planner/index.html"]));
 });
+
+test.describe('slow loading', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('a tap on the navigation is not lost while the app code is still loading', async ({ page }) => {
+    await page.route('**/app.js', async route => {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto('/index.html');
+    await page.getByRole('button', { name: 'Laskuri' }).click();
+    await expect(page.locator('[data-view="planning"]')).toBeVisible();
+  });
+});

@@ -40,7 +40,7 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 - `prepare-pdfjs.mjs` copies the legacy build of pdf.js. The modern one needs functions such as `Map.getOrInsertComputed` that year-old browsers lack; the CI browser is older than the one in the cloud container.
 - CI once timed out before any test because apt's mirror did not answer during `playwright install --with-deps`. `scripts/install-browser.sh` limits each attempt and retries.
 - Text fixtures in `tests/fixtures/` are extracts without all deductions, so as PDFs they go to review on purpose.
-- The Beta PDF import flake came from a file chosen before `app.js` bound its handler: the change event was lost. `app.js` now handles a waiting file after start.
+- The Beta PDF import flake came from a file chosen before `app.js` bound its handler: the change event was lost. `app.js` now handles a waiting file after start. The same happened to a tap on the Beta tabs and stopped the first Retail publish of PR #121; the tabs are now disabled until `app.js` listens, like in Retail.
 - Tests must pin the clock; an unpinned tax-card test broke after 2026-12-07.
 - Playwright configs use channel "chromium"; in the cloud container wrap the config with `launchOptions.executablePath` and keep the wrapper in the repo root (webServer paths are relative).
 - Retail and production share IndexedDB `palkka-pwa` on github.io; pages.dev data moves via Asetukset > Vie/Palauta varmuuskopio.
