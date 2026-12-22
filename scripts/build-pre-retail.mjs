@@ -39,6 +39,7 @@ const inputs = {
   "pre-retail-navigation.mjs": "pre-retail/navigation.mjs",
   "pre-retail-charts.mjs": "pre-retail/charts.mjs",
   "pre-retail-forecast.mjs": "pre-retail/forecast.mjs",
+  "pre-retail-target.mjs": "pre-retail/target.mjs",
   "experiments/year-planner/pre-retail-planner.mjs": "pre-retail/planner.mjs",
   "experiments/year-planner/pre-retail-paycheck.mjs": "pre-retail/paycheck.mjs",
   "experiments/year-planner/pre-retail-prefill.mjs": "pre-retail/prefill.mjs",
