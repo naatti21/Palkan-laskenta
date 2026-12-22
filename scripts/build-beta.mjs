@@ -394,6 +394,11 @@ html = replaceUnique(html, '<div id="history"></div>', `<div class="ledger-switc
   <button data-ledger-mode="list">Lista</button><button data-ledger-mode="calendar">Kalenteri</button>
 </div><section id="ledgerCalendar" hidden></section><div id="history"></div>`, 'history ledger');
 html = replaceUnique(html, '<section data-view="tracking">', '<section data-view="tracking"><div id="ledgerOpening"></div>', 'tracking ledger');
+// beta-entry.mjs enables these once app.js listens to them.
+const waiting = html.replace(/<button class="tab( active)?" data-view-target=/g, '<button class="tab$1" disabled data-view-target=')
+  .replace('<input id="pdfInput" type="file"', '<input id="pdfInput" disabled type="file"');
+if (waiting.match(/ disabled (data-view-target|type="file")/g)?.length !== 6) throw new Error('Early tap guard: navigation or PDF input changed.');
+html = waiting;
 await writeFile(`${output}/index.html`, html);
 await writeFile(`${output}/beta-entry.mjs`, `const expectedOrigin = ${JSON.stringify(rawOrigin)};
 if (location.origin !== expectedOrigin) {
@@ -415,6 +420,8 @@ document.getElementById('ledgerCalendar').addEventListener('ledger-render', even
 const { installCompact } = await import('./beta-compact.mjs');
 installCompact();
 await import('./app.js');
+// Never accept a tap or a file before the shared module binds its handlers.
+for (const control of document.querySelectorAll('.tabs [data-view-target], #pdfInput')) control.disabled = false;
 `);
 const manifest = JSON.parse(await readFile('manifest.webmanifest', 'utf8'));
 manifest.name = qaPreview ? 'Palkka TUONTITESTI' : 'Palkka BETA';
