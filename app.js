@@ -309,6 +309,7 @@ function problemKeys(parsed) {
   for (const notice of blockingNotices(parsed)) {
     for (const key of notice.fields || []) keys.add(key);
   }
+  if (keys.size) for (const key of parsed.reviewKeys || []) keys.add(key);
   return [...keys];
 }
 

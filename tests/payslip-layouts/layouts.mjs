@@ -406,5 +406,19 @@ export const layouts = [
     uncertain: ["netPay"],
     pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ...deductions, ["Nettopalkka", "2 200,00"], ["Ay-jäsenmaksu", "-40,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
   },
+  {
+    name: "ennakonpidätys kahdella rivillä",
+    outcome: "saved",
+    expected: {...april, withholdingPeriod: -600},
+    missing: ["withholdingYtd"],
+    pages: [[...head(), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-500,00"], ["Ennakonpidätys", "-100,00"], ["Työeläkemaksu", "-200,00"], ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "ennakonpidätys kahdella rivillä ennestään tutulla sanastolla",
+    outcome: "saved",
+    expected: {...april, withholdingPeriod: -600},
+    missing: ["withholdingYtd"],
+    pages: [[...head(), ...table(700, [420], [["Veronalainen palkka", "3 000,00"], ["Ennakonpidätys", "-500,00"], ["Ennakonpidätys", "-100,00"], ["Työeläkemaksu", "-200,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
+  },
   { name: "skannattu kuva ilman tekstiä", outcome: "noText", pages: [[]] }
 ];

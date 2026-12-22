@@ -385,8 +385,8 @@ function collect(layout) {
 
 const unique = values => [...new Map(values.map(value => [value.toFixed(2), value])).values()];
 
-// True only when every printed part leads from the gross amount to the paid
-// amount. A benefit in kind is taxed but not paid out, so it is taken off; a
+// Finds whether every printed part leads from the gross amount to the paid
+// amount, or returns null. A benefit in kind is taxed but not paid out, so it is taken off; a
 // benefit this reader does not know leaves a difference and asks for a review.
 function addsUp(get, gross, target) {
   const withholding = unique(get("withholding").map(Math.abs));
@@ -403,7 +403,11 @@ function addsUp(get, gross, target) {
     ...(withholding.length && statutory ? [sum(withholding) + statutory + optional] : []),
     ...totals, ...(withholding.length ? totals.map(value => value + sum(withholding)) : [])
   ];
-  return deductions.some(deduction => near(start - deduction, target, TOLERANCE));
+  const matches = deduction => near(start - deduction, target, TOLERANCE);
+  if (!deductions.some(matches)) return null;
+  // The withholding total is proven only when it was itself part of the sum.
+  const itemised = deductions.filter(deduction => !totals.includes(deduction));
+  return { withholding: withholding.length && itemised.some(matches) ? sum(withholding) : null };
 }
 
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000;
@@ -454,8 +458,9 @@ export function readLayout(layout) {
   const netValues = netKey ? unique(period(netKey)) : [];
   const net = single(netValues);
   // Money paid out alone does not tell the taxable amount.
-  const verified = periodOk && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
-    addsUp(period, gross, net);
+  const proof = periodOk && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
+    addsUp(period, gross, net) || null;
+  const verified = Boolean(proof);
 
   const ytdKey = ["taxable", grossKey, "gross", "cash"].find(key => key && ytd(key).length) ?? null;
   const ytdValue = ytdKey ? single(ytd(ytdKey)) : null;
@@ -483,7 +488,7 @@ export function readLayout(layout) {
   put("ytdTaxableIncome", ytdValue, ytdSafe ? VERIFIED : UNVERIFIED, ytdKey === "cash" ? "Rahapalkka vuoden alusta" : "Bruttopalkka vuoden alusta", { weak: ytdKey === "cash" });
   put("cashPay", single(period("cash")), UNVERIFIED, "Rahapalkka");
   const negative = value => value == null ? null : -Math.abs(value);
-  put("withholdingPeriod", negative(single(period("withholding"))), verified ? VERIFIED : UNVERIFIED, "Ennakonpidätys kaudelta");
+  put("withholdingPeriod", negative(proof?.withholding ?? single(period("withholding"))), proof?.withholding != null ? VERIFIED : UNVERIFIED, "Ennakonpidätys kaudelta");
   put("previousYearTaxableIncome", single(scoped("previous")("taxable")), UNVERIFIED, "Veronalainen ansio edelliseltä vuodelta");
   put("withholdingYtd", negative(single(ytd("withholding"))), UNVERIFIED, "Ennakonpidätys vuoden alusta");
 
@@ -495,5 +500,7 @@ export function readLayout(layout) {
   // the row has several numbers whose meaning is open, or which are year totals.
   const netUnclear = netValues.length !== 1 && (ambiguous.has("paid") || ambiguous.has("net"));
   const yearNets = unique([...ytd("paid"), ...ytd("net"), ...scoped("previous")("paid")]);
-  return { fields, verified, looksLikePayslip, signals, netUnclear, yearNets };
+  return { fields, verified, looksLikePayslip, signals, netUnclear, yearNets,
+    // Rows proven to be parts of one period, so none of them is a year total.
+    withholdingParts: proof?.withholding != null ? unique(period("withholding").map(Math.abs)) : [] };
 }

@@ -662,6 +662,7 @@ function documentSignals(text) {
 const LAYOUT_FIELDS = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netPay", "ytdTaxableIncome",
   "cashPay", "withholdingPeriod", "withholdingYtd", "previousYearTaxableIncome"];
 const CORE_AMOUNTS = ["grossPay", "netPay", "ytdTaxableIncome"];
+const SIDE_AMOUNTS = ["cashPay", "withholdingPeriod", "withholdingYtd", "previousYearTaxableIncome"];
 
 // Adds what the position-based reader found. The line-based parser keeps its
 // own clear findings. When both are sure and disagree, the user decides.
@@ -701,7 +702,20 @@ function mergeLayoutFields(fields, found) {
   }
   // A new structure whose sums do not match: show every amount in the review,
   // also the ones the line-based parser was sure of.
-  if (!found.verified && CORE_AMOUNTS.some(key => fields[key] && fields[key] === found.fields[key])) {
+  const newStructure = CORE_AMOUNTS.some(key => fields[key] && fields[key] === found.fields[key]);
+  if (newStructure) {
+    // Its side values come from labelled columns only. The line-based parser
+    // guesses the year's withholding from the order of the rows.
+    for (const key of SIDE_AMOUNTS) {
+      const proven = found.verified || key.startsWith("withholding");
+      fields[key] = proven && found.fields[key] ? found.fields[key] : { value: null, confidence: 0, source: "Ei varmaa havaintoa" };
+    }
+  } else if (found.withholdingParts.length > 1 && fields.withholdingYtd?.value != null &&
+      found.withholdingParts.some(value => Math.abs(value - Math.abs(fields.withholdingYtd.value)) < 0.005)) {
+    fields.withholdingYtd = { value: null, confidence: 0, source: "Kauden pidätys on usealla rivillä" };
+    used = true;
+  }
+  if (!found.verified && newStructure) {
     for (const key of CORE_AMOUNTS) {
       if (fields[key]?.confidence >= 0.95) fields[key] = { ...fields[key], confidence: 0.85, source: `${fields[key].source}, summia ei voitu tarkistaa` };
     }
@@ -744,6 +758,9 @@ export function parsePayslip(inputText, { layout = null } = {}) {
     // Extra signals only for structures the line-based parser did not know, so
     // that structures learned earlier are still recognised.
     structureSignals: [...structureSignals(text), ...(layoutUsed ? found.signals : [])],
+    // Withholding is not a core value, so the review has to be told to show it.
+    reviewKeys: layoutUsed && !found.verified
+      ? ["withholdingPeriod", "withholdingYtd"].filter(key => fields[key]?.value != null && fields[key].confidence < 0.95) : [],
     notices,
     warnings: notices.map(n => n.message)
   };
