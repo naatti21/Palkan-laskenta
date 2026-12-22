@@ -1,4 +1,8 @@
-const MONEY_RE = String.raw`-?\d[\d\s\u00A0]*,\d{2}`;
+import { normalizePayslipText, readLayout } from "./payslip-layout.js";
+
+// Thousands are grouped in threes. A looser pattern would read the columns
+// "160 18,50" as one amount, 16 018,50.
+const MONEY_RE = String.raw`-?(?:\d{1,3}(?:[ \u00A0]\d{3})+|\d+),\d{2}(?!\d)`;
 const DECIMAL_RE = String.raw`-?\d+(?:[\s\u00A0]\d{3})*(?:,\d+)?`;
 
 export function fiNumber(value) {
@@ -245,8 +249,16 @@ const CODE_CATEGORY = new Map([
   ["8400", "union_fee"], ["8800", "sickness_fund"]
 ]);
 
+// The wording decides first. Code numbers differ between employers: 3040 is
+// piecework in one system and monthly salary in another.
 function normalizePayLineCategory(label, code = "") {
-  if (CODE_CATEGORY.has(String(code))) return CODE_CATEGORY.get(String(code));
+  const byLabel = categoryFromLabel(label);
+  if (byLabel !== "unknown") return byLabel;
+  if (/kuukausipalk|tuntipalk|aikapalk|peruspalk/i.test(String(label || ""))) return "unknown";
+  return CODE_CATEGORY.get(String(code)) ?? "unknown";
+}
+
+function categoryFromLabel(label) {
   const s = String(label || "").toLocaleLowerCase("fi-FI");
   if (/(?:ylityö|\byt\b)/.test(s) && /100/.test(s) && /vrk/.test(s)) return "overtime_100_daily";
   if (/(?:ylityö|\byt\b)/.test(s) && /50/.test(s) && /vko/.test(s)) return "overtime_50_weekly";
@@ -647,8 +659,50 @@ function documentSignals(text) {
   return signals.filter(re => re.test(text)).length;
 }
 
-export function parsePayslip(inputText) {
-  const text = cleanText(inputText);
+const LAYOUT_FIELDS = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netPay", "ytdTaxableIncome",
+  "cashPay", "withholdingPeriod", "withholdingYtd"];
+
+// Adds what the position-based reader found. The line-based parser keeps its
+// own clear findings. When both are sure and disagree, the user decides.
+function mergeLayoutFields(fields, found) {
+  let used = false;
+  for (const key of LAYOUT_FIELDS) {
+    const extra = found.fields[key];
+    if (!extra) continue;
+    const own = fields[key];
+    const same = own?.value != null && extra.value != null &&
+      (typeof own.value === "number" ? Math.abs(Math.abs(own.value) - Math.abs(extra.value)) < 0.005 : own.value === extra.value);
+    if (own?.value == null) {
+      if (own?.evidenceIssue) continue;
+      fields[key] = extra;
+      used = true;
+    } else if (key === "netPay" && own.conflict && found.verified && !extra.conflict && own.candidates.includes(extra.value)) {
+      // "Nettopalkka" and "Maksetaan" may differ by a union fee or a travel
+      // allowance. The sums show which one was paid.
+      fields[key] = extra;
+      used = true;
+    } else if (key === "netPay" && !same && found.verified && found.yearNets.includes(own.value)) {
+      fields[key] = extra;
+      used = true;
+    } else if (!same && !own.conflict && (found.verified || key === "netPay") && ["grossPay", "netPay", "ytdTaxableIncome"].includes(key) &&
+        (key === "netPay" || extra.confidence >= 0.95)) {
+      fields[key] = { ...own, confidence: 0.5, conflict: true, candidates: [own.value, extra.value] };
+      used = true;
+    } else if (key === "payDate" && (!same || extra.confidence < 0.6)) {
+      fields[key] = { ...own, confidence: 0.5, source: extra.source };
+      used = true;
+    }
+  }
+  if (found.netUnclear && fields.netPay?.value != null && !fields.netPay.conflict) {
+    fields.netPay = { ...fields.netPay, confidence: 0.5, source: "Maksettavan rivillä on useita lukuja" };
+    used = true;
+  }
+  return used;
+}
+
+// `layout` comes from pdf-reader.js. Plain text still works without it.
+export function parsePayslip(inputText, { layout = null } = {}) {
+  const text = cleanText(normalizePayslipText(inputText));
   const lines = textLines(text);
   const payLines = parsePayLines(text);
   const sourceProfile = detectSourceProfile(text);
@@ -656,22 +710,27 @@ export function parsePayslip(inputText) {
     ? parseLegacyTable(text, lines, payLines)
     : parseGeneric(text, payLines);
 
+  const found = layout && sourceProfile !== "legacy-table-fi-v1" ? readLayout(layout) : null;
+  const layoutUsed = Boolean(found?.looksLikePayslip) && mergeLayoutFields(fields, found);
+
   const required = ["payDate", "grossPay", "netPay", "ytdTaxableIncome"];
   const requiredFound = required.filter(k => fields[k]?.value != null).length;
   const overallConfidence = requiredFound / required.length;
   const signals = documentSignals(text);
-  const documentType = requiredFound >= 3 || (signals >= 3 && requiredFound >= 2) ? "payslip" : "unknown";
+  const documentType = requiredFound >= 3 || ((signals >= 3 || layoutUsed) && requiredFound >= 2) ? "payslip" : "unknown";
   const notices = validate(fields);
 
   return {
     documentType,
-    parserVersion: "0.4.9",
-    sourceProfile,
+    parserVersion: "0.5.0",
+    sourceProfile: layoutUsed ? "layout-table" : sourceProfile,
     fields,
     payLines,
     overallConfidence,
     signals,
-    structureSignals: structureSignals(text),
+    // Extra signals only for structures the line-based parser did not know, so
+    // that structures learned earlier are still recognised.
+    structureSignals: [...structureSignals(text), ...(layoutUsed ? found.signals : [])],
     notices,
     warnings: notices.map(n => n.message)
   };

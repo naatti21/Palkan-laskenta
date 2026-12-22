@@ -28,7 +28,7 @@ const inputs = {
   ...Object.fromEntries([
     "app.js", "parser.js", "model.js", "storage.js", "learning.js", "analytics.js",
     "insights.js", "insights-ui.js", "taxcard-forecast.js", "scenario-model.js", "scenario-ui.js",
-    "pdf-reader.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
+    "pdf-reader.js", "payslip-layout.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
     "beta-salary-comparison.mjs", "icon-192.png", "icon-512.png",
     "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
     "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/demo-data.mjs",

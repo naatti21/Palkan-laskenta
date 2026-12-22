@@ -1,4 +1,4 @@
-import { extractPdfText } from "./pdf-reader.js";
+import { extractPdf } from "./pdf-reader.js";
 import { buildYearAnalysis, buildIncomeSourceDiagnostics } from "./analytics.js";
 import { forecastTaxCardLimit } from "./taxcard-forecast.js";
 import { initInsightsUi, renderInsightsUi } from "./insights-ui.js";
@@ -412,7 +412,17 @@ function renderSuccess(record, mergedDuplicate = false) {
   renderRecordNotices(record);
 }
 
-function renderUnknown() {
+// The app must not call a scanned payslip "not a payslip": it could not read it.
+function renderUnknown({ hasText = true } = {}) {
+  const section = el("unknownSection");
+  const texts = hasText
+    ? ["EI TUNNISTETTU", "Tämä ei vaikuta palkkalaskelmalta", "Palkkapäivää, bruttoa, nettoa ja vuoden kertymää ei löytynyt riittävän varmasti. En tallenna dokumenttia enkä arvaa puuttuvia tietoja."]
+    : ["EI LUETTAVAA TEKSTIÄ", "Tämä PDF on kuva", "Tiedosto on skannattu tai valokuvattu, joten siitä ei saa lukuja. Lataa alkuperäinen PDF palkkajärjestelmästä tai verkkopankista, tai täytä tiedot käsin."];
+  [".eyebrow", "h2", ".muted"].forEach((selector, i) => {
+    const target = section.querySelector(selector);
+    if (target) target.textContent = texts[i];
+  });
+  section.querySelector(".learning-note")?.classList.toggle("hidden", !hasText);
   batchQueue?.openWorkspace();
   el("resultSection").classList.add("hidden");
   el("reviewSection").classList.add("hidden");
@@ -481,7 +491,9 @@ function renderReview(parsed, keys = null, manual = false) {
       const hint = document.createElement("small");
       hint.textContent = Array.isArray(meta.candidates) && meta.candidates.length > 1
         ? `Havaitut vaihtoehdot: ${meta.candidates.map(value => fmtFieldValue(key, value)).join(" / ")}. Vahvista oikea arvo.`
-        : meta.source ? `Lähde: ${meta.source}` : "Ei tunnistettu";
+        : meta.value == null && key === "ytdTaxableIncome"
+          ? "Laskelmasta ei löytynyt vuoden kertymää. Laske yhteen tämän vuoden bruttopalkat, tämä mukaan lukien."
+          : meta.source ? `Lähde: ${meta.source}` : "Ei tunnistettu";
       wrapper.append(hint);
     }
     grid.append(wrapper);
@@ -1555,8 +1567,9 @@ async function processPdf(file) {
 
   currentIncomeSourceId = el("incomeSourceSelect").value || null;
   el("incomeSourceSelect").value = "";
-  currentRawText = await extractPdfText(file);
-  currentParsed = parsePayslip(currentRawText);
+  const pdf = await extractPdf(file);
+  currentRawText = pdf.text;
+  currentParsed = parsePayslip(currentRawText, { layout: pdf.layout });
   currentLearnedProfile = await findLearnedProfile(currentParsed.structureSignals);
   const learnedResult = await applyProfileMappings(currentParsed, currentRawText, currentLearnedProfile);
   currentParsed = learnedResult.parsed;
@@ -1581,7 +1594,7 @@ async function processPdf(file) {
       el("status").textContent = "Tämä rakenne on vahvistettu aiemmin palkkalaskelmaksi tällä laitteella.";
       return { state: "review" };
     }
-    renderUnknown();
+    renderUnknown(pdf);
     return { state: "unknown" };
   }
 
@@ -2275,3 +2288,7 @@ async function init() {
 }
 
 appReadyPromise = init();
+
+// A file can be chosen before this module has loaded, and that change event
+// reached nobody. Handle the waiting file now.
+if (el("pdfInput").files?.length) el("pdfInput").dispatchEvent(new Event("change"));
