@@ -21,7 +21,7 @@ Offline-first phone PWA for Teemu's pay: reads payslip PDFs, tracks pay events a
 
 ## Done (Retail and production)
 
-Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#99, #100); Analyysi "Ennuste" topic with detailed curves; "Netto tilille" table for A/B, net €/h, optional own floor (#102, `pre-retail/paycheck.mjs`, a withholding model, not final tax); prefill of tax card A from the newest payslip + 16 h weekend estimate, touching only untouched fields (#109/#111); 2027 C reference by planning year (Veronmaksajat 20.11.2026 preliminary PDF).
+Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#99, #100); Analyysi "Ennuste" topic with detailed curves and a yearly net target card (weekends needed on A and B, `pre-retail/target.mjs`, withholding model, value not stored); "Netto tilille" table for A/B, net €/h, optional own floor (#102, `pre-retail/paycheck.mjs`, a withholding model, not final tax); prefill of tax card A from the newest payslip + 16 h weekend estimate, touching only untouched fields (#109/#111); 2027 C reference by planning year (Veronmaksajat 20.11.2026 preliminary PDF).
 
 Commercial look (2026-12-22, PR from `claude/project-thread-r6bsu0`): `pre-retail/home.mjs` replaces the compact view's opening blocks on Seuranta (latest pay, next payday estimate, year chart); figures come from the pure `home-model.mjs`. `product.css` and `planner-product.css` load last and hold the visual language. Example mode uses its own database `palkka-pwa-demo`, chosen in `storage.js` by a per-tab flag; import, restore and delete are hidden there. CSV export: `csv.mjs`. The 2027 tax card reminder has fixed dates from vero.fi: check the source before adding another year.
 

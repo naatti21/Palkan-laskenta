@@ -181,3 +181,19 @@ test("charts redrawn after an input change still follow a narrower screen", asyn
   await expect.poll(async () =>
     Number(await chart.getAttribute("width"))).toBeLessThan(wide);
 });
+
+test("Ennuste tells how many weekends a net target needs on A and B", async ({page}) => {
+  const frame = await openPlanner(page);
+  await frame.getByRole("button", {name: "Avaa Ennuste"}).click();
+  const rows = page.locator("#retailTargetRows"), note = page.locator("#retailTargetNote");
+  await expect(rows).toBeEmpty();
+  await page.locator("#retailTarget").fill("1");
+  await expect(rows).toContainText("Kortti A0 viikonloppua");
+  await page.locator("#retailTarget").fill("10000000");
+  await expect(rows).toContainText("Ei täyty");
+  await expect(note).toContainText("52 viikonlopullakaan");
+  for (const width of [320, 360, 390, 1280]) {
+    await page.setViewportSize({width, height: 800});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
+});

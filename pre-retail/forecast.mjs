@@ -1,4 +1,5 @@
 import { weekendChart, chartCss } from "./pre-retail-charts.mjs";
+import { weekendsForNet } from "./pre-retail-target.mjs";
 
 const COLORS = Object.freeze({A: "#87b8ff", B: "#cca4ff", C: "#ffe047", gross: "#fafafa"});
 const euro = value => Math.round(value).toLocaleString("fi-FI") + " €";
@@ -20,6 +21,12 @@ export function installForecastTopic() {
     .retail-forecast .card>p{margin:4px 0 0;color:#c5c6cb;font-size:.84rem}
     .retail-forecast-note{margin:8px 0 0;padding:9px 11px;border:1px solid #484a52;border-radius:10px;background:#222328;font-size:.84rem;color:#fafafa}
     .retail-forecast-note:empty{display:none}
+    .retail-target label{display:block;margin-top:10px;font-size:.84rem}
+    .retail-target input{display:block;width:100%;box-sizing:border-box;margin-top:4px}
+    .retail-target-rows{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .retail-target-rows div{padding:9px 11px;border:1px solid #484a52;border-radius:10px;background:#222328}
+    .retail-target-rows strong{display:block;font-size:1.05rem}
+    .retail-target-rows:empty{display:none}
   `;
   document.head.append(style);
 
@@ -41,6 +48,12 @@ export function installForecastTopic() {
   pane.innerHTML = `
     <section class="card"><h3 id="retailForecastTitle">Ennuste työviikonloppujen mukaan</h3>
       <p id="retailForecastEmpty">Avaa Laskuri ja täydennä arviot, niin ennuste piirtyy tähän.</p></section>
+    <section class="card retail-target" data-forecast-card><h3>Montako viikonloppua tavoitteeseen?</h3>
+      <p>Anna vuoden nettotavoite, niin näet, montako työviikonloppua A ja B vaativat. Arvio perustuu ennakonpidätykseen, ei lopulliseen veroon.</p>
+      <label>Vuoden nettotavoite (€)
+        <input id="retailTarget" type="number" inputmode="decimal" min="0" step="100" placeholder="esim. 50000" /></label>
+      <div class="retail-target-rows" id="retailTargetRows" aria-live="polite"></div>
+      <p class="retail-forecast-note" id="retailTargetNote"></p></section>
     <section class="card" data-forecast-card><h3>Seuraavan viikonlopun lisänetto</h3>
       <p>Paljonko yksi viikonloppu lisää vielä vuosinettoa. Pudotus kertoo, missä tuloraja ylittyy.</p>
       <div id="retailForecastGain"></div><p class="retail-forecast-note" id="retailForecastGainNote"></p></section>
@@ -74,11 +87,33 @@ export function installForecastTopic() {
   });
 
   let forecast = null;
+  const weekends = n => n === 1 ? "1 viikonloppu" : n + " viikonloppua";
+  function drawTarget() {
+    const target = Number(document.getElementById("retailTarget").value);
+    const need = forecast ? weekendsForNet(forecast.series, target) : null;
+    const rows = document.getElementById("retailTargetRows");
+    const note = document.getElementById("retailTargetNote");
+    rows.replaceChildren(...(need ? ["A", "B"].map(card => {
+      const row = document.createElement("div"), value = document.createElement("strong");
+      value.textContent = need[card] === null ? "Ei täyty" : weekends(need[card]);
+      row.append("Kortti " + card, value);
+      return row;
+    }) : []));
+    if (!need) { note.textContent = ""; return; }
+    const parts = [`Keskimäärin ${euro(target / 12)} / kk.`];
+    if (need.A === null && need.B === null) parts.push("Tavoite ei täyty 52 viikonlopullakaan.");
+    else if (need.A === null || need.B === null) parts.push(`Vain kortti ${need.A === null ? "B" : "A"} yltää tavoitteeseen.`);
+    else if (need.A === need.B) parts.push("Kortit vaativat saman määrän.");
+    else parts.push(`Kortilla ${need.A < need.B ? "A" : "B"} jää ${weekends(Math.abs(need.A - need.B))} enemmän vapaaksi.`);
+    note.textContent = parts.join(" ");
+  }
+  pane.querySelector("#retailTarget").addEventListener("input", drawTarget);
   function draw() {
     const ready = !!forecast;
     document.getElementById("retailForecastEmpty").hidden = ready;
     for (const card of pane.querySelectorAll("[data-forecast-card]")) card.hidden = !ready;
     if (!ready || pane.hidden) return;
+    drawTarget();
     document.getElementById("retailForecastTitle").textContent = `Ennuste ${forecast.year} työviikonloppujen mukaan`;
     const markers = [
       {n: forecast.crossA, label: "A raja", color: COLORS.A},
