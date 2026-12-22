@@ -420,5 +420,17 @@ export const layouts = [
     missing: ["withholdingYtd"],
     pages: [[...head(), ...table(700, [420], [["Veronalainen palkka", "3 000,00"], ["Ennakonpidätys", "-500,00"], ["Ennakonpidätys", "-100,00"], ["Työeläkemaksu", "-200,00"], ["Maksetaan", "2 200,00"], ["Veronalainen vuoden alusta", "15 000,00"]])]]
   },
+  {
+    name: "toinen eläkemaksu ei sovi maksettavaan",
+    outcome: "review",
+    expected: april,
+    pages: [[...head(), ...table(700, [420, 520], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Työeläkemaksu", "-100,00"], ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
+  },
+  {
+    name: "jäsenmaksurivin luvut jäävät epäselviksi",
+    outcome: "review",
+    expected: april,
+    pages: [[...head(), ...table(700, [420, 520], [["Bruttopalkka", "3 000,00"], ["Ennakonpidätys", "-600,00"], ["Työeläkemaksu", "-200,00"], ["Ay-jäsenmaksu", "-40,00", "-75,00"], ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])]]
+  },
   { name: "skannattu kuva ilman tekstiä", outcome: "noText", pages: [[]] }
 ];

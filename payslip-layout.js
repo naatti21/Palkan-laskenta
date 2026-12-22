@@ -393,8 +393,8 @@ function addsUp(get, gross, target) {
   const totals = unique(get("deductions").map(Math.abs));
   const one = key => unique(get(key).map(Math.abs));
   const sum = values => values.reduce((total, value) => total + value, 0);
-  const statutory = sum(one("pension").slice(0, 1)) + sum(one("unemployment").slice(0, 1));
-  const optional = sum(one("union").slice(0, 1)) + sum(one("other"));
+  const statutory = sum(one("pension")) + sum(one("unemployment"));
+  const optional = sum(one("union")) + sum(one("other"));
   const start = gross - sum(one("benefit")) + sum(unique(get("allowance")));
 
   // Payslips list the deductions one by one, as a total, or as a total beside
@@ -458,7 +458,9 @@ export function readLayout(layout) {
   const netValues = netKey ? unique(period(netKey)) : [];
   const net = single(netValues);
   // Money paid out alone does not tell the taxable amount.
-  const proof = periodOk && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
+  // A row that could not be read may hide a deduction, so nothing is proven.
+  const unread = [...ambiguous].some(key => !["paid", "net"].includes(key));
+  const proof = periodOk && !unread && grossKey !== "cash" && gross != null && net != null && gross >= net - Math.abs(period("allowance").reduce((a, b) => a + b, 0)) - TOLERANCE &&
     addsUp(period, gross, net) || null;
   const verified = Boolean(proof);
 
