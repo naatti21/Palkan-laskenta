@@ -93,6 +93,15 @@ test("tax card reminder shows around the new year only and stays dismissed", asy
   await expect(page.locator(".home-notice")).toBeHidden();
 });
 
+test("tax card reminder opens the year it names, also in January", async ({page}) => {
+  await open(page, "2027-01-10T12:00:00+02:00");
+  await page.locator("#retailDemoStart").click();
+  await page.getByRole("button", {name: "Suunnittele vuosi 2027"}).click();
+  const year = page.frameLocator("#plannerFrame").locator("#planYear");
+  await expect(year).toBeVisible();
+  await expect(year).toHaveValue("2027");
+});
+
 test("the new home view fits phones and desktop, and its text has enough contrast", async ({page}) => {
   await open(page);
   await page.locator("#retailDemoStart").click();

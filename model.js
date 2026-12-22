@@ -8,6 +8,8 @@ const LEARNED_SIGNAL_ALLOWLIST = new Set([
   "label:ver-al-ans", "label:ennakonpidatys", "label:tuloraja",
   "section:erittely"
 ]);
+// Written by payslip-layout.js: which amounts the structure has, never their values.
+const LAYOUT_SIGNAL_RE = /^layout:(?:period|ytd|previous|certificate|range):(?:taxable|gross|cash|paid|net|withholding|pension|unemployment|union|other|deductions|benefit|allowance)$/;
 
 export const VALUE_KEYS = [
   "payPeriodStart", "payPeriodEnd", "payDate",
@@ -171,7 +173,7 @@ function safeLearnedProfiles(profiles) {
   if (!Array.isArray(profiles)) return [];
   return profiles.slice(0, 100).map(profile => {
     const signals = Array.isArray(profile?.signals)
-      ? [...new Set(profile.signals.filter(value => typeof value === "string" && LEARNED_SIGNAL_ALLOWLIST.has(value)))].sort().slice(0, 30)
+      ? [...new Set(profile.signals.filter(value => typeof value === "string" && (LEARNED_SIGNAL_ALLOWLIST.has(value) || LAYOUT_SIGNAL_RE.test(value))))].sort().slice(0, 30)
       : [];
     if (signals.length < 3) return null;
     return {

@@ -11,7 +11,8 @@ const TOKEN_RE = new RegExp(
   String.raw`|(?<money>(?<![\d,.])(?:[-+]\s?)?${MONEY})`, "g");
 const VERIFIED = 0.96;
 const UNVERIFIED = 0.85;
-const TOLERANCE = 0.021;
+// Only for floating point noise: a difference of one cent must not pass.
+const TOLERANCE = 0.005;
 
 // ---------------------------------------------------------------- text cleanup
 
@@ -301,7 +302,7 @@ function valueBelow(rows, index, segments, label, type) {
 function collect(layout) {
   const observations = [];
   const ambiguous = new Set();
-  const dates = { payDate: new Set(), period: new Set() };
+  const dates = { payDate: new Set(), period: new Set(), detailPeriod: new Set() };
   const add = (key, scope, value, extra = {}) => observations.push({ key, scope: scope ?? "period", value, ...extra });
 
   for (const page of layout.pages) {
@@ -343,7 +344,11 @@ function collect(layout) {
           let found = inline.filter(s => s.type === "date");
           if (!found.length && !inline.length) found = valueBelow(rows, index, segments, label, "date");
           if (key === "payDate" && found.length === 1 && found[0].value) dates.payDate.add(found[0].value);
-          if (key === "period" && found.length === 2 && found.every(s => s.value)) dates.period.add(found.map(s => s.value).join("|"));
+          if (key === "period" && found.length === 2 && found.every(s => s.value)) {
+            // "Ajalta" can also date one pay row, such as a holiday.
+            const detail = /^(?:ajalta|ajanjakso)$/.test(normalizeLabel(label.text));
+            dates[detail ? "detailPeriod" : "period"].add(found.map(s => s.value).join("|"));
+          }
           continue;
         }
 
@@ -438,9 +443,11 @@ export function readLayout(layout) {
   const ytd = scoped("ytd");
   const single = values => { const all = unique(values); return all.length === 1 ? all[0] : null; };
 
-  const periods = dates.period.size ? [...dates.period] : [...rangePeriods];
+  const periods = [...[dates.period, dates.detailPeriod, rangePeriods].find(set => set.size) ?? []];
+  // Several periods mean several payslips, even when date and amounts match.
+  const severalPeriods = periods.length > 1;
   const [periodStart, periodEnd] = periods.length === 1 ? periods[0].split("|") : [null, null];
-  const periodOk = !periodStart || periodStart <= periodEnd && daysBetween(periodStart, periodEnd) <= 45;
+  const periodOk = !severalPeriods && (!periodStart || periodStart <= periodEnd && daysBetween(periodStart, periodEnd) <= 45);
 
   const grossKey = ["taxable", "gross", "cash"].find(key => period(key).length) ?? null;
   const grossValues = grossKey ? unique(period(grossKey)) : [];
@@ -467,6 +474,7 @@ export function readLayout(layout) {
   const checked = verified ? "summat täsmäävät" : "summia ei voitu tarkistaa";
   // Several pay dates mean several payslips in one file.
   if (payDates.length > 1) put("payDate", payDates[0], 0.5, "Tiedostossa on useita maksupäiviä");
+  else if (severalPeriods) put("payDate", payDate, 0.5, "Tiedostossa on useita palkkakausia");
   else put("payDate", payDate, payDateOk ? 0.97 : UNVERIFIED, "Maksupäivä");
   put("payPeriodStart", periodStart, periodOk ? 0.97 : UNVERIFIED, "Palkkakausi");
   put("payPeriodEnd", periodEnd, periodOk ? 0.97 : UNVERIFIED, "Palkkakausi");

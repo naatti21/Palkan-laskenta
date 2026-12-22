@@ -372,5 +372,11 @@ export const layouts = [
     expected: {...april, grossPay: -300, netPay: -220},
     pages: [[...head(), [720, right(420, "Kausi"), right(520, "Vuoden alusta")], ...table(700, [420, 520], [["Bruttopalkka", "-300,00", "15 000,00"], ["Ennakonpidätys", "55,43", "2 771,50"], ["Työeläkemaksu", "21,90", "1 095,00"], ["Työttömyysvakuutusmaksu", "2,67", "133,50"], ["Maksetaan", "-220,00", "11 000,00"]])]]
   },
+  {
+    name: "kaksi kautta, sama maksupäivä ja samat summat",
+    outcome: "review",
+    expected: { grossPay: 3000, netPay: 2200, ytdTaxableIncome: 15000 },
+    pages: [["1.3.2026", "31.3.2026"], ["1.4.2026", "30.4.2026"]].map(([a, b]) => [...head("15.5.2026", a, b), ...table(700, [420], [["Bruttopalkka", "3 000,00"], ...deductions, ["Maksetaan", "2 200,00"], ["Bruttopalkka vuoden alusta", "15 000,00"]])])
+  },
   { name: "skannattu kuva ilman tekstiä", outcome: "noText", pages: [[]] }
 ];

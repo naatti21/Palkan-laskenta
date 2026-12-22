@@ -167,6 +167,22 @@ export function installHome() {
       ? `${view.unresolved} ratkaisematonta palkkaa ei ole mukana summissa. Tarkista ne Historiasta.` : "";
   }
 
+  // The calculator starts from next year, which is 2028 in January 2027.
+  function setPlanYear(year) {
+    const frame = document.getElementById("plannerFrame");
+    const apply = () => {
+      const doc = frame?.contentDocument;
+      const input = doc?.getElementById("planYear");
+      if (!input || doc.readyState !== "complete") return false;
+      if (input.value !== String(year)) {
+        input.value = String(year);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      return true;
+    };
+    if (!apply()) frame?.addEventListener("load", apply, { once: true });
+  }
+
   // Tax cards for 2027 apply from 1 January 2027 (vero.fi). Other years are
   // not announced here before their date has been checked from the source.
   function drawNotice(view) {
@@ -176,7 +192,10 @@ export function installHome() {
     if (notice.hidden || notice.childElementCount) return;
     const plan = node("button", "", "Suunnittele vuosi 2027");
     plan.type = "button";
-    plan.addEventListener("click", () => document.querySelector('.tabs [data-view-target="planning"]').click());
+    plan.addEventListener("click", () => {
+      setPlanYear(2027);
+      document.querySelector('.tabs [data-view-target="planning"]').click();
+    });
     const link = node("a", "", "Lue lisää vero.fi:stä");
     link.href = TAX_CARD_GUIDE;
     link.target = "_blank";

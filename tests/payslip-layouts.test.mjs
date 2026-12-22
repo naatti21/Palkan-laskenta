@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { parsePayslip } from "../parser.js";
 import { buildLayout, normalizePayslipText } from "../payslip-layout.js";
+import { makeBackup, parseBackupLearnedProfiles } from "../model.js";
 import { layouts } from "./payslip-layouts/layouts.mjs";
 import { makeLayoutPdf } from "./payslip-layouts/make-pdf.mjs";
 import { makeTextPdf } from "./staging/pdf-helper.mjs";
@@ -66,9 +67,11 @@ test("Aiemmin tuetut rakenteet lukevat samat arvot myös PDF:n sijaintitiedoilla
 
 test("Yhden sentin ero summissa estää automaattisen tallennuksen", async () => {
   const source = layouts.find(layout => layout.name === "ruotsinkielinen laskelma");
-  const pages = JSON.parse(JSON.stringify(source.pages).replaceAll("-248,20", "-248,30"));
-  const page = await read(makeLayoutPdf(pages));
-  assert.equal(savesWithoutAsking(parsePayslip(page.text, { layout: page })), false);
+  for (const [from, to] of [["-248,20", "-248,21"], ["-248,20", "-248,19"]]) {
+    const pages = JSON.parse(JSON.stringify(source.pages).replaceAll(from, to));
+    const page = await read(makeLayoutPdf(pages));
+    assert.equal(savesWithoutAsking(parsePayslip(page.text, { layout: page })), false, to);
+  }
 });
 
 test("Vierekkäiset sarakkeet eivät yhdisty yhdeksi summaksi", () => {
@@ -91,4 +94,13 @@ test("Luvut ja päivämäärät saavat yhden kirjoitusasun", () => {
   ];
   for (const [input, expected] of cases) assert.equal(normalizePayslipText(input), expected);
   assert.equal(normalizePayslipText("4,200.00 15.08.26 100.00 -306.60"), "4 200,00 15.08.2026 100,00 -306,60");
+});
+
+test("Uuden rakenteen opittu profiili säilyy varmuuskopiossa", async () => {
+  const source = layouts.find(layout => layout.name === "ruotsinkielinen laskelma");
+  const page = await read(makeLayoutPdf(source.pages));
+  const signals = [...parsePayslip(page.text, { layout: page }).structureSignals].sort();
+  assert.ok(signals.length >= 3);
+  const backup = makeBackup([], { learnedProfiles: [{ id: "p", signals: [...signals, "layout:period:Malli Henkilö"], confirmations: 1 }] });
+  assert.deepEqual(parseBackupLearnedProfiles(JSON.parse(JSON.stringify(backup)))[0].signals, signals);
 });
