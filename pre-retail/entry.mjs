@@ -3,6 +3,7 @@ import { installCompact } from "./beta-compact.mjs";
 import { renderCalendar } from "./beta-ledger.mjs";
 import { installNavigation } from "./pre-retail-navigation.mjs";
 import { installForecastTopic } from "./pre-retail-forecast.mjs";
+import { installHome, installProductTools, prepareDemo } from "./pre-retail/home.mjs";
 
 const error = document.getElementById("retailSystemError");
 function showError(message) {
@@ -19,6 +20,7 @@ async function start() {
   document.getElementById("retailVersion").textContent = `${version} · ${revision}`;
   document.getElementById("ledgerCalendar").addEventListener("ledger-render", event => renderCalendar(event.detail));
   installCompact();
+  installHome();
   installForecastTopic();
   const startNavigation = installNavigation();
   const empty = document.getElementById("retailWelcome");
@@ -43,6 +45,7 @@ async function start() {
       first?.focus();
     }
   });
+  await prepareDemo();
   await import("./app.js");
   // Never accept a tap or a file before the shared module binds its handlers.
   for (const control of document.querySelectorAll(".tabs [data-view-target], #pdfInput")) control.disabled = false;
@@ -55,6 +58,7 @@ async function start() {
   backupInput.addEventListener("change", () => {
     if (!empty.hidden) document.querySelector('.tabs [data-view-target="data"]')?.click();
   });
+  installProductTools();
   startNavigation();
 }
 

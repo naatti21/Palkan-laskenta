@@ -1,6 +1,6 @@
 # PROJECT_STATE: Palkka (palkan-laskenta)
 
-Updated: 2026-12-17 · Rules: `AGENTS.md`, `SECURITY.md`
+Updated: 2026-12-22 · Rules: `AGENTS.md`, `SECURITY.md`
 
 ## What it is
 
@@ -23,11 +23,14 @@ Offline-first phone PWA for Teemu's pay: reads payslip PDFs, tracks pay events a
 
 Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#99, #100); Analyysi "Ennuste" topic with detailed curves; "Netto tilille" table for A/B, net €/h, optional own floor (#102, `pre-retail/paycheck.mjs`, a withholding model, not final tax); prefill of tax card A from the newest payslip + 16 h weekend estimate, touching only untouched fields (#109/#111); 2027 C reference by planning year (Veronmaksajat 20.11.2026 preliminary PDF).
 
+Commercial look (2026-12-22, PR from `claude/project-thread-r6bsu0`): `pre-retail/home.mjs` replaces the compact view's opening blocks on Seuranta (latest pay, next payday estimate, year chart); figures come from the pure `home-model.mjs`. `product.css` and `planner-product.css` load last and hold the visual language. Example mode uses its own database `palkka-pwa-demo`, chosen in `storage.js` by a per-tab flag; import, restore and delete are hidden there. CSV export: `csv.mjs`. The 2027 tax card reminder has fixed dates from vero.fi: check the source before adding another year.
+
 ## Known issues and open work
 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.
 - PRs #94/#95 (2027 Helsinki tax references) superseded by #100; can be closed, Teemu has not answered. Many stale Oct–Nov stacked PRs remain open.
 - Release readiness (`docs/pre-retail/release-readiness.md`): real-device testing and tax verification still outstanding.
+- Beta PDF import tests (QA-import-01/03/08) fail in roughly one run of six, also without the 2026-12-22 changes: the file is given before the handler is bound.
 - Beta suite has a timing flake (`#backupStatus` "Palautus valmis" 5 s) and a date-dependent test in `tests/beta/entry.spec.mjs`.
 
 ## Technical findings

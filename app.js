@@ -1100,6 +1100,24 @@ function renderAnalysis(records) {
   }
 }
 
+// Retail: payments of one month under one heading. The sum covers realized,
+// unambiguous payments only, like the calendar does.
+function historyMonthHeading(month, paid) {
+  const heading = document.createElement("div");
+  heading.className = "retail-history-month";
+  const title = document.createElement("h3");
+  title.textContent = month
+    ? new Intl.DateTimeFormat("fi-FI", { month: "long", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z"))
+    : "Maksupäivä puuttuu";
+  const rows = month ? paid.filter(row => row.values.payDate.startsWith(month + "-")) : [];
+  const sum = document.createElement("span");
+  if (rows.length && rows.every(row => Number.isFinite(row.values.netPay))) {
+    sum.textContent = "Netto " + fmtMoney(rows.reduce((total, row) => total + Math.round(row.values.netPay * 100), 0) / 100);
+  }
+  heading.append(title, sum);
+  return heading;
+}
+
 function renderHistory(records) {
   const host = el("history");
   const projection = projectPayroll(records);
@@ -1223,7 +1241,13 @@ function renderHistory(records) {
     container.append(item);
   };
 
+  let monthKey = null;
   for (const record of sortByPayDate(yearRecords, -1)) {
+    const recordMonth = valueOf(record, "payDate")?.slice(0, 7) ?? "";
+    if (el("retailVersion") && recordMonth !== monthKey) {
+      monthKey = recordMonth;
+      host.append(historyMonthHeading(recordMonth, paid));
+    }
     const row = document.createElement("details");
     row.className = "history-row payslip-item";
     if (calendar && paid.includes(record)) row.dataset.ledgerDate = record.values.payDate;
@@ -1234,7 +1258,12 @@ function renderHistory(records) {
     const date = document.createElement("strong");
     date.textContent = fmtDate(valueOf(record, "payDate"));
     const period = document.createElement("span");
-    period.textContent = `Palkkakausi ${fmtDate(valueOf(record, "payPeriodStart"))}–${fmtDate(valueOf(record, "payPeriodEnd"))}`;
+    const periodStart = valueOf(record, "payPeriodStart"), periodEnd = valueOf(record, "payPeriodEnd");
+    // Retail: a year that both ends share is written once, so the period fits one line.
+    const shortStart = el("retailVersion") && periodStart && periodEnd && periodStart.slice(0, 4) === periodEnd.slice(0, 4);
+    period.textContent = `${el("retailVersion") ? "Kausi" : "Palkkakausi"} ${shortStart
+      ? new Intl.DateTimeFormat("fi-FI", { day: "numeric", month: "numeric" }).format(new Date(periodStart + "T12:00:00"))
+      : fmtDate(periodStart)}–${fmtDate(periodEnd)}`;
     const source = document.createElement("span");
     source.textContent = sourceName(record.incomeSourceId);
     heading.append(date, period, source);
@@ -1242,7 +1271,8 @@ function renderHistory(records) {
     const unresolved = projection.unresolved.includes(record);
     const superseded = !projection.visible.includes(record);
     versionState.textContent = superseded ? "Korvattu versio – ei laskennassa" : unresolved ? "Ratkaisematon – ei laskennassa" : "Huomioidaan laskennassa";
-    heading.append(versionState);
+    // Retail: "counted" is the normal case, so only exceptions carry a label.
+    if (superseded || unresolved || !el("retailVersion")) heading.append(versionState);
     if (unresolved) {
       const resolve = document.createElement("button");
       resolve.textContent = "Ratkaise palkkatapahtuma";

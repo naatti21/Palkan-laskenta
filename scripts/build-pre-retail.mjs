@@ -31,10 +31,10 @@ const inputs = {
     "pdf-reader.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
     "beta-salary-comparison.mjs", "icon-192.png", "icon-512.png",
     "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
+    "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/demo-data.mjs",
     "experiments/year-planner/index.html"
   ].map(path => [path, path])),
   "index.html": "pre-retail/index.html",
-  "pre-retail.css": "pre-retail/styles.css",
   "pre-retail-entry.mjs": "pre-retail/entry.mjs",
   "pre-retail-navigation.mjs": "pre-retail/navigation.mjs",
   "pre-retail-charts.mjs": "pre-retail/charts.mjs",
@@ -68,8 +68,10 @@ await bundleStyles("styles.css", [
   "beta-cards-v3.css", "beta-info-v4.css", "beta-precision-tokens.css",
   "beta-black-v5.css", "beta-salary-comparison.css", "pre-retail/legacy-import.css"
 ]);
+await bundleStyles("pre-retail.css", ["pre-retail/styles.css", "pre-retail/product.css"]);
 await bundleStyles("experiments/year-planner/pre-retail-planner.css", [
-  "beta-planner-theme-v2.css", "beta-precision-tokens.css", "beta-planner-black-v5.css", "pre-retail/planner.css"
+  "beta-planner-theme-v2.css", "beta-precision-tokens.css", "beta-planner-black-v5.css", "pre-retail/planner.css",
+  "pre-retail/planner-product.css"
 ]);
 
 const manifest = JSON.parse(await readFile("manifest.webmanifest", "utf8"));

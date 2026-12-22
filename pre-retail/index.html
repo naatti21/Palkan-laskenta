@@ -19,7 +19,7 @@
     <header class="hero">
       <div>
 
-        <h1 class="beta-heading">Palkka <small class="retail-edition">PRE-RETAIL 0.1</small></h1>
+        <h1 class="beta-heading"><svg class="retail-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M22.6 10.2a7.6 7.6 0 1 0 0 11.6M7.6 14h11M7.6 18h9.6"/></svg>Palkka <small class="retail-edition">PRE-RETAIL 0.1</small></h1>
 
       </div>
       <div id="overallLight" class="light neutral" aria-hidden="true">–</div>
@@ -33,16 +33,24 @@
       <button class="tab" disabled data-view-target="data">Asetukset</button>
     </nav>
 
+    <aside class="retail-demo-banner" id="retailDemoBanner" aria-label="Esimerkkitila" hidden>
+      <p><strong>Esimerkkitila.</strong> Luvut ovat keksittyjä, eikä oma historiasi muutu.</p>
+      <button type="button" id="retailDemoEnd">Lopeta</button>
+    </aside>
+
     <section data-view="tracking">
       <section class="retail-welcome" id="retailWelcome" hidden aria-labelledby="retailWelcomeTitle">
-        <h2 id="retailWelcomeTitle">Aloita ensimmäisestä palkasta</h2>
-        <p>Lisää palkkalaskelma PDF:nä alta. Palkkatiedot tallentuvat tähän selaimeen.</p>
-        <p class="retail-welcome-restore">Onko sinulla jo varmuuskopio toisesta osoitteesta tai laitteesta?
-          <button type="button" class="secondary" id="retailWelcomeRestore" disabled>Palauta varmuuskopio</button></p>
-        <details><summary>Tuonti ja varmuuskopiointi</summary>
-          <p>Jos tunnistus ei riitä, tarkista kentät ennen tallennusta. Kuvapohjaiset PDF:t vaativat manuaalisen syötön.</p>
-          <p>Vie varmuuskopio Asetuksista ennen laitteen vaihtoa.</p>
-        </details>
+        <div class="retail-welcome-preview" aria-hidden="true">
+          <span>Esimerkki</span><strong>2 184,60 €</strong>
+          <div><i style="height:52%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:60%"></i><i style="height:92%"></i><i style="height:70%"></i></div>
+        </div>
+        <h2 id="retailWelcomeTitle">Näe, mitä palkastasi jää käteen</h2>
+        <ul>
+          <li>Lue palkkalaskelmat PDF:stä</li>
+          <li>Seuraa verokortin tulorajaa</li>
+          <li>Laske, mitä lisätyöstä jää käteen</li>
+        </ul>
+        <p>Ei tiliä eikä pilveä. Palkkatiedot tallentuvat vain tähän selaimeen.</p>
       </section>
       <section class="card upload-card beta-pdf-slot">
         <label>Tämän PDF:n tulolähde
@@ -58,6 +66,15 @@
         </label>
         <p id="status" class="status" role="status">Ei ladattua dokumenttia.</p><p class="beta-pdf-note">PDF luetaan paikallisesti · epäselvät tiedot tarkistetaan</p>
         <p class="privacy">PDF luetaan selaimessasi. Alkuperäistä PDF:ää tai siitä poimittua raakatekstiä ei tallenneta palkkahistoriaan.</p>
+      </section>
+
+      <section class="retail-welcome-more" aria-label="Muut tavat aloittaa">
+        <button type="button" class="secondary" id="retailDemoStart" disabled>Kokeile esimerkkitiedoilla</button>
+        <button type="button" class="secondary" id="retailWelcomeRestore" disabled>Palauta varmuuskopio</button>
+        <details><summary>Tuonti ja varmuuskopiointi</summary>
+          <p>Jos tunnistus ei riitä, tarkista kentät ennen tallennusta. Kuvapohjaiset PDF:t vaativat manuaalisen syötön.</p>
+          <p>Vie varmuuskopio Asetuksista ennen laitteen vaihtoa.</p>
+        </details>
       </section>
 
       <div id="ledgerOpening" class="card ledger-opening">
@@ -164,11 +181,6 @@
           <summary>Lisää palkkatietoja</summary>
           <div id="dashboardDetails" class="metrics beta-secondary-metrics"></div>
         </details>
-        <section id="dashboardMiniChartWrap" class="beta-mini-chart" hidden aria-label="Viimeisimpien maksukuukausien nettoansiot">
-          <div class="beta-mini-chart-heading"><strong>Netto / maksukuukausi</strong><span id="dashboardMiniChartScope">Viimeiset kuukaudet</span></div>
-          <div id="dashboardMiniChart"></div>
-          <p id="dashboardMiniChartCaution" class="beta-mini-chart-caution" hidden></p>
-        </section>
 
 
       </section>
@@ -389,11 +401,11 @@
 
     <section data-view="data" class="hidden">
       <p class="retail-version" id="retailVersion">Palkka Pre-retail v0.1</p>
-      <section class="card">
+      <section class="card" id="backupCard">
         <div class="section-heading">
           <div>
             <p class="eyebrow">VARMUUSKOPIO</p>
-            <h2>Puhelimen vaihto ja palautus</h2>
+            <h2>Varmuuskopio</h2>
           </div>
         </div>
         <p>Tietosi ovat ensisijaisesti tällä laitteella. Tee varmuuskopio ennen puhelimen vaihtoa ja säilytä tiedosto paikassa, johon pääset myös uudella laitteella.</p>
@@ -403,6 +415,13 @@
           <input id="backupInput" class="hidden" type="file" accept="application/json,.json" />
         </div>
         <p id="backupStatus" class="muted" role="status">Valitse JSON-tiedosto palauttaaksesi palkkahistorian.</p>
+      </section>
+
+      <section class="card" id="csvCard">
+        <h2>Palkat taulukkona</h2>
+        <p>Vie kaikki palkat CSV-tiedostona esimerkiksi Exceliin. Taulukko ei ole varmuuskopio, eikä sitä voi palauttaa sovellukseen.</p>
+        <div class="actions"><button id="csvButton" type="button" class="secondary">Vie taulukko (CSV)</button></div>
+        <p id="csvStatus" class="muted" role="status"></p>
       </section>
 
       <section data-settings-disclosure class="card">

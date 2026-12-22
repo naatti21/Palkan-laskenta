@@ -9,7 +9,14 @@ import {
   validateBackupRecordInput
 } from "./model.js";
 
-const DB_NAME = "palkka-pwa";
+// Example mode ("Kokeile esimerkkitiedoilla") lives in its own database, so
+// invented payslips can never mix with the user's own history. The flag is
+// per tab and ends when the tab or the app closes.
+const DEMO_KEY = "palkka-demo";
+export const demoMode = (() => {
+  try { return sessionStorage.getItem(DEMO_KEY) === "1"; } catch { return false; }
+})();
+const DB_NAME = demoMode ? "palkka-pwa-demo" : "palkka-pwa";
 const DB_VERSION = 3;
 const SOURCE_STORE = "incomeSources";
 const RECORD_STORE = "payslips";
@@ -378,6 +385,8 @@ export async function setSetting(key, value) {
 }
 
 export async function migrateLegacyLocalStorage() {
+  // Real history from the old format must never move into the example database.
+  if (demoMode) return { migrated: 0 };
   const done = await getSetting("legacyLocalStorageMigrated");
   if (done) return { migrated: 0 };
 
