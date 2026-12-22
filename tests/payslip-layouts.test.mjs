@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { parsePayslip } from "../parser.js";
-import { buildLayout, normalizePayslipText } from "../payslip-layout.js";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { parsePayslip as parseLines } from "../parser.js";
+import { readDocument } from "../pdf-reader.js";
+import { verifyPayslip } from "../payslip-verify.js";
+import { normalizePayslipText } from "../payslip-layout.js";
 import { makeBackup, parseBackupLearnedProfiles } from "../model.js";
 import { layouts } from "./payslip-layouts/layouts.mjs";
 import { makeLayoutPdf } from "./payslip-layouts/make-pdf.mjs";
@@ -13,14 +15,18 @@ const REQUIRED = ["payDate", "grossPay", "netPay", "ytdTaxableIncome"];
 
 async function read(buffer) {
   const pdf = await getDocument({ data: new Uint8Array(buffer), verbosity: 0 }).promise;
-  const pages = [];
-  for (let i = 1; i <= pdf.numPages; i++) pages.push((await (await pdf.getPage(i)).getTextContent()).items);
-  return buildLayout(pages);
+  return readDocument(pdf, OPS);
+}
+
+// The same two steps as processPdf in app.js.
+function parsePayslip(text, options) {
+  const parsed = parseLines(text, options);
+  return options?.layout ? verifyPayslip(parsed, options.layout) : parsed;
 }
 
 // The same rule as canAutoAccept in app.js.
 function savesWithoutAsking(parsed) {
-  return parsed.documentType === "payslip" && !parsed.notices.some(n => n.level === "blocking") &&
+  return parsed.documentType === "payslip" && parsed.verification?.ok !== false && !parsed.notices.some(n => n.level === "blocking") &&
     REQUIRED.every(key => parsed.fields[key].value != null && parsed.fields[key].confidence >= 0.95);
 }
 
@@ -38,7 +44,7 @@ for (const layout of layouts) {
       assert.equal(parsed.documentType, "unknown");
       return;
     }
-    assert.equal(savesWithoutAsking(parsed), layout.outcome === "saved");
+    assert.equal(savesWithoutAsking(parsed), layout.outcome === "saved", JSON.stringify(parsed.verification));
     for (const [key, value] of Object.entries(layout.expected ?? {})) {
       const field = parsed.fields[key];
       // A review may leave a value open, but must not suggest a wrong one.
@@ -58,7 +64,9 @@ test("Aiemmin tuetut rakenteet lukevat samat arvot myös PDF:n sijaintitiedoilla
     const before = parsePayslip(text);
     const after = parsePayslip(page.text, { layout: page });
     assert.equal(after.documentType, before.documentType, name);
-    assert.equal(savesWithoutAsking(after), savesWithoutAsking(before), name);
+    // Most of these are extracts without every deduction, so their sums cannot be
+    // proven and the user is asked. The complete table is saved as before.
+    assert.equal(savesWithoutAsking(after), name === "legacy-table-2024.txt", name);
     for (const [key, field] of Object.entries(before.fields)) {
       if (field.value != null) assert.equal(after.fields[key].value, field.value, `${name}: ${key}`);
     }

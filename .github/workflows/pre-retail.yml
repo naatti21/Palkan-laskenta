@@ -10,14 +10,14 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/install-browser.sh
       - run: npm run test:pre-retail
         env:
           PRE_RETAIL_EVIDENCE_DIR: pre-retail-evidence

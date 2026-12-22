@@ -15,7 +15,7 @@ Offline-first phone PWA for Teemu's pay: reads payslip PDFs, tracks pay events a
 ## Architecture and files
 
 - Retail app: `pre-retail/` (entry, navigation, planner, charts, forecast, paycheck, prefill, tax-reference-2027) built by `scripts/build-pre-retail.mjs` (explicit `inputs` list: add new files and assets there and to the service worker).
-- Shared modules in the repo root: `parser.js`, `pdf-reader.js` (pdfjs-dist), `payslip-layout.js` (position-based payslip reader), `model.js`, `storage.js`, `learning.js`, `taxcard-forecast.js`, `beta-*.mjs`. Root `index.html`/`app.js` is the old prototype.
+- Shared modules in the repo root: `parser.js`, `pdf-reader.js` (pdfjs-dist), `payslip-layout.js` (position-based payslip reader), `payslip-proof.js` and `payslip-verify.js` (the check every import passes), `model.js`, `storage.js`, `learning.js`, `taxcard-forecast.js`, `beta-*.mjs`. Root `index.html`/`app.js` is the old prototype.
 - Tax references: yearly data modules (`beta-net-reference-2026.mjs`, `pre-retail/tax-reference-2027.mjs`); procedure in `docs/tax-reference-yearly-update.md`.
 - Product docs: `docs/pre-retail/` (release-readiness, roadmap, design-system, architecture-review).
 
@@ -25,18 +25,20 @@ Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#
 
 Commercial look (2026-12-22, PR from `claude/project-thread-r6bsu0`): `pre-retail/home.mjs` replaces the compact view's opening blocks on Seuranta (latest pay, next payday estimate, year chart); figures come from the pure `home-model.mjs`. `product.css` and `planner-product.css` load last and hold the visual language. Example mode uses its own database `palkka-pwa-demo`, chosen in `storage.js` by a per-tab flag; import, restore and delete are hidden there. CSV export: `csv.mjs`. The 2027 tax card reminder has fixed dates from vero.fi: check the source before adding another year.
 
-PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads columns, label-above-value boxes and Finnish/Swedish/English labels. Its values save without review only when gross, deductions and net add up to the cent. The line-based parser keeps priority for structures it knew. Pay line categories follow the label before the code number, because codes differ between employers. See `docs/pdf-tuonti.md`.
+PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads columns, label-above-value boxes and Finnish/Swedish/English labels. `payslip-verify.js` is the common check for every reader, also the old one and the learned labels: gross, every deduction (also unknown rows) and the paid amount must add up to the cent, dates must be unambiguous and the year total must be labelled as such. Otherwise only the open fields are asked, with the row of the PDF. The invented corpus in `tests/payslip-corpus/` has its right answers in `expected.csv` and runs through the real file input in `tests/pre-retail/pdf-corpus.spec.mjs`. See `docs/pdf-tuonti.md`.
 
 ## Known issues and open work
 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.
 - PRs #94/#95 (2027 Helsinki tax references) superseded by #100; can be closed, Teemu has not answered. Many stale Oct–Nov stacked PRs remain open.
 - Release readiness (`docs/pre-retail/release-readiness.md`): real-device testing and tax verification still outstanding.
-- PDF import is tested with 40 synthetic layouts only. Real payslips from other employers are untested; check them on the owner's device, never in the repo. Gaps are listed in `docs/pdf-tuonti.md`.
+- No genuine PDF of any payroll system has been tested, only invented files and structures copied from public pictures. Check real payslips, also Teemu's own, on the owner's device, never in the repo. Untested systems are listed in `docs/pdf-tuonti.md`.
 - Beta suite has a timing flake (`#backupStatus` "Palautus valmis" 5 s) and a date-dependent test in `tests/beta/entry.spec.mjs`.
 
 ## Technical findings
 
+- CI once timed out before any test because apt's mirror did not answer during `playwright install --with-deps`. `scripts/install-browser.sh` limits each attempt and retries.
+- Text fixtures in `tests/fixtures/` are extracts without all deductions, so as PDFs they go to review on purpose.
 - The Beta PDF import flake came from a file chosen before `app.js` bound its handler: the change event was lost. `app.js` now handles a waiting file after start.
 - Tests must pin the clock; an unpinned tax-card test broke after 2026-12-07.
 - Playwright configs use channel "chromium"; in the cloud container wrap the config with `launchOptions.executablePath` and keep the wrapper in the repo root (webServer paths are relative).

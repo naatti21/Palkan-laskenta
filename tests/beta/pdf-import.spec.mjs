@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { makeTextPdf } from "../staging/pdf-helper.mjs";
+import { makeTextPdf, pensionRow } from "../staging/pdf-helper.mjs";
 
 // All fixtures are invented, local-only salary data. No real payslips or identities.
 const base = (net = "2 678,39") => [
@@ -7,6 +7,7 @@ const base = (net = "2 678,39") => [
   "Palkkakausi 3.8.2026 - 16.8.2026",
   "Maksupäivä 28.8.2026",
   "Maksetaan " + net,
+  pensionRow("4 698,11", net, "1 526,89"),
   "KERTYMÄ PALKKAKAUDELTA",
   "Ennakonpid. al. tul 4 698,11",
   "Ennakonpidätys -1 526,89",
@@ -117,6 +118,8 @@ test("QA-import-07: user teaches a new layout once; the next PDF of the same lay
     "Maksetaan " + net,
     "KAUDEN YHTEENVETO",
     "Jakson veropohja " + gross,
+    "Ennakonpidätys -900,00",
+    pensionRow(gross, net, "900,00"),
     "VUODEN YHTEENVETO",
     "Kertyvä veropohja " + ytd
   ];

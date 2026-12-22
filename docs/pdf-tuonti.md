@@ -6,32 +6,56 @@ PDF luetaan selaimessa. Mitään ei lähetetä palvelimelle.
 
 1. `pdf-reader.js` hakee pdf.js:llä tekstit ja niiden paikat sivulla.
 2. `payslip-layout.js` kokoaa rivit ja sarakkeet, yhtenäistää luvut ja päivämäärät ja etsii palkan tiedot. Se tuntee suomen-, ruotsin- ja englanninkielisiä nimikkeitä, kauden ja vuoden sarakkeet sekä ruudukot, joissa otsikko on arvon yläpuolella.
-3. `parser.js` lukee ensin ennestään tutut rakenteet. Uusi lukija täydentää puuttuvat tiedot.
+3. `parser.js` lukee ennestään tutut rakenteet ja yhdistää molempien lukijoiden tulokset.
+4. `payslip-verify.js` tarkistaa lopputuloksen samalla tavalla kaikilta lukijoilta, myös käyttäjän opettamilta kentiltä. Summat todistaa `payslip-proof.js`.
 
 ## Milloin palkka tallentuu kysymättä
 
-Uuden lukijan arvot tallentuvat kysymättä vain, kun brutto, vähennykset ja maksettava summa täsmäävät sentilleen ja vuoden kertymä on nimetty selvästi. Muuten sovellus pyytää tarkistuksen. Jos kaksi lukutapaa antaa eri tuloksen, käyttäjä valitsee.
+Kaikkien näiden pitää täyttyä:
 
-Ennestään tutut rakenteet toimivat kuten ennen, ilman summatarkistusta.
+- Brutto, luontoisedut, jokainen vähennys, verottomat korvaukset ja maksettava summa täsmäävät sentilleen. Myös rivit, joiden nimeä sovellus ei tunne, pitää saada selitetyksi.
+- Maksupäivä ja palkkakausi ovat yksiselitteiset ja sopivat toisiinsa.
+- Vuoden veronalainen kertymä on nimetty vuoden kertymäksi. Pelkkä "Kertymä", rahapalkan kertymä ja tammikuussa poikkeuksellisen suuri summa kysytään.
+- Summat ovat euroja, eikä sivu ole skannattu.
 
-## Testatut rakenteet
+Muuten sovellus pyytää vahvistamaan vain avoimet kentät. Jokaisen kohdalla näkyy syy ja PDF:n rivi, jolta luku on luettu. Riviä ei tallenneta.
 
-`tests/payslip-layouts/layouts.mjs` sisältää 40 synteettistä PDF:ää. Rakenteiden lähteet:
+Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tarkistetaan nimike ja järkevyys. Jos palkkaohjelma on itse painanut väärän kertymän oikealla nimellä, sovellus ei huomaa sitä.
 
-- [Netvisor: palkkalaskelman PDF](https://support.netvisor.fi/en/articles/766628-payslip-pdf) ja [laskennalliset palkkalajit](https://support.netvisor.fi/en/articles/766764-calculatory-salary-types)
-- [Monetra: palkkalaskelman lukuohje](https://monetra.fi/konserni/wp-content/uploads/2023/03/Palkkalaskelman-lukuohje_riviselitteet.pdf), hyvinvointialueen laskelma
+## Testiaineisto
+
+`tests/payslip-corpus/` on tehty erillään lukijasta. Oikeat arvot ovat taulukossa `expected.csv`, ja ne tulevat laskentakaavoista tai käsin luetuista julkisista malleista. `tests/pre-retail/pdf-corpus.spec.mjs` vie jokaisen tiedoston sovelluksen tiedostovalitsimen kautta ja vertaa tallennettua palkkaa taulukkoon.
+
+| Alkuperä | Määrä | Mitä se on |
+| --- | --- | --- |
+| Aito palkkaohjelman PDF | 0 | Mistään ohjelmasta ei löytynyt julkista, keksityillä tiedoilla tehtyä PDF:ää repoon |
+| Julkinen mallikuva | 8 | Rakenne ja luvut kirjoitettu kuvasta tai ohjeesta, PDF tehty itse |
+| Itse tehty | 366 | Yhdeksän rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
+| Teemun testipaketti | 36 | Keksityt PDF:t kansiossa `package/`, lisäksi salasanalla suojattu tiedosto |
+
+Mallien lähteet:
+
+- [Netvisor: palkkalaskelman PDF](https://support.netvisor.fi/en/articles/766628-payslip-pdf), kuvat vuosilta 2019 ja 2023
+- [Asteri: palkanmaksusta tulostaminen](https://www.asteri.fi/palkanmaksusta-tulostaminen)
+- Palkka.fi: esikatselu [MLL:n ohjeessa](https://www.mll.fi)
+- [Monetra: palkkalaskelman lukuohje](https://monetra.fi/konserni/wp-content/uploads/2023/03/Palkkalaskelman-lukuohje_riviselitteet.pdf) ja hyvinvointialueen takaisinperintä
+- Procountor: palkkatodistus ohjeesta 531930
 - [SEL: esimerkkipalkkalaskelma 2026](https://www.selry.fi/wp-content/uploads/2026/01/tarkista-onko-palkkasi-maksettu-oikein-a3-2026-suomi.pdf), ruudukko
-- [Forms Legal: palkkalaskelmapohja](https://forms-legal.com/fi/suomi/employment/hr-forms/palkkalaskelma), pieni työnantaja
 
-Muut rakenteet ja kaikki ruotsin- ja englanninkieliset laskelmat on laadittu itse. Yksikään testi ei todista, että tietyn palkkajärjestelmän aito PDF luetaan oikein.
+`tests/payslip-layouts/layouts.mjs` sisältää lisäksi 41 aiempaa rakennetestiä.
+
+## Testaamatta
+
+Minkään nimetyn palkkaohjelman aitoa PDF:ää ei ole ajettu testeissä. Kaksi julkaistua esimerkkilaskelmaa (Nuorten Akatemia ja Teollisuusliitto) ajettiin vain paikallisesti, koska niiden käyttöoikeutta repossa ei ole selvitetty. Kumpikaan ei tallentunut kysymättä. Mallikuvaan perustuva testi on Netvisorista, Asterista, Palkka.fi:stä ja Monetrasta sekä Procountorin palkkatodistuksesta. Mepco, Fivaldi, Sarastia ja Procountorin palkkalaskelma ovat kokonaan testaamatta. Mikään testi ei lupaa, että jokainen laskelma tunnistetaan.
 
 ## Rajat
 
-- Skannatusta kuvasta ei lueta lukuja. Sovellus kertoo sen ja tarjoaa käsin täyttöä.
+- Skannatusta kuvasta ei lueta lukuja. Jos skannauksessa on valmis tekstikerros, luvut näytetään, mutta kaikki pitää vahvistaa.
+- Paikallista tekstintunnistusta (tesseract.js) selvitettiin, mutta sitä ei otettu mukaan. Ohjelman ja suomen kielen npm-paketit ovat purettuina noin 45 Mt, joista sovellus tarvitsisi osan. Tulos pitäisi joka tapauksessa vahvistaa käsin.
 - Vuoden kertymä vaaditaan tallennukseen. Jos sitä ei ole laskelmassa, käyttäjä täyttää sen.
 - Hyvinvointialueen laskelmassa vuoden kertymä on rahapalkka, joten sovellus pyytää vahvistamaan sen joka kerta.
-- Tuntien ja lisien erittely toimii vain riveiltä, joilla on 4–6-numeroinen palkkalaji.
+- Tuntien ja lisien erittely toimii vain riveiltä, joilla on 4–6-numeroinen palkkalaji. Jos tunnit, hinta ja summa eivät täsmää, tunteja ei tallenneta.
 
 ## Uuden rakenteen lisääminen
 
-Älä vie aitoa palkkalaskelmaa repoon, testiin tai kuvakaappaukseen. Kirjoita sama rakenne keksityillä luvuilla `layouts.mjs`:ään ja lisää puuttuva nimike `payslip-layout.js`:n sanastoon.
+Älä vie aitoa palkkalaskelmaa repoon, testiin tai kuvakaappaukseen. Kirjoita sama rakenne keksityillä luvuilla `tests/payslip-corpus/templates.mjs`:ään, päivitä `expected.csv` funktiolla `toCsv` ja lisää puuttuva nimike `payslip-layout.js`:n sanastoon.

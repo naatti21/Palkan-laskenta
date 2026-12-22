@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { makeTextPdf } from '../staging/pdf-helper.mjs';
+import { makeTextPdf, pensionRow } from '../staging/pdf-helper.mjs';
 // Deliberately synthetic documents, never uploaded to a server.
 const pdf = (net='1 900,00', marker='A') => ({name:'synthetic.pdf',mimeType:'application/pdf',buffer:makeTextPdf([
   'PALKKALASKELMA','Palkkakausi 1.8.2026 - 15.8.2026','Maksupäivä 28.8.2026',
-  'Maksetaan '+net,'KERTYMÄ PALKKAKAUDELTA','Ennakonpid. al. tul 3 000,00',
+  'Maksetaan '+net,pensionRow('3 000,00',net,'800,00'),'KERTYMÄ PALKKAKAUDELTA','Ennakonpid. al. tul 3 000,00',
   'Ennakonpidätys -800,00','Maksetaan '+net,'KERTYMÄ VUODEN ALUSTA',
   'Ennakonpid. al. tul 24 000,00','Ennakonpidätys -6 400,00','Testiasiakirja '+marker])});
 const state = page => page.evaluate(async()=>{

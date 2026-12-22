@@ -49,7 +49,9 @@ export const layouts = [
   },
   {
     name: "verottomat korvaukset nostavat maksettavan nettoa suuremmaksi",
-    outcome: "saved",
+    // "Kertymä" alone does not tell from which day it counts.
+    outcome: "review",
+    uncertain: ["ytdTaxableIncome"],
     expected: { payDate: "2026-03-31", payPeriodStart: "2026-03-01", payPeriodEnd: "2026-03-31", grossPay: 2850, netPay: 2170.58, ytdTaxableIncome: 8550 },
     pages: [[
       [800, [50, "Mallifirma Oy"], [330, "Palkkalaskelma", { size: 13 }]],
@@ -238,7 +240,7 @@ export const layouts = [
         [800, [50, "PALKKALASKELMA", { size: 13 }], [450, "1 (2)"]],
         [780, [50, "Palkkajakso"], [150, "15.6.2026 - 28.6.2026"]],
         [767, [50, "Maksupäivä"], [150, "10.7.2026"]],
-        ...table(730, [300, 370, 500], Array.from({ length: 14 }, (_, i) => [`${15 + i}.6. Tuntipalkka`, "8,00", "17,7161", "141,73"]))
+        ...table(730, [300, 370, 500], Array.from({ length: 14 }, (_, i) => [`${15 + i}.6. Tuntipalkka`, "8,00", "17,7161", i < 12 ? "141,73" : "141,72"]))
       ],
       [
         [800, [50, "PALKKALASKELMA", { size: 13 }], [450, "2 (2)"]],
@@ -269,6 +271,21 @@ export const layouts = [
     ]]
   },
   {
+    name: "takaisinperintä selittää erotuksen sentilleen",
+    outcome: "saved",
+    expected: { payDate: "2026-11-13", payPeriodStart: "2026-10-01", payPeriodEnd: "2026-10-31", grossPay: 2900, netPay: 1300, ytdTaxableIncome: 29000 },
+    pages: [[
+      [800, [50, "Palkkalaskelma", { size: 13 }]],
+      [780, [50, "Maksupäivä"], [150, "13.11.2026"]],
+      [767, [50, "Palkkakausi"], [150, "1.10.2026 - 31.10.2026"]],
+      [720, right(420, "Kausi"), right(520, "Vuoden alusta")],
+      ...table(700, [420, 520], [
+        ["Bruttopalkka", "2 900,00", "29 000,00"], ["Ennakonpidätys", "-638,00", "-6 380,00"], ["Eläkemaksu", "-211,70", "-2 117,00"],
+        ["Oikaisu edelliseltä kaudelta", "-750,30", null], ["Maksetaan", "1 300,00", "20 503,00"]
+      ])
+    ]]
+  },
+  {
     name: "takaisinperintä, luvut eivät täsmää nettoon",
     outcome: "review",
     expected: { payDate: "2026-11-13", payPeriodStart: "2026-10-01", payPeriodEnd: "2026-10-31", grossPay: 2900, netPay: 1300, ytdTaxableIncome: 29000 },
@@ -279,7 +296,7 @@ export const layouts = [
       [720, right(420, "Kausi"), right(520, "Vuoden alusta")],
       ...table(700, [420, 520], [
         ["Bruttopalkka", "2 900,00", "29 000,00"], ["Ennakonpidätys", "-638,00", "-6 380,00"], ["Eläkemaksu", "-211,70", "-2 117,00"],
-        ["Oikaisu edelliseltä kaudelta", "-750,30", null], ["Maksetaan", "1 300,00", "20 503,00"]
+        ["Oikaisu edelliseltä kaudelta", "-750,29", null], ["Maksetaan", "1 300,00", "20 503,00"]
       ])
     ]]
   },
@@ -327,7 +344,9 @@ export const layouts = [
   },
   {
     name: "ennakonpidätys nolla",
-    outcome: "saved",
+    // "Kertymä" alone does not tell from which day it counts.
+    outcome: "review",
+    uncertain: ["ytdTaxableIncome"],
     expected: {...april, grossPay: 1000, netPay: 918.1, ytdTaxableIncome: 4000},
     pages: [[...head(), [720, right(420, "Kausi"), right(520, "Kertymä")], ...table(700, [420, 520], [["Bruttopalkka", "1 000,00", "4 000,00"], ["Ennakonpidätys", "0,00", "0,00"], ["TyEL-maksu", "73,00", "292,00"], ["TVM", "8,90", "35,60"], ["Maksetaan", "918,10", "3 672,40"]])]]
   },

@@ -32,7 +32,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Install Chromium for full regression suite
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/install-browser.sh
 
       - name: Unit and payroll scenarios
         run: npm run test:logic

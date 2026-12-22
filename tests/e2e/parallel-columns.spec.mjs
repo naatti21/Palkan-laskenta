@@ -13,6 +13,7 @@ function makeColumnsPdf(order = ["period", "ytd", "previous"], options = {}) {
     [40, 765, "Palkkakausi 3.8.2026 - 16.8.2026"],
     [40, 746, "Maksupäivä 28.8.2026"],
     [40, 727, "Maksetaan 2 300,12"],
+    [40, 700, "90010 Työeläkemaksu -130,25"],
     ...order.map((role, i) => [positions[i], 580, definitions[role].header]),
     ...order.filter(role => !(options.missingTaxableYtd && role === "ytd"))
       .map(role => [positions[order.indexOf(role)], 558, `Ennakonpid. al. tul ${definitions[role].taxable}`]),

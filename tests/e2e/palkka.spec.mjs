@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pensionRow } from "../staging/pdf-helper.mjs";
 
 function makeTextPdf(lines) {
   const escapePdf = value => String(value)
@@ -441,7 +442,9 @@ test("oikea PDF-upload toimii ilman ulkoista PDF.js-verkkoa", async ({ page }) =
     "20040 Ylityö 100 % vrk 4,15 25,07 104,04",
     "20050 Ylityö 50 % vko 7,90 25,07 99,03",
     "20060 Ylityö 100 % vko 8,00 25,07 200,56",
+    "13001 Palkkiotyö 4 294,48",
     "90000 Ennakonpidätys 8 028,58 -1 526,89",
+    pensionRow("4 698,11", "2 678,39", "1 526,89"),
     "KERTYMÄ PALKKAKAUDELTA",
     "Ennakonpid. al. tul 4 698,11",
     "Ennakonpidätys -1 526,89",
@@ -564,6 +567,7 @@ test("R3-02: alkuperäisen PDF:n uusintatuonti säilyttää käyttäjäkorjaukse
     "Palkkakausi 3.8.2026 - 16.8.2026",
     "Maksupäivä 28.8.2026",
     "Maksetaan 2 678,39",
+    pensionRow("4 698,11", "2 678,39"),
     "KERTYMÄ PALKKAKAUDELTA",
     "Ennakonpid. al. tul 4 698,11",
     "KERTYMÄ VUODEN ALUSTA",
@@ -768,6 +772,7 @@ test("oppimisen roundtrip: kerran korjattu uusi rakenne täyttää seuraavan PDF
     "Maksetaan 2 100,00",
     "KAUDEN TIEDOT",
     "Ansio X 3 500,00",
+    pensionRow("3 500,00", "2 100,00"),
     "VUODEN TIEDOT",
     "Kertymä X 70 000,00"
   ]);
@@ -805,6 +810,7 @@ test("oppimisen roundtrip: kerran korjattu uusi rakenne täyttää seuraavan PDF
     "Maksetaan 2 250,00",
     "KAUDEN TIEDOT",
     "Ansio X 3 750,00",
+    pensionRow("3 750,00", "2 250,00"),
     "VUODEN TIEDOT",
     "Kertymä X 73 750,00"
   ]);
@@ -845,7 +851,9 @@ for (const width of [360, 412]) {
       "Palkkakausi 1.10.2026 - 14.10.2026",
       "Maksupäivä 23.10.2026",
       "Maksetaan 2 678,39",
+      "13001 Palkkiotyö 4 248,11",
       ...longLines,
+      pensionRow("4 698,11", "2 678,39"),
       "KERTYMÄ PALKKAKAUDELTA",
       "Ennakonpid. al. tul 4 698,11",
       "KERTYMÄ VUODEN ALUSTA",

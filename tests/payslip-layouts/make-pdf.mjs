@@ -38,15 +38,19 @@ function cellOps([x, text, options = {}]) {
   };
 }
 
-// pages: array of pages; page: array of [y, ...cells].
-export function makeLayoutPdf(pages) {
+// pages: array of pages; page: array of [y, ...cells]. `scan` covers every page
+// with an image, like a scanner does: "image" has no text at all and "text" adds
+// the invisible text of a text recognition program.
+export function makeLayoutPdf(pages, { scan = null } = {}) {
   const objects = ["<< /Type /Catalog /Pages 2 0 R >>", null,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"];
+  if (scan) objects.push("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\xf0\nendstream");
   const kids = [];
   for (const rows of pages) {
-    const content = rows.flatMap(([y, ...cells]) => cells.flatMap(cell => cellOps(cell)(y))).join("\n");
+    const text = rows.flatMap(([y, ...cells]) => cells.flatMap(cell => cellOps(cell)(y))).join("\n");
+    const content = scan ? `q 595 0 0 842 0 0 cm /Im1 Do Q\n3 Tr\n${text}` : text;
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length} 0 R >>`);
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> ${scan ? "/XObject << /Im1 4 0 R >>" : ""} >> /Contents ${objects.length} 0 R >>`);
     kids.push(`${objects.length} 0 R`);
   }
   objects[1] = `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${kids.length} >>`;

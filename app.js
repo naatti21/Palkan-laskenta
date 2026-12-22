@@ -4,6 +4,7 @@ import { forecastTaxCardLimit } from "./taxcard-forecast.js";
 import { initInsightsUi, renderInsightsUi } from "./insights-ui.js";
 import {initScenarioUi,renderScenarioUi} from "./scenario-ui.js";
 import { parsePayslip, validate } from "./parser.js";
+import { verifyPayslip } from "./payslip-verify.js";
 import {
   applyLearnedMappings,
   learnMappingsFromCorrections,
@@ -309,13 +310,14 @@ function problemKeys(parsed) {
   for (const notice of blockingNotices(parsed)) {
     for (const key of notice.fields || []) keys.add(key);
   }
+  for (const key of parsed.verification?.open || []) keys.add(key);
   if (keys.size) for (const key of parsed.reviewKeys || []) keys.add(key);
   return [...keys];
 }
 
 function canAutoAccept(parsed) {
   if (parsed.documentType !== "payslip") return false;
-  if (blockingNotices(parsed).length) return false;
+  if (blockingNotices(parsed).length || !parsed.verification?.ok) return false;
   return requiredFields.every(key => {
     const meta = parsed.fields[key];
     return meta?.value != null && meta.confidence >= .95;
@@ -439,6 +441,12 @@ function currentInputValue(key, parsed) {
   return parsed.fields?.[key]?.value ?? null;
 }
 
+// The rows of the PDF where the value stands. Only shown, never saved.
+function evidenceTexts(parsed, key) {
+  const places = [...new Map((parsed.evidence?.[key] || []).map(item => [`${item.page}|${item.text}`, item])).values()].slice(0, 3);
+  return places.map(({ page, text }) => `Sivu ${page}: ”${text.length > 90 ? `${text.slice(0, 89)}…` : text}”`);
+}
+
 function renderReview(parsed, keys = null, manual = false) {
   batchQueue?.openWorkspace();
   el("resultSection").classList.add("hidden");
@@ -494,8 +502,14 @@ function renderReview(parsed, keys = null, manual = false) {
         ? `Havaitut vaihtoehdot: ${meta.candidates.map(value => fmtFieldValue(key, value)).join(" / ")}. Vahvista oikea arvo.`
         : meta.value == null && key === "ytdTaxableIncome"
           ? "Laskelmasta ei löytynyt vuoden kertymää. Laske yhteen tämän vuoden bruttopalkat, tämä mukaan lukien."
-          : meta.source ? `Lähde: ${meta.source}` : "Ei tunnistettu";
+          : !meta.source ? "Ei tunnistettu" : meta.source === parsed.verification?.reason ? `Tarkista: ${meta.source}.` : `Lähde: ${meta.source}`;
       wrapper.append(hint);
+      for (const place of evidenceTexts(parsed, key)) {
+        const quote = document.createElement("small");
+        quote.className = "review-place";
+        quote.textContent = place;
+        wrapper.append(quote);
+      }
     }
     grid.append(wrapper);
   }
@@ -1573,7 +1587,7 @@ async function processPdf(file) {
   currentParsed = parsePayslip(currentRawText, { layout: pdf.layout });
   currentLearnedProfile = await findLearnedProfile(currentParsed.structureSignals);
   const learnedResult = await applyProfileMappings(currentParsed, currentRawText, currentLearnedProfile);
-  currentParsed = learnedResult.parsed;
+  currentParsed = verifyPayslip(learnedResult.parsed, pdf.layout);
   currentFingerprint = await sha256(await file.arrayBuffer());
   const saved = await getAllRecords();
   const matching = saved.filter(r => r.sourceHash === currentFingerprint);

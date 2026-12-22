@@ -42,3 +42,12 @@ export function makeTextPdf(lines) {
   return Buffer.from(pdf, "latin1");
 }
 
+
+const cents = text => Math.round(Number(text.replace(/ /g, "").replace(",", ".")) * 100);
+
+// The pension row that makes an invented payslip add up. The app saves a payslip
+// without asking only when gross, every deduction and the paid amount match.
+export function pensionRow(gross, net, tax = "0,00") {
+  const missing = cents(gross) - cents(tax) - cents(net);
+  return `90010 Työeläkemaksu -${Math.floor(missing / 100)},${String(missing % 100).padStart(2, "0")}`;
+}

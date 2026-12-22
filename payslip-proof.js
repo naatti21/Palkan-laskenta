@@ -1,0 +1,115 @@
+// Proves the amounts of a payslip from the amounts printed on it. It does not
+// read text: payslip-layout.js gives it rows with a kind and an amount. Every
+// printed amount of the pay period has to fit, also the rows whose name the app
+// does not know. One amount without an explanation means: ask the user.
+
+// Only for floating point noise: a difference of one cent must not pass.
+export const TOLERANCE = 0.005;
+export const same = (a, b) => Math.abs(a - b) <= TOLERANCE;
+export const sum = values => values.reduce((total, value) => total + value, 0);
+export const unique = values => [...new Map(values.map(value => [value.toFixed(2), value])).values()];
+
+const DEDUCTIONS = ["withholding", "pension", "unemployment", "union", "other"];
+const MAX_READINGS = 20000;
+
+// The same amount twice is two separate rows or one row repeated in a summary,
+// and one of the rows can be the sum of the others.
+function rowSets(values) {
+  const sets = [values];
+  const once = unique(values);
+  if (once.length < values.length) sets.push(once);
+  // A row that is printed again in the summary can be the whole amount.
+  if (once.length > 1) for (const value of once) if (values.filter(other => same(other, value)).length > 1) sets.push([value]);
+  for (const list of [values, once]) if (list.length > 2) list.forEach((total, index) => {
+    const rest = list.filter((value, i) => i !== index);
+    if (same(sum(rest), total)) sets.push(rest);
+  });
+  return sets;
+}
+
+// A deduction is printed as 12,00 or as -12,00. When one kind has both signs,
+// the rarer one is money given back.
+function asDeductions(values) {
+  const plus = values.filter(value => value > 0).length;
+  const minus = values.filter(value => value < 0).length;
+  if (!plus || !minus) return [values.map(Math.abs)];
+  // -600,00 in the list and 600,00 in the summary are the same amount.
+  const [first] = values;
+  if (values.every(value => same(Math.abs(value), Math.abs(first)))) return [[Math.abs(first)], [0]];
+  return plus === minus ? [values, values.map(value => -value)] : [plus > minus ? values : values.map(value => -value)];
+}
+
+function combinations(options) {
+  return options.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
+}
+
+// rows: [{ kind, value, info }] in printing order, the pay period only. Kinds:
+// the names in DEDUCTIONS, "benefit", "allowance", the totals "taxable", "gross",
+// "cash", "deductions", "benefits", "allowances", and "unknown". Returns
+// { withholding } or { reason } that tells why nothing was proven.
+export function proveAmounts(rows, gross, paid) {
+  const of = kind => rows.filter(row => row.kind === kind).map(row => row.value);
+  const totals = kind => unique(of(kind).map(Math.abs));
+  const printed = { cash: unique(of("cash")), benefits: totals("benefits"), allowances: totals("allowances"), deductions: totals("deductions") };
+  if (!(gross > 0) || paid < 0) return { reason: "Kauden bruttopalkka ei ole positiivinen tai maksettava on miinuksella" };
+  if (printed.cash.length > 1 || printed.benefits.length > 1 || printed.allowances.length > 1) return { reason: "Laskelmassa on useita eri välisummia" };
+  // "Bruttopalkka" next to "Veronalainen palkka" is the same amount or the money part.
+  const otherGross = [...of("gross"), ...of("taxable")].filter(value => !same(value, gross));
+
+  const unknown = rows.filter(row => row.kind === "unknown" && !same(row.value, 0));
+  const kinds = DEDUCTIONS.map(kind => rowSets(of(kind).filter(value => !same(value, 0))).flatMap(asDeductions));
+  // A single withholding row can also be a refund, when only its sign says so.
+  if (kinds[0].every(set => set.length === 1)) kinds[0].push(...kinds[0].map(set => [-set[0]]));
+  const detail = (kind, total) => rowSets(of(kind)).map(sum).filter(value => !total.length || !of(kind).length || same(Math.abs(value), total[0]))
+    .map(value => total.length ? total[0] : value);
+  const options = [detail("benefit", printed.benefits), detail("allowance", printed.allowances), ...kinds];
+  if (options.reduce((count, list) => count * list.length, 1) * (unknown.length + 1) > MAX_READINGS) return { reason: "Laskelmassa on liikaa toistuvia rivejä" };
+
+  const proofs = [];
+  let sumsMatch = false;
+  for (const [benefits, allowances, ...sets] of combinations(options)) {
+    const cash = gross - benefits;
+    if (printed.cash.length && !same(printed.cash[0], cash)) continue;
+    if (otherGross.some(value => !same(value, cash))) continue;
+    const [tax, pension, unemployment, union, other] = sets.map(sum);
+    const known = tax + pension + unemployment + union + other;
+    const needed = cash + allowances - paid;
+
+    // Unknown rows are pay up to some row and deductions or additions after it.
+    for (let split = 0; split <= unknown.length; split++) {
+      const pay = unknown.slice(0, split).filter(row => !row.total);
+      const rest = unknown.slice(split);
+      const paySum = sum(pay.map(row => row.value));
+      const payMatches = same(paySum, cash) || same(paySum, gross);
+      for (const later of [rest.filter(row => !row.total), []]) for (const sign of later.length ? [-1, 1] : [1]) {
+        // The pay itself printed again is never a deduction from it.
+        if (later.some(row => same(Math.abs(row.value), cash) || same(Math.abs(row.value), gross))) continue;
+        const extra = later.map(row => sign * row.value);
+        const all = known + sum(extra);
+        const optional = union + other + sum(extra);
+        const statutory = pension + unemployment;
+        const groups = [all, all - tax, tax, statutory, optional, tax + statutory, all - allowances].map(Math.abs);
+        const listed = same(all, needed) && printed.deductions.every(value => groups.some(group => same(group, value)));
+        // Only a total is printed for the deductions, beside the tax.
+        const [total] = printed.deductions;
+        const totalOnly = !statutory && !later.length && sets[0].length === 1 && tax > 0 && printed.deductions.length === 1 &&
+          (same(total, needed) && total >= known - TOLERANCE || same(total + tax, needed) && total >= known - tax - TOLERANCE);
+        if (!listed && !totalOnly) continue;
+        sumsMatch = true;
+        // Now everything else has to be a repeat or a subtotal of these.
+        const subtotals = [...groups, gross, cash, paid, needed, paid - allowances, benefits, allowances, ...(payMatches ? [paySum] : []), ...(total == null ? [] : [total]), ...sets.flat(), cash - tax];
+        const used = new Set([...(payMatches ? pay : []), ...(listed ? later : [])]);
+        if (pay.length && !payMatches && !pay.every(row => subtotals.some(value => same(Math.abs(row.value), Math.abs(value))))) continue;
+        const open = unknown.filter(row => !used.has(row) && !subtotals.some(value => same(Math.abs(row.value), Math.abs(value))) &&
+          !(used.size && [...used].some(other => same(other.value, row.value))));
+        if (open.length) continue;
+        proofs.push(tax);
+      }
+    }
+  }
+  if (!proofs.length) {
+    return { reason: sumsMatch ? "Laskelmassa on rivi, jonka merkitystä en tunnista" : "Brutto, vähennykset ja maksettava summa eivät täsmää sentilleen" };
+  }
+  if (!proofs.every(tax => same(tax, proofs[0]))) return { reason: "Ennakonpidätyksen voi lukea kahdella tavalla" };
+  return { withholding: of("withholding").length ? proofs[0] : null };
+}

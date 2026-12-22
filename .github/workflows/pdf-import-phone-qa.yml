@@ -31,7 +31,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/install-browser.sh
 
       - name: Test parser, learning, PDF import and isolation
         run: npm test

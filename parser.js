@@ -683,7 +683,8 @@ function mergeLayoutFields(fields, found) {
       // allowance. The sums show which one was paid.
       fields[key] = extra;
       used = true;
-    } else if (key === "netPay" && !same && found.verified && found.yearNets.includes(own.value)) {
+    } else if ((key === "netPay" || key === "grossPay") && !same && found.verified && !extra.conflict) {
+      // Every amount of the pay period fits these two to the cent.
       fields[key] = extra;
       used = true;
     } else if (!same && !own.conflict && CORE_AMOUNTS.includes(key) && !extra.weak) {

@@ -1,5 +1,5 @@
 import {test,expect} from "@playwright/test";
-import {makeTextPdf} from "../staging/pdf-helper.mjs";
+import {makeTextPdf, pensionRow} from "../staging/pdf-helper.mjs";
 
 const slip = (name,period,date,net,periodGross,ytd) => ({
   name,mimeType:"application/pdf",
@@ -8,6 +8,7 @@ const slip = (name,period,date,net,periodGross,ytd) => ({
     "Palkkakausi "+period,
     "Maksupäivä "+date,
     "Maksetaan "+net,
+    pensionRow(periodGross,net,"1 000,00"),
     "KERTYMÄ PALKKAKAUDELTA",
     "Ennakonpid. al. tul "+periodGross,
     "Ennakonpidätys -1 000,00",

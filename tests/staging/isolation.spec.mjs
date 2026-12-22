@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeTextPdf } from './pdf-helper.mjs';
+import { makeTextPdf, pensionRow } from './pdf-helper.mjs';
 const productionSimulator = 'http://127.0.0.1:4174';
 const staging = 'http://127.0.0.1:4175';
 async function ready(page, origin) {
@@ -26,7 +26,7 @@ async function readMarker(page) {
   });
 }
 const pdf = (payDate, net) => makeTextPdf(['PALKKALASKELMA', 'Palkkakausi 1.11.2026 - 14.11.2026',
-  `Maksupäivä ${payDate}`, `Maksetaan ${net}`, 'KERTYMÄ PALKKAKAUDELTA',
+  `Maksupäivä ${payDate}`, `Maksetaan ${net}`, 'Ennakonpidätys -700,00', pensionRow('3 500,00', net, '700,00'), 'KERTYMÄ PALKKAKAUDELTA',
   'Ennakonpid. al. tul 3 500,00', 'KERTYMÄ VUODEN ALUSTA', 'Ennakonpid. al. tul 35 000,00']);
 async function upload(page, date, net) {
   await page.locator('#pdfInput').setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: pdf(date, net) });
