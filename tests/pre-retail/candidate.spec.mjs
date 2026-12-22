@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { makeTextPdf } from "../staging/pdf-helper.mjs";
+import { makeTextPdf, pensionRow } from "../staging/pdf-helper.mjs";
 
 const require = createRequire(import.meta.url);
 const axe = require.resolve("axe-core/axe.min.js");
@@ -190,7 +190,7 @@ test("versioned backup, malformed restore, duplicate PDF and unfamiliar PDF", as
   await expect(page.locator("#retailWelcome")).toBeHidden();
   const valid = makeTextPdf([
     "PALKKALASKELMA", "Palkkakausi 1.9.2026 - 15.9.2026", "Maksupäivä 28.9.2026",
-    "Maksetaan 1 900,00", "KERTYMÄ PALKKAKAUDELTA", "Ennakonpid. al. tul 3 000,00",
+    "Maksetaan 1 900,00", pensionRow("3 000,00", "1 900,00", "800,00"), "KERTYMÄ PALKKAKAUDELTA", "Ennakonpid. al. tul 3 000,00",
     "Ennakonpidätys -800,00", "Maksetaan 1 900,00", "KERTYMÄ VUODEN ALUSTA",
     "Ennakonpid. al. tul 24 000,00", "Ennakonpidätys -6 400,00"
   ]);
@@ -416,6 +416,7 @@ test("batch import resumes automatically after resolving an ambiguous PDF", asyn
     "Palkkakausi " + period,
     "Maksupäivä " + date,
     "Maksetaan " + net,
+    pensionRow("3 000,00", net, "800,00"),
     "KERTYMÄ PALKKAKAUDELTA",
     "Ennakonpid. al. tul 3 000,00",
     "Ennakonpidätys -800,00",

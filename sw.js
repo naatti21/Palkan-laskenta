@@ -2,7 +2,7 @@ const CACHE_PREFIX = "palkka-pwa-v";
 const CACHE = `${CACHE_PREFIX}19`;
 const APP_SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./parser.js",
-  "./model.js", "./analytics.js", "./storage.js", "./learning.js", "./pdf-reader.js", "./manifest.webmanifest",
+  "./model.js", "./analytics.js", "./storage.js", "./learning.js", "./pdf-reader.js", "./payslip-layout.js", "./payslip-proof.js", "./payslip-verify.js", "./manifest.webmanifest",
   "./vendor/pdfjs/pdf.min.mjs", "./vendor/pdfjs/pdf.worker.min.mjs",
   "./icon-192.png", "./icon-512.png"
 ];

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pensionRow } from "../staging/pdf-helper.mjs";
 
 test.use({ serviceWorkers: "allow" });
 
@@ -61,6 +62,7 @@ function payslipPdf({ start, end, payDate, net, gross, ytd }) {
     `Palkkakausi ${start} - ${end}`,
     `Maksupäivä ${payDate}`,
     `Maksetaan ${net}`,
+    pensionRow(gross, net),
     "KERTYMÄ PALKKAKAUDELTA",
     `Ennakonpid. al. tul ${gross}`,
     "KERTYMÄ VUODEN ALUSTA",

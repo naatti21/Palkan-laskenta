@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { makeTextPdf } from "../staging/pdf-helper.mjs";
+import { makeTextPdf, pensionRow } from "../staging/pdf-helper.mjs";
 
 const payslip = (name,period,date,net,gross,ytd) => ({
   name,mimeType:"application/pdf",buffer:makeTextPdf([
     "PALKKALASKELMA","Palkkakausi "+period,"Maksupäivä "+date,
-    "Maksetaan "+net,"KERTYMÄ PALKKAKAUDELTA",
+    "Maksetaan "+net,pensionRow(gross,net,"800,00"),"KERTYMÄ PALKKAKAUDELTA",
     "Ennakonpid. al. tul "+gross,"Ennakonpidätys -800,00",
     "Maksetaan "+net,"KERTYMÄ VUODEN ALUSTA",
     "Ennakonpid. al. tul "+ytd,"Ennakonpidätys -5 000,00"

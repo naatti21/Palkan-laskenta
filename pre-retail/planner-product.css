@@ -1,0 +1,5 @@
+
+/* Product layer for the calculator frame: the same card shape as the app around it. */
+html.beta-integrated .shell :is(.card,.netref26,.beta-ab-summary,.beta-c-goal) { border-color:#2b2c32!important; border-radius:18px; padding:16px; }
+html.beta-integrated .shell :is(.netref26-annual>div,.netref26-cards>div,.netref26-overtime,.beta-ab-option,.beta-ab-a,.beta-ab-b,.beta-ab-c,.fact,.status) { border-color:#2b2c32!important; border-radius:12px; }
+html.beta-integrated .shell :is(button,select,input:not([type=checkbox]):not([type=radio])) { border-radius:12px; }

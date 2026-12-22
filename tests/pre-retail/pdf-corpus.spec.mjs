@@ -1,0 +1,170 @@
+import { test, expect } from "@playwright/test";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cases } from "../payslip-corpus/cases.mjs";
+import { rule } from "../payslip-corpus/expected.mjs";
+
+// Every file goes through the file input of the app, as when a person chooses it,
+// and the saved record is compared with the table of right answers.
+const packageUrl = new URL("../payslip-corpus/package/", import.meta.url);
+const packageFile = name => readFile(new URL(name, packageUrl));
+const packageCases = JSON.parse(await packageFile("expected.json")).map(({ id, file, action, truth }) => ({
+  id: `paketti / ${file}`, group: "testipaketti", truth, file,
+  mustAsk: action === "review", expect: action === "reject" ? "rejected" : undefined
+}));
+const REQUIRED = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netPay", "ytdTaxableIncome"];
+
+// The least number of files each group has to save without a question. Asking more
+// often is safe but makes the app worse, so it is noticed here.
+const LEAST_SAVED = { malli: 2, rakenne: 160, kieli: 30, rahamuoto: 56, vertailu: 2, riski: 1, testipaketti: 19 };
+
+const records = page => page.evaluate(async () => (await import("/storage.js")).getAllRecords());
+
+async function open(page) {
+  await page.goto("/index.html");
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+}
+
+// Returns "tallennettu", "kysytty" or "hylätty".
+async function importPdf(page, buffer, name = "synteettinen.pdf") {
+  await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
+  await page.locator("#pdfInput").setInputFiles({ name, mimeType: "application/pdf", buffer });
+  const outcome = await page.waitForFunction(() => {
+    const status = document.querySelector("#status").textContent;
+    const visible = id => !document.querySelector(id).classList.contains("hidden");
+    if (!status || status.startsWith("Luetaan") || document.querySelector("#pdfInput").disabled) return null;
+    return visible("#resultSection") ? "tallennettu" : visible("#reviewSection") ? "kysytty" : visible("#conflictSection") ? "ristiriita" : "hylätty";
+  }, null, { polling: 20 });
+  return outcome.jsonValue();
+}
+
+const forget = page => page.evaluate(async () => {
+  const storage = await import("/storage.js");
+  await storage.clearAllRecords();
+  await storage.setSetting("learnedLayoutProfiles:v1", []);
+});
+
+async function runGroup(page, list) {
+  await open(page);
+  const printer = await page.context().newPage();
+  const errors = [];
+  const table = [];
+  for (const item of list) {
+    let buffer;
+    if (item.file) buffer = await packageFile(item.file);
+    else if (item.html) {
+      await printer.setContent(item.html());
+      buffer = await printer.pdf({ preferCSSPageSize: true });
+    } else buffer = item.pdf();
+    const outcome = await importPdf(page, buffer);
+    const saved = await records(page);
+    table.push([item.group, item.id, rule(item), outcome]);
+    if (outcome !== "tallennettu") {
+      if (saved.length) errors.push(`${item.id}: saved although the app asked`);
+      if (item.expect === "rejected" && outcome !== "hylätty") errors.push(`${item.id}: should not look like a payslip`);
+    } else {
+      if (saved.length !== 1) errors.push(`${item.id}: ${saved.length} records`);
+      if (item.mustAsk || !item.truth) errors.push(`${item.id}: saved without asking`);
+      for (const [key, right] of Object.entries(item.truth ?? {})) {
+        const value = saved[0]?.values[key];
+        if (value == null && !REQUIRED.includes(key)) continue;
+        if (value !== right) errors.push(`${item.id}: ${key} is ${value}, should be ${right}`);
+      }
+      await forget(page);
+    }
+  }
+  await printer.close();
+  return { errors, table };
+}
+
+const all = [...cases, ...packageCases];
+const groups = [...new Set(all.map(item => item.group))];
+
+for (const group of groups) {
+  test(`PDF corpus, ${group}: nothing wrong or unclear is saved silently`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const { errors, table } = await runGroup(page, all.filter(item => item.group === group));
+    const folder = process.env.PRE_RETAIL_EVIDENCE_DIR;
+    if (folder) {
+      await mkdir(folder, { recursive: true });
+      await writeFile(`${folder}/pdf-corpus-${group.replace(/\W+/g, "-")}.csv`, `ryhmä;tiedosto;sääntö;tulos\n${table.map(row => row.join(";")).join("\n")}\n`);
+    }
+    expect(errors).toEqual([]);
+    expect(table.filter(row => row[3] === "tallennettu").length).toBeGreaterThanOrEqual(LEAST_SAVED[group] ?? 0);
+  });
+}
+
+const savedBefore = async page => {
+  const first = await packageFile("15_boxes_monthly.pdf");
+  expect(await importPdf(page, first)).toBe("tallennettu");
+  const before = await records(page);
+  expect(before).toHaveLength(1);
+  return before;
+};
+
+test("broken, protected and wrong files leave the history as it was", async ({ page }) => {
+  await open(page);
+  const before = await savedBefore(page);
+  const whole = await packageFile("16_boxes_bonus.pdf");
+  const files = [
+    ["katkennut.pdf", await packageFile("36_boxes_monthly.pdf"), "ei ole ehjä PDF"],
+    ["puolikas.pdf", whole.subarray(0, Math.floor(whole.length / 3)), null],
+    ["tyhja.pdf", Buffer.alloc(0), "ei ole ehjä PDF"],
+    ["teksti.pdf", Buffer.from("Tämä ei ole PDF"), "ei ole ehjä PDF"],
+    ["salasana.pdf", await packageFile("salasana.pdf"), "suojattu salasanalla"],
+    ["lasku.pdf", await packageFile("35_sections_monthly.pdf"), null]
+  ];
+  for (const [name, buffer, message] of files) {
+    expect(await importPdf(page, buffer, name), name).toBe("hylätty");
+    if (message) await expect(page.locator("#status"), name).toContainText(message);
+    expect(await records(page), name).toEqual(before);
+  }
+  // The next good file still works.
+  expect(await importPdf(page, whole)).toBe("tallennettu");
+  expect(await records(page)).toHaveLength(2);
+});
+
+test("an unclear payslip changes the history only after the user has answered", async ({ page }) => {
+  await open(page);
+  const before = await savedBefore(page);
+  // The printed net is one cent too high.
+  expect(await importPdf(page, await packageFile("27_academy_monthly.pdf"))).toBe("kysytty");
+  expect(await records(page)).toEqual(before);
+  await page.reload();
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+  expect(await records(page)).toEqual(before);
+});
+
+test("the same pay in another file does not become a second pay", async ({ page }) => {
+  await open(page);
+  const answer = async () => { await page.locator("#saveButton").click(); await expect(page.locator("#reviewSection")).toBeHidden(); };
+  // A large year total in January has to be confirmed.
+  expect(await importPdf(page, await packageFile("01_academy_monthly.pdf"))).toBe("kysytty");
+  await answer();
+  expect(await records(page)).toHaveLength(1);
+  if (await importPdf(page, await packageFile("37_duplicate_renamed.pdf"), "toinen nimi.pdf") === "kysytty") await answer();
+  expect(await records(page)).toHaveLength(1);
+  // The same file again.
+  if (await importPdf(page, await packageFile("01_academy_monthly.pdf")) === "kysytty") await answer();
+  expect(await records(page)).toHaveLength(1);
+});
+
+test("the review shows only the open fields and the row of the PDF", async ({ page }) => {
+  await open(page);
+  expect(await importPdf(page, await packageFile("01_academy_monthly.pdf"))).toBe("kysytty");
+  await expect(page.locator("#reviewGrid input")).toHaveCount(1);
+  await expect(page.locator('#reviewGrid label:has(input[data-key="ytdTaxableIncome"])')).toContainText("Sivu 1: ”Veronalainen kertymä 15947,84”");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  // The rows of the PDF can hold names, so they are never stored.
+  const [record] = await records(page);
+  expect(JSON.stringify(record)).not.toContain("Sivu 1");
+  expect(record.values).toMatchObject({ grossPay: 2371.37, netPay: 1701.69, ytdTaxableIncome: 15947.84 });
+
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await importPdf(page, await packageFile("27_academy_monthly.pdf"));
+    await expect(page.locator("#reviewSection")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    if (process.env.PRE_RETAIL_EVIDENCE_DIR) await page.locator("#reviewSection").screenshot({ path: `${process.env.PRE_RETAIL_EVIDENCE_DIR}/tarkistus-${width}.png` });
+  }
+});

@@ -1,4 +1,8 @@
-const MONEY_RE = String.raw`-?\d[\d\s\u00A0]*,\d{2}`;
+import { normalizePayslipText, readLayout } from "./payslip-layout.js";
+
+// Thousands are grouped in threes. A looser pattern would read the columns
+// "160 18,50" as one amount, 16 018,50.
+const MONEY_RE = String.raw`-?(?:\d{1,3}(?:[ \u00A0]\d{3})+|\d+),\d{2}(?!\d)`;
 const DECIMAL_RE = String.raw`-?\d+(?:[\s\u00A0]\d{3})*(?:,\d+)?`;
 
 export function fiNumber(value) {
@@ -245,8 +249,16 @@ const CODE_CATEGORY = new Map([
   ["8400", "union_fee"], ["8800", "sickness_fund"]
 ]);
 
+// The wording decides first. Code numbers differ between employers: 3040 is
+// piecework in one system and monthly salary in another.
 function normalizePayLineCategory(label, code = "") {
-  if (CODE_CATEGORY.has(String(code))) return CODE_CATEGORY.get(String(code));
+  const byLabel = categoryFromLabel(label);
+  if (byLabel !== "unknown") return byLabel;
+  if (/kuukausipalk|tuntipalk|aikapalk|peruspalk/i.test(String(label || ""))) return "unknown";
+  return CODE_CATEGORY.get(String(code)) ?? "unknown";
+}
+
+function categoryFromLabel(label) {
   const s = String(label || "").toLocaleLowerCase("fi-FI");
   if (/(?:ylityö|\byt\b)/.test(s) && /100/.test(s) && /vrk/.test(s)) return "overtime_100_daily";
   if (/(?:ylityö|\byt\b)/.test(s) && /50/.test(s) && /vko/.test(s)) return "overtime_50_weekly";
@@ -647,8 +659,78 @@ function documentSignals(text) {
   return signals.filter(re => re.test(text)).length;
 }
 
-export function parsePayslip(inputText) {
-  const text = cleanText(inputText);
+const LAYOUT_FIELDS = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netPay", "ytdTaxableIncome",
+  "cashPay", "withholdingPeriod", "withholdingYtd", "previousYearTaxableIncome"];
+const CORE_AMOUNTS = ["grossPay", "netPay", "ytdTaxableIncome"];
+const SIDE_AMOUNTS = ["cashPay", "withholdingPeriod", "withholdingYtd", "previousYearTaxableIncome"];
+
+// Adds what the position-based reader found. The line-based parser keeps its
+// own clear findings. When both are sure and disagree, the user decides.
+function mergeLayoutFields(fields, found) {
+  let used = false;
+  for (const key of LAYOUT_FIELDS) {
+    const extra = found.fields[key];
+    if (!extra) continue;
+    const own = fields[key];
+    const same = own?.value != null && extra.value != null &&
+      (typeof own.value === "number" ? Math.abs(Math.abs(own.value) - Math.abs(extra.value)) < 0.005 : own.value === extra.value);
+    if (own?.value == null) {
+      if (own?.evidenceIssue) continue;
+      fields[key] = extra;
+      used = true;
+    } else if (key === "netPay" && own.conflict && found.verified && !extra.conflict && own.candidates.includes(extra.value)) {
+      // "Nettopalkka" and "Maksetaan" may differ by a union fee or a travel
+      // allowance. The sums show which one was paid.
+      fields[key] = extra;
+      used = true;
+    } else if ((key === "netPay" || key === "grossPay") && !same && found.verified && !extra.conflict) {
+      // Every amount of the pay period fits these two to the cent.
+      fields[key] = extra;
+      used = true;
+    } else if (!same && !own.conflict && CORE_AMOUNTS.includes(key) && !extra.weak) {
+      fields[key] = { ...own, confidence: 0.5, conflict: true, candidates: [own.value, extra.value] };
+      used = true;
+    } else if (key === "payDate" && (!same || extra.confidence < 0.6)) {
+      fields[key] = { ...own, confidence: 0.5, source: extra.source };
+      used = true;
+    } else if (!same && !own.conflict && !CORE_AMOUNTS.includes(key)) {
+      // The review shows core values only, so a doubtful one of these would be
+      // saved unseen. Use the column-based value when the sums prove the
+      // columns, and leave the field empty otherwise.
+      fields[key] = found.verified ? extra : { value: null, confidence: 0, source: `Ristiriitaiset havainnot: ${extra.source}` };
+      used = true;
+    }
+  }
+  // A new structure whose sums do not match: show every amount in the review,
+  // also the ones the line-based parser was sure of.
+  const newStructure = CORE_AMOUNTS.some(key => fields[key] && fields[key] === found.fields[key]);
+  if (newStructure) {
+    // Its side values come from labelled columns only. The line-based parser
+    // guesses the year's withholding from the order of the rows.
+    for (const key of SIDE_AMOUNTS) {
+      const proven = found.verified || key.startsWith("withholding");
+      fields[key] = proven && found.fields[key] ? found.fields[key] : { value: null, confidence: 0, source: "Ei varmaa havaintoa" };
+    }
+  } else if (found.withholdingParts.length > 1 && fields.withholdingYtd?.value != null &&
+      found.withholdingParts.some(value => Math.abs(value - Math.abs(fields.withholdingYtd.value)) < 0.005)) {
+    fields.withholdingYtd = { value: null, confidence: 0, source: "Kauden pidätys on usealla rivillä" };
+    used = true;
+  }
+  if (!found.verified && newStructure) {
+    for (const key of CORE_AMOUNTS) {
+      if (fields[key]?.confidence >= 0.95) fields[key] = { ...fields[key], confidence: 0.85, source: `${fields[key].source}, summia ei voitu tarkistaa` };
+    }
+  }
+  if (found.netUnclear && fields.netPay?.value != null && !fields.netPay.conflict) {
+    fields.netPay = { ...fields.netPay, confidence: 0.5, source: "Maksettavan rivillä on useita lukuja" };
+    used = true;
+  }
+  return used;
+}
+
+// `layout` comes from pdf-reader.js. Plain text still works without it.
+export function parsePayslip(inputText, { layout = null } = {}) {
+  const text = cleanText(normalizePayslipText(inputText));
   const lines = textLines(text);
   const payLines = parsePayLines(text);
   const sourceProfile = detectSourceProfile(text);
@@ -656,22 +738,30 @@ export function parsePayslip(inputText) {
     ? parseLegacyTable(text, lines, payLines)
     : parseGeneric(text, payLines);
 
+  const found = layout && sourceProfile !== "legacy-table-fi-v1" ? readLayout(layout) : null;
+  const layoutUsed = Boolean(found?.looksLikePayslip) && mergeLayoutFields(fields, found);
+
   const required = ["payDate", "grossPay", "netPay", "ytdTaxableIncome"];
   const requiredFound = required.filter(k => fields[k]?.value != null).length;
   const overallConfidence = requiredFound / required.length;
   const signals = documentSignals(text);
-  const documentType = requiredFound >= 3 || (signals >= 3 && requiredFound >= 2) ? "payslip" : "unknown";
+  const documentType = requiredFound >= 3 || ((signals >= 3 || layoutUsed) && requiredFound >= 2) ? "payslip" : "unknown";
   const notices = validate(fields);
 
   return {
     documentType,
-    parserVersion: "0.4.9",
-    sourceProfile,
+    parserVersion: "0.5.0",
+    sourceProfile: layoutUsed ? "layout-table" : sourceProfile,
     fields,
     payLines,
     overallConfidence,
     signals,
-    structureSignals: structureSignals(text),
+    // Extra signals only for structures the line-based parser did not know, so
+    // that structures learned earlier are still recognised.
+    structureSignals: [...structureSignals(text), ...(layoutUsed ? found.signals : [])],
+    // Withholding is not a core value, so the review has to be told to show it.
+    reviewKeys: layoutUsed && !found.verified
+      ? ["withholdingPeriod", "withholdingYtd"].filter(key => fields[key]?.value != null && fields[key].confidence < 0.95) : [],
     notices,
     warnings: notices.map(n => n.message)
   };
