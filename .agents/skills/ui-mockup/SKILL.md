@@ -12,4 +12,4 @@ Mockups are for deciding a design before implementation. They are not shipped.
 3. Use obviously synthetic money (for example 2 345,67 €), never numbers from a real payslip.
 4. Show 320, 360 and 390 px phone widths and 1280 px desktop. Touch targets at least 44 px.
 5. Save screenshots next to it: `phone-360.png`, `phone-390.png`, `desktop-1280.png` (each under 300 KB).
-6. Open a PR from a `codex/...` branch against `pre-retail/v0.1-foundation-20261124`. In Finnish, describe the design choices and open questions, and note the sketch or prompt it came from. Codi arranges independent review and assigns implementation of the chosen design.
+6. Open a PR from a `codex/...` branch against `pre-retail/v0.1-foundation-20261124`. In Finnish, describe the design choices and open questions, and note the sketch or prompt it came from. Claude arranges independent review and assigns implementation of the chosen design.

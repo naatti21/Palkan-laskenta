@@ -49,7 +49,7 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 ## Decisions
 
 - Laskuri keeps one big chart; other charts live in Analyysi.
-- Retail first, `main` only on Teemu's word. Codi coordinates independent review and follows the merge gates in `AGENTS.md`.
+- Retail first, `main` only on Teemu's word. Claude leads, arranges independent review and follows the merge gates in `AGENTS.md`.
 - Images and fixtures never contain real payslip data.
 
 ## Next

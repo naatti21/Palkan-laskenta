@@ -5,7 +5,7 @@ description: Run a long delegated data task for Palkka, such as the yearly tax r
 
 # Long data task
 
-Use this for work Codi or Teemu assigns that takes hours, above all the yearly tax reference update.
+Use this for work Claude or Teemu assigns that takes hours, above all the yearly tax reference update.
 
 1. Follow `docs/tax-reference-yearly-update.md` step by step.
 2. Write the plan and a checklist to `docs/tasks/<task>/PROGRESS.md` first, and update it as you go so the task can be resumed after an interruption.
