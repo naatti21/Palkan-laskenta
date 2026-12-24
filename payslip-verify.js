@@ -51,7 +51,10 @@ function rowAddsUp({ quantity, unitPrice, amount }) {
 // them, and a side value that cannot be proven is left out. Adds
 // parsed.verification = { ok, open, reason, openRows } and parsed.evidence. When
 // openRows is not empty, the sums fit and only the names of those rows are strange.
-export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
+// `readingConfirmed`: the user has saved a payslip of this structure as it was read,
+// although the sums did not fit. Then clearly named amounts need no new question.
+// `rememberReading` tells that saving this one unchanged teaches the same.
+export function verifyPayslip(parsed, layout, acceptedRows = new Set(), readingConfirmed = false) {
   const { fields } = parsed;
   const value = key => fields[key]?.value ?? null;
   const taught = key => fields[key]?.source === TAUGHT;
@@ -59,6 +62,8 @@ export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
   const found = readLayout(layout, { gross: value("grossPay"), net: value("netPay"), rows: acceptedRows });
   const proof = legacy ? legacyProof(parsed, layout.text) : { reason: found.reason, withholding: found.fields.withholdingPeriod?.value == null ? null : -found.fields.withholdingPeriod.value };
   const proven = !proof.reason && !layout.scanned;
+  const clearlyNamed = !legacy && !layout.scanned && !proven && found.clearlyNamed && !found.openRows.length;
+  const trusted = readingConfirmed && clearlyNamed;
 
   const period = value("payPeriodStart") != null && value("payPeriodEnd") != null && daysBetween(value("payPeriodStart"), value("payPeriodEnd"));
   const periodFits = period !== false && period >= 0 && period <= 45;
@@ -67,10 +72,11 @@ export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
     payDate: legacy || taught("payDate") && !found.fields.payDate ? payDateFits : found.payDateVerified && equal(value("payDate"), found.fields.payDate?.value),
     payPeriodStart: legacy ? periodFits : found.periodVerified && equal(value("payPeriodStart"), found.fields.payPeriodStart?.value),
     payPeriodEnd: legacy ? periodFits : found.periodVerified && equal(value("payPeriodEnd"), found.fields.payPeriodEnd?.value),
-    grossPay: proven && (legacy || equal(value("grossPay"), found.fields.grossPay?.value)),
-    netPay: proven && (legacy || equal(value("netPay"), found.fields.netPay?.value)),
-    ytdTaxableIncome: proven && (legacy ? value("ytdTaxableIncome") >= value("grossPay") :
+    grossPay: (proven || trusted) && (legacy || equal(value("grossPay"), found.fields.grossPay?.value)),
+    netPay: (proven || trusted) && (legacy || equal(value("netPay"), found.fields.netPay?.value)),
+    ytdTaxableIncome: (proven || trusted) && (legacy ? value("ytdTaxableIncome") >= value("grossPay") :
       equal(value("ytdTaxableIncome"), found.fields.ytdTaxableIncome?.value) && found.ytdVerified ||
+        trusted && equal(value("ytdTaxableIncome"), found.fields.ytdTaxableIncome?.value) ||
         taught("ytdTaxableIncome") && !found.fields.ytdTaxableIncome?.weak && value("ytdTaxableIncome") > value("grossPay"))
   };
   // Of several amounts the one beside "Maksetaan" is offered first.
@@ -85,8 +91,11 @@ export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
   }
 
   const ok = !open.length;
+  if (trusted) for (const key of ["grossPay", "netPay", "ytdTaxableIncome"]) {
+    if (!open.includes(key)) fields[key] = { ...fields[key], confidence: 0.95, source: "Vahvistettu rakenne, summat eivät täsmää rivien kanssa" };
+  }
   // The tax of the period is saved too, so an unproven one is shown.
-  if (!proven && value("withholdingPeriod") != null) open.push("withholdingPeriod");
+  if (!proven && !(trusted && ok) && value("withholdingPeriod") != null) open.push("withholdingPeriod");
 
   // Other side values are not shown in the review, so an open one is left out.
   const leaveOut = (key, why) => { if (value(key) != null) fields[key] = { value: null, confidence: 0, source: why }; };
@@ -128,6 +137,6 @@ export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
   parsed.notices = validate(fields);
   parsed.warnings = parsed.notices.map(notice => notice.message);
   parsed.evidence = found.evidence;
-  parsed.verification = { ok, open, reason, openRows };
+  parsed.verification = { ok, open, reason, openRows, calculation: legacy || layout.scanned ? null : found.calculation, trusted: trusted && ok, rememberReading: clearlyNamed };
   return parsed;
 }

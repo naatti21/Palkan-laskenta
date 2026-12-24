@@ -186,3 +186,15 @@
   .shell [data-view=data], .shell [data-view=history], .shell [data-view=analysis] { max-width:720px; }
   .home-bar-column { height:200px; }
 }
+
+/* Import review: how the payslip was added up when the sums do not fit. */
+.review-calculation { grid-column:1/-1; min-width:0; padding:14px; border:1px solid var(--product-line); border-radius:var(--product-small); }
+.review-calculation h3 { margin:0 0 6px; font-size:1.05rem; }
+.review-calculation p { margin:0 0 10px; font-size:.85rem; overflow-wrap:anywhere; }
+.review-calculation dl { margin:0; }
+.review-calculation dl div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; }
+.review-calculation dt { min-width:0; }
+.review-calculation dd { margin:0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.review-calculation .sum { border-top:1px solid var(--product-line); }
+.review-calculation .gap { font-weight:700; color:#fde68a; }
+.review-calculation dl + p { margin:10px 0 0; }

@@ -382,4 +382,7 @@ id;alkuperä;ryhmä;sääntö;payDate;payPeriodStart;payPeriodEnd;grossPay;netPa
 "koodirivit, yksi palsta / tuntirivi ilman rahaa";"oma";"koodirivit";"saa tallentaa";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1054.30;27000.00;-525.00;-8000.00
 "koodirivit, yksi palsta / tuntematon vähennys";"oma";"koodirivit";"saa tallentaa";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1044.30;27000.00;-525.00;-8000.00
 "koodirivit, yksi palsta / vieras rivi vähennysten jälkeen";"oma";"koodirivit";"kysyttävä";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1054.30;27000.00;-525.00;-8000.00
+"koodirivit, yksi palsta / vähennys, joka näyttää tiedolta";"oma";"koodirivit";"kysyttävä";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1024.88;27000.00;-525.00;-8000.00
+"koodirivit, yksi palsta / vähennys ja tietorivi";"oma";"koodirivit";"kysyttävä";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1044.30;27000.00;-525.00;-8000.00
+"koodirivit, yksi palsta / vähennys ilman riviä";"oma";"koodirivit";"kysyttävä";"2026-04-24";"2026-04-01";"2026-04-14";1750.00;1011.09;27000.00;-525.00;-8000.00
 "koodirivit, yksi palsta / maksettava sentin väärin";"oma";"koodirivit";"kysyttävä";;;;;;;;

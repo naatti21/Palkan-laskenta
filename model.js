@@ -186,6 +186,7 @@ function safeLearnedProfiles(profiles) {
       autoParses: Math.max(0, Math.min(9999, Number(profile?.autoParses) || 0)),
       mappings: safeLearnedMappings(profile?.mappings),
       rows: sanitizeRowNames(profile?.rows),
+      readingConfirmed: profile?.readingConfirmed === true,
       sourceProfile: safeText(profile?.sourceProfile, 80) || "learned-local",
       firstSeenAt: safeText(profile?.firstSeenAt, 40) || null,
       lastSeenAt: safeText(profile?.lastSeenAt, 40) || null

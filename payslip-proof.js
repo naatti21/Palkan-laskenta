@@ -95,6 +95,27 @@ function payAmong(rows, amounts) {
   return null;
 }
 
+// The smallest set of rows that explains exactly `gap` more euros of deductions, or
+// null. All of the rows are printed with a minus, or all without one.
+const MAX_EXPLAINING = 4;
+const MAX_CANDIDATES = 16;
+function rowsExplaining(rows, gap) {
+  if (same(gap, 0) || rows.length > MAX_CANDIDATES) return null;
+  const search = (chosen, total, from, left, target) => {
+    if (!left) return same(total, target) ? chosen : null;
+    for (let index = from; index <= rows.length - left; index++) {
+      const found = search([...chosen, rows[index]], total + rows[index].value, index + 1, left - 1, target);
+      if (found) return found;
+    }
+    return null;
+  };
+  for (let size = 1; size <= Math.min(MAX_EXPLAINING, rows.length); size++) {
+    const found = search([], 0, 0, size, -gap) ?? search([], 0, 0, size, gap);
+    if (found) return found;
+  }
+  return null;
+}
+
 function combinations(options) {
   return options.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
 }
@@ -106,6 +127,9 @@ function combinations(options) {
 // { withholding } or { reason } that tells why nothing was proven. When only the
 // meaning of some rows is open, `openRows` has them. `accepted` has the names of
 // rows that the user has already seen on a payslip of this structure and saved.
+// When the sums do not fit, `calculation` tells what was counted: { gross, benefits,
+// allowances, deductions: [{ kind, amount }], paid, gap, left }. `gap` is how much more
+// than the known deductions was taken from the pay, `left` the rows not counted.
 export function proveAmounts(allRows, gross, paid, accepted = new Set()) {
   const rows = allRows.filter(row => row.kind !== "info");
   const of = kind => rows.filter(row => row.kind === kind).map(row => row.value);
@@ -134,7 +158,15 @@ export function proveAmounts(allRows, gross, paid, accepted = new Set()) {
   const payAbove = taxable ? payAmong(above, unique([gross, gross - (printed.benefits[0] ?? 0)])) : null;
   const explained = new Set(payAbove ? above : []);
 
+  // Rows that are neither known deductions nor part of the pay. One of them can be a
+  // deduction although its name looks like information ("Sairausvakuutusmaksu").
+  const firstDeduction = allRows.findIndex(row => DEDUCTIONS.includes(row.kind));
+  const candidates = allRows.filter((row, index) => ["unknown", "info"].includes(row.kind) && !row.total && !same(row.value, 0) && !payAbove?.has(row) &&
+    (payAbove || firstDeduction >= 0 && index > firstDeduction) && ![gross, paid].some(value => same(Math.abs(row.value), value)));
+
   const proofs = [];
+  let calculation = null;
+  let explaining = null;
   let sumsMatch = false;
   let openRows = null;
   for (const [benefits, allowances, ...sets] of combinations(options)) {
@@ -144,6 +176,14 @@ export function proveAmounts(allRows, gross, paid, accepted = new Set()) {
     const [tax, pension, unemployment, union, other] = sets.map(sum);
     const known = tax + pension + unemployment + union + other;
     const needed = cash + allowances - paid;
+    const gap = Math.round((needed - known) * 100) / 100;
+    if (!calculation || Math.abs(gap) < Math.abs(calculation.gap)) {
+      calculation = { gross, benefits, allowances, paid, gap, left: candidates, deductions: DEDUCTIONS.map((kind, index) => ({ kind, amount: sum(sets[index]) })).filter(item => !same(item.amount, 0)) };
+    }
+    if (printed.deductions.every(value => [needed, needed - tax, tax + pension + unemployment].some(group => same(Math.abs(group), value)))) {
+      const found = rowsExplaining(candidates, gap);
+      if (found && (!explaining || found.length < explaining.rows.length)) explaining = { rows: found, tax };
+    }
 
     // Unknown rows are pay up to some row and deductions or additions after it.
     for (let split = 0; split <= unknown.length; split++) {
@@ -182,8 +222,15 @@ export function proveAmounts(allRows, gross, paid, accepted = new Set()) {
       }
     }
   }
+  // A few rows fit the difference to the cent. That can be chance, so the user is
+  // asked once, about every row whose meaning this decides.
+  if (!proofs.length && !sumsMatch && explaining) {
+    const open = candidates.filter(row => (row.kind === "unknown" || explaining.rows.includes(row)) && !accepted.has(row.label));
+    if (open.length) return { reason: "Laskelmassa on rivi, jonka merkitystä en tunnista", openRows: open };
+    proofs.push(explaining.tax);
+  }
   if (!proofs.length) {
-    return sumsMatch ? { reason: "Laskelmassa on rivi, jonka merkitystä en tunnista", openRows } : { reason: "Brutto, vähennykset ja maksettava summa eivät täsmää sentilleen" };
+    return sumsMatch ? { reason: "Laskelmassa on rivi, jonka merkitystä en tunnista", openRows } : { reason: "Brutto, vähennykset ja maksettava summa eivät täsmää sentilleen", calculation };
   }
   if (!proofs.every(tax => same(tax, proofs[0]))) return { reason: "Ennakonpidätyksen voi lukea kahdella tavalla" };
   return { withholding: of("withholding").length ? proofs[0] : null };

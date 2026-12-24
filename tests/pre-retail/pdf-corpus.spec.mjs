@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { cases } from "../payslip-corpus/cases.mjs";
-import { codedSlip, strangeRow } from "../payslip-corpus/coded.mjs";
+import { codedSlip, infoDeduction, strangeRow } from "../payslip-corpus/coded.mjs";
 import { rule } from "../payslip-corpus/expected.mjs";
 
 // Every file goes through the file input of the app, as when a person chooses it,
@@ -173,6 +173,45 @@ test("a strange row is asked about once and then remembered", async ({ page }) =
   const learned = JSON.stringify(await page.evaluate(async () => (await import("/storage.js")).getSetting("learnedLayoutProfiles:v1")));
   expect(learned).not.toMatch(/talkoopotti/i);
   expect(JSON.parse(learned)[0].rows).toHaveLength(1);
+});
+
+test("a deduction that looks like information is asked about once", async ({ page }) => {
+  await open(page);
+  const slip = month => codedSlip({ month, year: 20000 + 2500 * month, after: [infoDeduction] }).pdf();
+  expect(await importPdf(page, slip(4))).toBe("kysytty");
+  await expect(page.locator("#reviewIntro")).toContainText("Sairausvakuutusmaksu");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  for (const month of [5, 6]) expect(await importPdf(page, slip(month))).toBe("tallennettu");
+});
+
+test("sums that do not fit show the difference and are asked about once", async ({ page }) => {
+  await open(page);
+  const slip = (month, more) => codedSlip({ month, year: 20000 + 2500 * month, hidden: 4321, ...more });
+  expect(await importPdf(page, slip(4).pdf())).toBe("kysytty");
+  await expect(page.locator(".review-calculation")).toContainText(/selittämättä 43,21/);
+  await expect(page.locator(".review-calculation")).toContainText("Työeläkemaksu");
+  for (const width of [320, 360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 1300 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.PRE_RETAIL_EVIDENCE_DIR) await page.locator("#reviewSection").screenshot({ path: `${process.env.PRE_RETAIL_EVIDENCE_DIR}/ero-${width}.png` });
+  }
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  expect(await importPdf(page, slip(5, { hidden: 5000 }).pdf())).toBe("tallennettu");
+  const saved = (await records(page)).find(item => item.values.payDate === "2026-05-24");
+  expect(saved.values).toMatchObject(slip(5, { hidden: 5000 }).truth);
+  // Far too much is missing: asked again.
+  expect(await importPdf(page, slip(6, { hidden: 40000 }).pdf())).toBe("kysytty");
+});
+
+test("a corrected amount does not teach a payslip whose sums do not fit", async ({ page }) => {
+  await open(page);
+  expect(await importPdf(page, codedSlip({ month: 4, hidden: 4321 }).pdf())).toBe("kysytty");
+  await page.locator('#reviewGrid input[data-key="netPay"]').fill("1000,00");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  expect(await importPdf(page, codedSlip({ month: 5, year: 30000, hidden: 4321 }).pdf())).toBe("kysytty");
 });
 
 test("a corrected amount does not teach a strange row", async ({ page }) => {

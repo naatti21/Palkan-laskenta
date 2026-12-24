@@ -7,6 +7,7 @@ import { readDocument } from "../pdf-reader.js";
 import { proveAmounts } from "../payslip-proof.js";
 import { verifyPayslip } from "../payslip-verify.js";
 import { cases } from "./payslip-corpus/cases.mjs";
+import { codedSlip } from "./payslip-corpus/coded.mjs";
 import { toCsv } from "./payslip-corpus/expected.mjs";
 
 const folder = new URL("./payslip-corpus/", import.meta.url);
@@ -107,4 +108,47 @@ test("Vahvistettu rivi hyväksytään nimellä, mutta summien pitää yhä täsm
   const wrong = proveAmounts(rows, 3000, 2200.01, new Set(["vieras"]));
   assert.ok(wrong.reason);
   assert.equal(wrong.openRows, undefined);
+});
+
+test("Vähennys, jonka nimi näyttää tiedolta, kysytään kerran nimellä", () => {
+  const named = (kind, value, label) => ({ kind, value, label });
+  const rows = [named("unknown", 3000, "palkkiotyö"), row("taxable", 3000), row("withholding", -600), row("pension", -200)];
+  const slip = [...rows, named("info", -26.4, "sairausvakuutusmaksu"), named("info", 40, "lomasaldo")];
+  assert.deepEqual(proveAmounts(slip, 3000, 2173.6).openRows.map(item => item.label), ["sairausvakuutusmaksu"]);
+  assert.deepEqual(proveAmounts(slip, 3000, 2173.6, new Set(["sairausvakuutusmaksu"])), { withholding: 600 });
+  // One cent off is still not explained, also with a confirmed name.
+  assert.ok(proveAmounts(slip, 3000, 2173.61, new Set(["sairausvakuutusmaksu"])).calculation);
+  // A deduction and an information row, both with a strange name.
+  const two = [...rows, named("unknown", -10, "kerho"), named("unknown", 35.5, "lomatunnit")];
+  assert.deepEqual(proveAmounts(two, 3000, 2190).openRows.map(item => item.label), ["kerho", "lomatunnit"]);
+  assert.deepEqual(proveAmounts(two, 3000, 2190, new Set(["kerho", "lomatunnit"])), { withholding: 600 });
+});
+
+test("Selittämätön ero kerrotaan vähennyksineen", () => {
+  const rows = [row("taxable", 3000), row("withholding", -600), row("pension", -200)];
+  const { calculation } = proveAmounts(rows, 3000, 2150);
+  assert.equal(calculation.gap, 50);
+  assert.deepEqual(calculation.deductions, [{ kind: "withholding", amount: 600 }, { kind: "pension", amount: 200 }]);
+});
+
+test("Vahvistettu lukutapa hyväksyy vain selvästi nimetyt summat", async () => {
+  const read = async (options, confirmed) => {
+    const pdf = await getDocument({ data: new Uint8Array(codedSlip(options).pdf()), verbosity: 0 }).promise;
+    const layout = await readDocument(pdf, OPS);
+    return verifyPayslip(parsePayslip(layout.text, { layout }), layout, new Set(), confirmed);
+  };
+  const first = await read({ hidden: 4321 }, false);
+  assert.equal(first.verification.ok, false);
+  assert.equal(first.verification.rememberReading, true);
+  assert.equal(first.verification.calculation.gap, 43.21);
+  const next = await read({ hidden: 4321 }, true);
+  assert.equal(next.verification.ok, true);
+  const { truth } = codedSlip({ hidden: 4321 });
+  for (const key of ["grossPay", "netPay", "ytdTaxableIncome", "withholdingPeriod"]) assert.equal(next.fields[key].value, truth[key], key);
+  // Too much is missing, more is paid than earned, or the year's total is odd.
+  assert.equal((await read({ hidden: 30000 }, true)).verification.ok, false);
+  assert.equal((await read({ hidden: -60000 }, true)).verification.ok, false);
+  assert.equal((await read({ hidden: 4321, year: 1000 }, true)).verification.ok, false);
+  // Sums that fit need no confirmation and are not marked.
+  assert.equal((await read({}, true)).verification.trusted, false);
 });

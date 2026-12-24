@@ -11,7 +11,7 @@ PDF luetaan selaimessa. Mitään ei lähetetä palvelimelle.
 
 ## Milloin palkka tallentuu kysymättä
 
-Kaikkien näiden pitää täyttyä:
+Kaikkien näiden pitää täyttyä, ellei käyttäjä ole vahvistanut rakennetta (katso alla):
 
 - Brutto, luontoisedut, jokainen vähennys, verottomat korvaukset ja maksettava summa täsmäävät sentilleen. Myös rivit, joiden nimeä sovellus ei tunne, pitää saada selitetyksi.
 - Maksupäivä ja palkkakausi ovat yksiselitteiset ja sopivat toisiinsa.
@@ -21,6 +21,10 @@ Kaikkien näiden pitää täyttyä:
 Kun laskelmassa lukee ennakonpidätyksen alainen tulo, vähennysten yläpuolella saa olla myös pelkkiä tietorivejä, kunhan palkkarivit antavat yhteensä saman summan. Tietoriviltä näyttävä palkka, kuten "Arkipyhäkorvaus KTA", lasketaan mukaan, kun summa vaatii sen.
 
 Jos summat täsmäävät ja vain rivin nimi on vieras, sovellus kysyy sen kerran. Kun käyttäjä tallentaa luvut muuttamatta niitä, rivin nimen tiiviste jää muistiin tälle laskelman rakenteelle. Seuraava samanlainen laskelma tallentuu kysymättä. Summat tarkistetaan silti joka kerta, ja uudesta rivistä kysytään.
+
+Sama koskee vähennystä, jonka nimi näyttää tiedolta, kuten "Sairausvakuutusmaksu", ja laskelmaa, jossa on sekä vieras vähennys että tietorivi. Sovellus etsii enintään neljä riviä, jotka selittävät eron sentilleen, ja kysyy ne kerran.
+
+Jos mikään rivi ei selitä eroa, tarkistus näyttää laskun: bruton, löydetyt vähennykset, maksettavan, eron ja rivit, joita ei laskettu mukaan. Kun käyttäjä tallentaa luvut muuttamatta niitä, sovellus muistaa sen tälle rakenteelle. Seuraava laskelma tallentuu silloin kysymättä, vaikka summat eivät täsmää, jos kaikki nämä toteutuvat: veronalainen palkka ja vuoden kertymä on nimetty selvästi, maksettava on painettu vähintään kahdesti samana, ennakonpidätys löytyy ja muita vähennyksiä on enintään 15 % brutosta.
 
 Muuten sovellus pyytää vahvistamaan vain avoimet kentät. Jokaisen kohdalla näkyy syy ja PDF:n rivi, jolta luku on luettu. Riviä ei tallenneta.
 
@@ -34,7 +38,7 @@ Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tar
 | --- | --- | --- |
 | Aito palkkaohjelman PDF | 0 | Mistään ohjelmasta ei löytynyt julkista, keksityillä tiedoilla tehtyä PDF:ää repoon |
 | Julkinen mallikuva | 8 | Rakenne ja luvut kirjoitettu kuvasta tai ohjeesta, PDF tehty itse |
-| Itse tehty | 376 | Kymmenen rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
+| Itse tehty | 379 | Kymmenen rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
 | Teemun testipaketti | 36 | Keksityt PDF:t kansiossa `package/`, lisäksi salasanalla suojattu tiedosto |
 
 Mallien lähteet:
