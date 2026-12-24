@@ -31,7 +31,7 @@ const inputs = {
     "pdf-reader.js", "payslip-layout.js", "payslip-proof.js", "payslip-verify.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
     "beta-salary-comparison.mjs", "icon-192.png", "icon-512.png",
     "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
-    "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/demo-data.mjs",
+    "pre-retail/update.mjs", "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/demo-data.mjs",
     "experiments/year-planner/index.html"
   ].map(path => [path, path])),
   "index.html": "pre-retail/index.html",

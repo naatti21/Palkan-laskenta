@@ -37,6 +37,7 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 
 ## Technical findings
 
+- A new service worker waits while any tab of the app is open; a reload keeps the old version (Teemu's phone, 2026-12-24). `pre-retail/update.mjs` offers a "Päivitä" button. Versions before it still need every tab closed once.
 - `prepare-pdfjs.mjs` copies the legacy build of pdf.js. The modern one needs functions such as `Map.getOrInsertComputed` that year-old browsers lack; the CI browser is older than the one in the cloud container.
 - CI once timed out before any test because apt's mirror did not answer during `playwright install --with-deps`. `scripts/install-browser.sh` limits each attempt and retries.
 - Text fixtures in `tests/fixtures/` are extracts without all deductions, so as PDFs they go to review on purpose.

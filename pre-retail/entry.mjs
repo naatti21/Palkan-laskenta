@@ -3,6 +3,7 @@ import { installCompact } from "./beta-compact.mjs";
 import { renderCalendar } from "./beta-ledger.mjs";
 import { installNavigation } from "./pre-retail-navigation.mjs";
 import { installForecastTopic } from "./pre-retail-forecast.mjs";
+import { installUpdateNotice } from "./pre-retail/update.mjs";
 import { installHome, installProductTools, prepareDemo } from "./pre-retail/home.mjs";
 
 const error = document.getElementById("retailSystemError");
@@ -45,6 +46,7 @@ async function start() {
       first?.focus();
     }
   });
+  installUpdateNotice();
   await prepareDemo();
   await import("./app.js");
   // Never accept a tap or a file before the shared module binds its handlers.

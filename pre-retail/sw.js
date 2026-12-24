@@ -20,6 +20,11 @@ self.addEventListener("activate", event => {
     .then(() => self.clients.claim()));
 });
 
+// The user tapped "Päivitä": take over without waiting for every tab to close.
+self.addEventListener("message", event => {
+  if (event.data === "retail-update") event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
