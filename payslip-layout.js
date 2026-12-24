@@ -598,28 +598,30 @@ function rowsToProve(facts, gross, paid) {
   const alone = !table.some(o => o.key === "unknown");
   const rows = [];
   for (const o of inPeriod) {
+    let kind = o.key;
     if (o.key === "paid" || o.key === "net") continue;
     if (o.rate != null && !near(gross * o.rate / 100, Math.abs(o.value), 0.02)) return null;
     if (o.key === "unknown") {
       if (o.sentence) continue;
       const basis = PAY_BASIS_RE.test(o.label) && (alone || table.some(other => near(other.x1, o.x1, 4) || near(other.x0, o.x0, 2)));
-      if (isInfo(o) && !basis) continue;
+      if (isInfo(o) && !basis) kind = "info";
     }
-    rows.push({ kind: o.key, value: o.value, total: o.total, label: o.label, page: o.page });
+    rows.push({ kind, value: o.value, total: o.total, label: o.label, page: o.page, text: o.text });
   }
   return rows;
 }
 
 // Tries to prove a gross and a paid amount from every other amount.
-function prove(facts, gross, paid) {
+function prove(facts, gross, paid, accepted) {
   // A row that could not be read may hide a deduction, so nothing is proven.
   const unread = [...facts.ambiguous].some(key => !["paid", "net"].includes(key));
   const rows = unread ? null : rowsToProve(facts, gross, paid);
-  return rows ? proveAmounts(rows, gross, paid) : { reason: "Yhdellä rivillä on useita lukuja, joiden merkitys jäi auki" };
+  return rows ? proveAmounts(rows, gross, paid, accepted) : { reason: "Yhdellä rivillä on useita lukuja, joiden merkitys jäi auki" };
 }
 
 // Returns the fields this reader found. Each has a value, a confidence and the
-// source shown to the user. `known` can hold amounts that the user has taught.
+// source shown to the user. `known` can hold amounts and row names (a Set) that the
+// user has taught.
 export function readLayout(layout, known = {}) {
   const facts = readFacts(layout);
   const { observations, dates, ambiguous, payDates, payDate, periods } = facts;
@@ -642,7 +644,7 @@ export function readLayout(layout, known = {}) {
   // Money paid out alone does not tell the taxable amount.
   const proof = gross == null || net == null ? { reason: gross == null ? "Kauden bruttopalkkaa ei löytynyt yksiselitteisesti" : "Maksettavaa summaa ei löytynyt yksiselitteisesti" } :
     grossKey === "cash" ? { reason: "Laskelmassa on vain rahapalkka, ei veronalaista palkkaa" } :
-    FOREIGN_MONEY_RE.test(layout.text) ? { reason: "Summat voivat olla muussa valuutassa kuin eurossa" } : prove(facts, gross, net);
+    FOREIGN_MONEY_RE.test(layout.text) ? { reason: "Summat voivat olla muussa valuutassa kuin eurossa" } : prove(facts, gross, net, known.rows);
   const verified = !proof.reason;
 
   const ytdKey = ["taxable", grossKey, "gross", "cash"].find(key => key && ytd(key).length) ?? null;
@@ -696,6 +698,6 @@ export function readLayout(layout, known = {}) {
   const evidence = { payDate: dates.payDateAt, payPeriodStart: dates.periodAt, payPeriodEnd: dates.periodAt, grossPay: at("period", grossKey), netPay: at("period", netKey),
     ytdTaxableIncome: at(ytdKey ? "ytd" : "running", ytdKey ?? "taxable"), withholdingPeriod: at("period", "withholding"), withholdingYtd: at("ytd", "withholding") };
   const periodVerified = periods.length === 1 && periodOk;
-  return { fields, verified, reason: proof.reason ?? null, looksLikePayslip, signals, netUnclear, withholdingParts, evidence,
+  return { fields, verified, reason: proof.reason ?? null, openRows: proof.openRows ?? [], looksLikePayslip, signals, netUnclear, withholdingParts, evidence,
     periodVerified, payDateVerified: payDate != null && payDateOk, ytdVerified: ytdSafe, ytdPlausible };
 }

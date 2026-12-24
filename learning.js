@@ -130,6 +130,18 @@ export function sanitizeMappings(mappings) {
   }).filter(Boolean);
 }
 
+// A pay row the app does not know, such as an employer's own supplement. Only a
+// hash of its name is kept, like for the fields, and never its amount.
+export function sanitizeRowNames(rows) {
+  if (!Array.isArray(rows)) return [];
+  return [...new Set(rows.filter(value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value)).map(value => value.toLowerCase()))].slice(-60);
+}
+
+export async function rowNameHash(name) {
+  const label = safeLabelText(name);
+  return label ? sha256(`row:${label}`) : null;
+}
+
 export function mergeMappingUpdates(existing, updates) {
   const merged = sanitizeMappings(existing);
   for (const update of sanitizeMappings(updates)) {

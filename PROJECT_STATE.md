@@ -1,6 +1,6 @@
 # PROJECT_STATE: Palkka (palkan-laskenta)
 
-Updated: 2026-12-22 · Rules: `AGENTS.md`, `SECURITY.md`
+Updated: 2026-12-24 · Rules: `AGENTS.md`, `SECURITY.md`
 
 ## What it is
 
@@ -26,6 +26,8 @@ Laskuri with one headline A/B/C chart and the answer first, steps 1–5 below (#
 Commercial look (2026-12-22, PR from `claude/project-thread-r6bsu0`): `pre-retail/home.mjs` replaces the compact view's opening blocks on Seuranta (latest pay, next payday estimate, year chart); figures come from the pure `home-model.mjs`. `product.css` and `planner-product.css` load last and hold the visual language. Example mode uses its own database `palkka-pwa-demo`, chosen in `storage.js` by a per-tab flag; import, restore and delete are hidden there. CSV export: `csv.mjs`. The 2027 tax card reminder has fixed dates from vero.fi: check the source before adding another year.
 
 PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads columns, label-above-value boxes and Finnish/Swedish/English labels. `payslip-verify.js` is the common check for every reader, also the old one and the learned labels: gross, every deduction (also unknown rows) and the paid amount must add up to the cent, dates must be unambiguous and the year total must be labelled as such. Otherwise only the open fields are asked, with the row of the PDF. The invented corpus in `tests/payslip-corpus/` has its right answers in `expected.csv` and runs through the real file input in `tests/pre-retail/pdf-corpus.spec.mjs`. See `docs/pdf-tuonti.md`.
+
+Learning rows (2026-12-24): a payslip whose sums fit but has a row with a strange name is asked once. Saving it unchanged stores a hash of the row name in the learned profile (`rows`), and `proveAmounts(..., accepted)` skips it next time. Pay rows that look like information (KTA, keskituntiansio, lomapäivät) count when the taxable pay needs them.
 
 ## Known issues and open work
 

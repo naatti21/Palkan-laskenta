@@ -101,7 +101,7 @@ test("diagnostic panel exposes unknown source and overlapping periods without cl
   await diag.locator("summary").click();
   await expect(diag).toContainText("2 ristiriitaista");
   await expect(diag).toContainText("ilman tulolähdettä");
-  await expect(diag).toContainText("YTD-havainto");
+  await expect(diag).toContainText("Palkkalaskelman vuosikertymä");
   await expect(page.locator("#taxCardRemaining")).toContainText("Ei luotettavaa kertymää");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

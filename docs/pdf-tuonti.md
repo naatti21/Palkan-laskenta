@@ -18,6 +18,10 @@ Kaikkien näiden pitää täyttyä:
 - Vuoden veronalainen kertymä on nimetty vuoden kertymäksi. Pelkkä "Kertymä", rahapalkan kertymä ja tammikuussa poikkeuksellisen suuri summa kysytään.
 - Summat ovat euroja, eikä sivu ole skannattu.
 
+Kun laskelmassa lukee ennakonpidätyksen alainen tulo, vähennysten yläpuolella saa olla myös pelkkiä tietorivejä, kunhan palkkarivit antavat yhteensä saman summan. Tietoriviltä näyttävä palkka, kuten "Arkipyhäkorvaus KTA", lasketaan mukaan, kun summa vaatii sen.
+
+Jos summat täsmäävät ja vain rivin nimi on vieras, sovellus kysyy sen kerran. Kun käyttäjä tallentaa luvut muuttamatta niitä, rivin nimen tiiviste jää muistiin tälle laskelman rakenteelle. Seuraava samanlainen laskelma tallentuu kysymättä. Summat tarkistetaan silti joka kerta, ja uudesta rivistä kysytään.
+
 Muuten sovellus pyytää vahvistamaan vain avoimet kentät. Jokaisen kohdalla näkyy syy ja PDF:n rivi, jolta luku on luettu. Riviä ei tallenneta.
 
 Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tarkistetaan nimike ja järkevyys. Jos palkkaohjelma on itse painanut väärän kertymän oikealla nimellä, sovellus ei huomaa sitä.
@@ -30,7 +34,7 @@ Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tar
 | --- | --- | --- |
 | Aito palkkaohjelman PDF | 0 | Mistään ohjelmasta ei löytynyt julkista, keksityillä tiedoilla tehtyä PDF:ää repoon |
 | Julkinen mallikuva | 8 | Rakenne ja luvut kirjoitettu kuvasta tai ohjeesta, PDF tehty itse |
-| Itse tehty | 368 | Yhdeksän rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
+| Itse tehty | 376 | Kymmenen rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
 | Teemun testipaketti | 36 | Keksityt PDF:t kansiossa `package/`, lisäksi salasanalla suojattu tiedosto |
 
 Mallien lähteet:

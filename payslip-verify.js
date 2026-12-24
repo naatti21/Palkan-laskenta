@@ -28,6 +28,13 @@ function legacyProof(parsed, text) {
   return { withholding: -tax };
 }
 
+// The names of the rows that keep this payslip from being proven.
+export function strangeRows(parsed, layout) {
+  if (layout.scanned || parsed.sourceProfile?.startsWith("legacy-table")) return [];
+  const known = { gross: parsed.fields.grossPay?.value ?? null, net: parsed.fields.netPay?.value ?? null };
+  return readLayout(layout, known).openRows.map(row => row.label);
+}
+
 function printedAmounts(text) {
   return new Set([...text.matchAll(/(?<![\d,])(?:\d{1,3}(?: \d{3})+|\d+)(?:,\d+)?/g)].map(match => Number(match[0].replace(/ /g, "").replace(",", ".")).toFixed(2)));
 }
@@ -42,13 +49,14 @@ function rowAddsUp({ quantity, unitPrice, amount }) {
 
 // Changes `parsed`: open values get a lower confidence, so that the review shows
 // them, and a side value that cannot be proven is left out. Adds
-// parsed.verification = { ok, open, reason } and parsed.evidence.
-export function verifyPayslip(parsed, layout) {
+// parsed.verification = { ok, open, reason, openRows } and parsed.evidence. When
+// openRows is not empty, the sums fit and only the names of those rows are strange.
+export function verifyPayslip(parsed, layout, acceptedRows = new Set()) {
   const { fields } = parsed;
   const value = key => fields[key]?.value ?? null;
   const taught = key => fields[key]?.source === TAUGHT;
   const legacy = parsed.sourceProfile?.startsWith("legacy-table");
-  const found = readLayout(layout, { gross: value("grossPay"), net: value("netPay") });
+  const found = readLayout(layout, { gross: value("grossPay"), net: value("netPay"), rows: acceptedRows });
   const proof = legacy ? legacyProof(parsed, layout.text) : { reason: found.reason, withholding: found.fields.withholdingPeriod?.value == null ? null : -found.fields.withholdingPeriod.value };
   const proven = !proof.reason && !layout.scanned;
 
@@ -68,6 +76,7 @@ export function verifyPayslip(parsed, layout) {
   // Of several amounts the one beside "Maksetaan" is offered first.
   if (fields.netPay?.conflict && fields.netPay.candidates?.includes(found.fields.netPay?.value)) fields.netPay = { ...fields.netPay, value: found.fields.netPay.value };
   const open = CORE.filter(key => value(key) == null || layout.scanned || !passes[key]);
+  const openRows = legacy || layout.scanned ? [] : found.openRows.map(({ label, text, page }) => ({ label, text, page }));
   const reason = layout.scanned ? "Teksti on tunnistettu kuvasta, joten numeroissa voi olla virhe" : proof.reason ?? null;
   for (const key of open) {
     const meta = fields[key] ?? { value: null, source: null };
@@ -119,6 +128,6 @@ export function verifyPayslip(parsed, layout) {
   parsed.notices = validate(fields);
   parsed.warnings = parsed.notices.map(notice => notice.message);
   parsed.evidence = found.evidence;
-  parsed.verification = { ok, open, reason };
+  parsed.verification = { ok, open, reason, openRows };
   return parsed;
 }
