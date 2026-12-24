@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { cases } from "../payslip-corpus/cases.mjs";
+import { codedSlip, strangeRow } from "../payslip-corpus/coded.mjs";
 import { rule } from "../payslip-corpus/expected.mjs";
 
 // Every file goes through the file input of the app, as when a person chooses it,
@@ -15,7 +16,7 @@ const REQUIRED = ["payDate", "payPeriodStart", "payPeriodEnd", "grossPay", "netP
 
 // The least number of files each group has to save without a question. Asking more
 // often is safe but makes the app worse, so it is noticed here.
-const LEAST_SAVED = { malli: 2, rakenne: 160, kieli: 30, rahamuoto: 56, vertailu: 2, riski: 1, testipaketti: 19 };
+const LEAST_SAVED = { malli: 2, rakenne: 160, kieli: 30, rahamuoto: 56, vertailu: 2, riski: 1, koodirivit: 6, testipaketti: 19 };
 
 const records = page => page.evaluate(async () => (await import("/storage.js")).getAllRecords());
 
@@ -146,6 +147,41 @@ test("the same pay in another file does not become a second pay", async ({ page 
   // The same file again.
   if (await importPdf(page, await packageFile("01_academy_monthly.pdf")) === "kysytty") await answer();
   expect(await records(page)).toHaveLength(1);
+});
+
+test("a strange row is asked about once and then remembered", async ({ page }) => {
+  await open(page);
+  const slip = (month, rows, more) => codedSlip({ month, year: 20000 + 2500 * month, after: rows, ...more }).pdf();
+  expect(await importPdf(page, slip(4, [strangeRow]))).toBe("kysytty");
+  await expect(page.locator("#reviewIntro")).toContainText("Talkoopotti");
+  if (process.env.PRE_RETAIL_EVIDENCE_DIR) for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.locator("#reviewSection").screenshot({ path: `${process.env.PRE_RETAIL_EVIDENCE_DIR}/vieras-rivi-${width}.png` });
+  }
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  expect(await importPdf(page, slip(5, [["90100 Talkoopotti", 15, false]]))).toBe("tallennettu");
+
+  // A row with another name, and sums that do not fit, are still asked.
+  expect(await importPdf(page, slip(6, [strangeRow, ["90200 Vieras", 7, false]]))).toBe("kysytty");
+  await expect(page.locator("#reviewIntro")).toContainText("Vieras");
+  await expect(page.locator("#reviewIntro")).not.toContainText("Talkoopotti");
+  expect(await importPdf(page, slip(6, [strangeRow], { error: 1 }))).toBe("kysytty");
+  expect(await records(page)).toHaveLength(2);
+
+  // Only a hash of the name is stored.
+  const learned = JSON.stringify(await page.evaluate(async () => (await import("/storage.js")).getSetting("learnedLayoutProfiles:v1")));
+  expect(learned).not.toMatch(/talkoopotti/i);
+  expect(JSON.parse(learned)[0].rows).toHaveLength(1);
+});
+
+test("a corrected amount does not teach a strange row", async ({ page }) => {
+  await open(page);
+  expect(await importPdf(page, codedSlip({ month: 4, after: [strangeRow] }).pdf())).toBe("kysytty");
+  await page.locator('#reviewGrid input[data-key="netPay"]').fill("1000,00");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  expect(await importPdf(page, codedSlip({ month: 5, year: 30000, after: [strangeRow] }).pdf())).toBe("kysytty");
 });
 
 test("the review shows only the open fields and the row of the PDF", async ({ page }) => {

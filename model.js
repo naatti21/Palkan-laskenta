@@ -1,3 +1,5 @@
+import { sanitizeRowNames } from "./learning.js";
+
 export const RECORD_SCHEMA_VERSION = 3;
 export const BACKUP_SCHEMA_VERSION = 4;
 
@@ -183,6 +185,7 @@ function safeLearnedProfiles(profiles) {
       confirmations: Math.max(0, Math.min(999, Number(profile?.confirmations) || 0)),
       autoParses: Math.max(0, Math.min(9999, Number(profile?.autoParses) || 0)),
       mappings: safeLearnedMappings(profile?.mappings),
+      rows: sanitizeRowNames(profile?.rows),
       sourceProfile: safeText(profile?.sourceProfile, 80) || "learned-local",
       firstSeenAt: safeText(profile?.firstSeenAt, 40) || null,
       lastSeenAt: safeText(profile?.lastSeenAt, 40) || null

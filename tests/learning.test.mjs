@@ -4,7 +4,9 @@ import {
   applyLearnedMappings,
   learnMappingsFromCorrections,
   mergeMappingUpdates,
-  sanitizeMappings
+  rowNameHash,
+  sanitizeMappings,
+  sanitizeRowNames
 } from "../learning.js";
 
 const first = `PALKKAERITTELY
@@ -105,4 +107,12 @@ test("mapping-sanitointi pudottaa raakatekstin ja kelvottomat selectorit", () =>
   assert.equal(safe.length, 1);
   assert.deepEqual(safe[0].selectors, ["a".repeat(64)]);
   assert.equal(JSON.stringify(safe).includes("EI SAA SÄILYÄ"), false);
+});
+
+test("vieraasta rivistä muistetaan vain nimen tiiviste", async () => {
+  const hash = await rowNameHash("henkilöstökerho");
+  assert.match(hash, /^[a-f0-9]{64}$/);
+  assert.notEqual(hash, await rowNameHash("lainalyhennys"));
+  assert.deepEqual(sanitizeRowNames([hash, hash.toUpperCase(), "henkilöstökerho", 12, null]), [hash]);
+  assert.deepEqual(sanitizeRowNames("henkilöstökerho"), []);
 });

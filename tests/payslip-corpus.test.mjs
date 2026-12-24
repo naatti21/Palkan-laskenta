@@ -81,3 +81,30 @@ test("Samansuuruinen vieras rivi ei katoa toistona", () => {
   const repeated = [...rows, named("other", -100, "ulosotto"), named("other", -100, "ulosotto")];
   assert.deepEqual(proveAmounts(repeated, 3000, 2100), { withholding: 600 });
 });
+
+test("Palkkarivi, joka näyttää tiedolta, selittyy vain sentilleen", () => {
+  const named = (kind, value, label) => ({ kind, value, label });
+  const slip = (pay, top = "taxable") => [...pay, named(top, 3000, "ennakonpidätyksen alainen tulo"), row("withholding", -600), row("pension", -200)];
+  const month = named("unknown", 2800, "palkkiotyö");
+  const mixed = [month, named("info", 200, "arkipyhäkorvaus kta"), named("unknown", 80, "säännöllinen työaika"), named("info", 25.07, "kta")];
+  const move = rows => [...rows.filter(item => item.kind === "taxable"), ...rows.filter(item => item.kind !== "taxable")];
+  assert.deepEqual(proveAmounts(slip(mixed), 3000, 2200), { withholding: 600 });
+  assert.ok(proveAmounts(slip([named("unknown", 2800.01, "palkkiotyö"), ...mixed.slice(1)]), 3000, 2200).reason);
+  // "Bruttopalkka" can also be money without benefits, so the rows are still asked.
+  assert.ok(proveAmounts(slip(mixed, "gross"), 3000, 2200).reason);
+  // Where the total is printed does not matter, a row after the deductions does.
+  assert.deepEqual(proveAmounts(move(slip(mixed)), 3000, 2200), { withholding: 600 });
+  assert.ok(proveAmounts([...slip(mixed), named("unknown", 12, "vieras")], 3000, 2200).reason);
+});
+
+test("Vahvistettu rivi hyväksytään nimellä, mutta summien pitää yhä täsmätä", () => {
+  const named = (value, label) => ({ kind: "unknown", value, label });
+  const rows = [named(3000, "kuukausipalkka"), row("taxable", 3000), row("withholding", -600), row("pension", -200), named(12, "vieras")];
+  const asked = proveAmounts(rows, 3000, 2200);
+  assert.deepEqual(asked.openRows.map(item => item.label), ["vieras"]);
+  assert.deepEqual(proveAmounts(rows, 3000, 2200, new Set(["vieras"])), { withholding: 600 });
+  assert.ok(proveAmounts(rows, 3000, 2200, new Set(["muu"])).reason);
+  const wrong = proveAmounts(rows, 3000, 2200.01, new Set(["vieras"]));
+  assert.ok(wrong.reason);
+  assert.equal(wrong.openRows, undefined);
+});

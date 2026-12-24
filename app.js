@@ -4,12 +4,14 @@ import { forecastTaxCardLimit } from "./taxcard-forecast.js";
 import { initInsightsUi, renderInsightsUi } from "./insights-ui.js";
 import {initScenarioUi,renderScenarioUi} from "./scenario-ui.js";
 import { parsePayslip, validate } from "./parser.js";
-import { verifyPayslip } from "./payslip-verify.js";
+import { strangeRows, verifyPayslip } from "./payslip-verify.js";
 import {
   applyLearnedMappings,
   learnMappingsFromCorrections,
   mergeMappingUpdates,
-  sanitizeMappings
+  rowNameHash,
+  sanitizeMappings,
+  sanitizeRowNames
 } from "./learning.js";
 import {
   VALUE_KEYS,
@@ -79,11 +81,11 @@ const fieldLabels = {
   payDate: "Maksupäivä",
   grossPay: "Brutto / veronalainen palkka",
   netPay: "Netto",
-  ytdTaxableIncome: "Veronalainen YTD",
+  ytdTaxableIncome: "Veronalainen vuosikertymä",
   previousYearTaxableIncome: "Edellisen vuoden veronalainen",
   taxCardAccumulatedIncome: "Verokortin kertymä",
   withholdingPeriod: "Ennakonpidätys / jakso",
-  withholdingYtd: "Ennakonpidätys YTD",
+  withholdingYtd: "Ennakonpidätys vuoden alusta",
   taxRate: "Perusprosentti",
   taxLimit: "Tuloraja",
   additionalRate: "Lisäprosentti",
@@ -179,6 +181,7 @@ async function setLearnedProfiles(profiles) {
     confirmations: Math.max(0, Math.min(999, Number(profile.confirmations) || 0)),
     autoParses: Math.max(0, Math.min(9999, Number(profile.autoParses) || 0)),
     mappings: sanitizeMappings(profile.mappings),
+    rows: sanitizeRowNames(profile.rows),
     sourceProfile: String(profile.sourceProfile || "learned-local").slice(0, 80),
     firstSeenAt: profile.firstSeenAt || null,
     lastSeenAt: profile.lastSeenAt || null
@@ -233,7 +236,27 @@ async function applyProfileMappings(parsed, rawText, profile) {
   return { parsed, appliedFields };
 }
 
-async function rememberCurrentStructure({ confirmed = false, autoParsed = false, mappingUpdates = [] } = {}) {
+// The names of strange rows that were confirmed on an earlier payslip of this
+// structure. A name that is new is asked about once.
+async function confirmedRows(parsed, layout, profile) {
+  const accepted = new Set();
+  if (!profile?.rows?.length) return accepted;
+  for (const label of strangeRows(parsed, layout)) {
+    if (profile.rows.includes(await rowNameHash(label))) accepted.add(label);
+  }
+  return accepted;
+}
+
+// The user saved the amounts as they were read, and the sums fit without the
+// strange rows. So the same names need no question on the next payslip.
+async function rowsToRemember(corrections) {
+  const amounts = ["grossPay", "netPay", "ytdTaxableIncome", "withholdingPeriod"];
+  if (currentRecord || amounts.some(key => corrections?.[key])) return [];
+  const names = await Promise.all((currentParsed?.verification?.openRows || []).map(row => rowNameHash(row.label)));
+  return names.filter(Boolean);
+}
+
+async function rememberCurrentStructure({ confirmed = false, autoParsed = false, mappingUpdates = [], rows = [] } = {}) {
   const signals = normalizedSignals(currentParsed?.structureSignals);
   if (signals.length < 3) return null;
   const profiles = await getLearnedProfiles();
@@ -249,6 +272,7 @@ async function rememberCurrentStructure({ confirmed = false, autoParsed = false,
       confirmations: (previous.confirmations || 0) + (confirmed ? 1 : 0),
       autoParses: (previous.autoParses || 0) + (autoParsed ? 1 : 0),
       mappings: mergeMappingUpdates(previous.mappings, mappingUpdates),
+      rows: sanitizeRowNames([...(previous.rows || []), ...rows]),
       lastSeenAt: now
     };
     profiles[existingIndex] = profile;
@@ -260,6 +284,7 @@ async function rememberCurrentStructure({ confirmed = false, autoParsed = false,
       confirmations: confirmed ? 1 : 0,
       autoParses: autoParsed ? 1 : 0,
       mappings: sanitizeMappings(mappingUpdates),
+      rows: sanitizeRowNames(rows),
       sourceProfile: currentParsed?.sourceProfile || "learned-local",
       firstSeenAt: now,
       lastSeenAt: now
@@ -284,6 +309,7 @@ async function mergeLearnedProfiles(incoming) {
         confirmations: Math.max(profiles[i].confirmations || 0, item.confirmations || 0),
         autoParses: Math.max(profiles[i].autoParses || 0, item.autoParses || 0),
         mappings: mergeMappingUpdates(profiles[i].mappings, item.mappings),
+        rows: sanitizeRowNames([...(profiles[i].rows || []), ...(item.rows || [])]),
         lastSeenAt: profiles[i].lastSeenAt || item.lastSeenAt || null
       };
     } else profiles.push(item);
@@ -391,7 +417,7 @@ function renderSuccess(record, mergedDuplicate = false) {
     ["Maksupäivä", fmtDate(valueOf(record, "payDate"))],
     ["Brutto", fmtMoney(valueOf(record, "grossPay"))],
     ["Netto", fmtMoney(valueOf(record, "netPay"))],
-    ["YTD", fmtMoney(valueOf(record, "ytdTaxableIncome"))]
+    ["Vuosikertymä", fmtMoney(valueOf(record, "ytdTaxableIncome"))]
   ];
   for (const [label, value] of rows) {
     const row = document.createElement("div");
@@ -459,6 +485,9 @@ function renderReview(parsed, keys = null, manual = false) {
   el("reviewTitle").textContent = manual ? "Täytä palkkalaskelman ydintiedot" : isPartial ? "Tarkista vain nämä kohdat" : "Muokkaa tietoja";
   if (manual && currentParsed?.structureSignals?.length >= 3) {
     el("reviewIntro").textContent = "Tämä palkkalaskelman rakenne on uusi. Täytä ydintiedot kerran. Sovellus muistaa vain rakenteen tunnisteet tällä laitteella — ei nimeä, työnantajaa, henkilötunnusta tai PDF:n raakatekstiä. Epävarmat arvot kysytään jatkossakin.";
+  } else if (isPartial && parsed.verification?.openRows?.length) {
+    const names = [...new Set(parsed.verification.openRows.map(row => `”${row.text.slice(0, 60)}”`))].slice(0, 3).join(", ");
+    el("reviewIntro").textContent = `Brutto, vähennykset ja maksettava summa täsmäävät sentilleen. En vain tunnista kaikkia rivejä: ${names}. Jos luvut ovat oikein, paina Tallenna. Muistan rivit seuraavissa laskelmissa.`;
   } else if (currentLearnedProfile && isPartial) {
     el("reviewIntro").textContent = "Tunnistan tämän aiemmin vahvistetuksi rakenteeksi, mutta nämä arvot jäivät epävarmoiksi. Tarkista vain näkyvät kohdat.";
   } else {
@@ -676,7 +705,7 @@ function renderBetaYearProgress(records) {
   if (goal === null) {
     headline.textContent = "Aseta oma tulotavoite";
     status.textContent = actual === null ? "Ei luotettavaa veronalaista vuosikertymää." :
-      "Kertyneet veronalaiset ansiot " + fmtMoney(actual) + " (palkkalaskelman YTD).";
+      "Kertyneet veronalaiset ansiot " + fmtMoney(actual) + " (palkkalaskelman vuosikertymä).";
   } else if (actual === null) {
     headline.textContent = "Tavoite " + fmtMoney(goal);
     status.textContent = info.conflictingRecords ? "Ristiriitaiset palkkatiedot: toteumaa ei verrata tavoitteeseen." :
@@ -685,8 +714,8 @@ function renderBetaYearProgress(records) {
     headline.textContent = fmtMoney(actual) + " / " + fmtMoney(goal);
     const difference = goal - actual;
     status.textContent = difference >= 0
-      ? "Palkkalaskelman YTD " + fmtMoney(actual) + ". Tavoitteesta jäljellä " + fmtMoney(difference) + "."
-      : "Palkkalaskelman YTD " + fmtMoney(actual) + ". Oma tavoite ylittynyt " + fmtMoney(-difference) + ".";
+      ? "Palkkalaskelman vuosikertymä " + fmtMoney(actual) + ". Tavoitteesta jäljellä " + fmtMoney(difference) + "."
+      : "Palkkalaskelman vuosikertymä " + fmtMoney(actual) + ". Oma tavoite ylittynyt " + fmtMoney(-difference) + ".";
   }
   if (!info.sourceScope.comparable && info.payslips && !info.conflictingRecords)
     status.textContent = "Koko vuoden kertymä on vahvistamatta. Tuotu brutto yhteensä " + fmtMoney(info.totalGross) + ".";
@@ -745,7 +774,7 @@ function renderIncomeSourceDiagnostics(records) {
   if (evidence.multipleSources) {
     const warning = document.createElement("p");
     warning.className = "source-diagnostics-warning";
-    warning.textContent = "Usean työnantajan YTD- tai korttikertymiä ei voi laskea yhteen koko verokortin käytöksi.";
+    warning.textContent = "Usean työnantajan vuosi- tai korttikertymiä ei voi laskea yhteen koko verokortin käytöksi.";
     host.append(warning);
   }
   for (const source of evidence.sources) {
@@ -759,7 +788,7 @@ function renderIncomeSourceDiagnostics(records) {
       const observation = document.createElement("p");
       const values = [
         "Viimeisin vahvistettu " + fmtDate(source.lastPayDate),
-        "Palkkalaskelman YTD-havainto " + fmtMoney(source.ytdObservation),
+        "Palkkalaskelman vuosikertymä " + fmtMoney(source.ytdObservation),
         "Kortin kertymähavainto " + fmtMoney(source.cardObservation),
         "Tulorajahavainto " + fmtMoney(source.taxLimitObservation)
       ];
@@ -902,7 +931,7 @@ function renderDashboard(records) {
   dash.replaceChildren();
   secondaryDash?.replaceChildren();
   const betaPrimary = secondaryDash
-    ? new Set(["Netto", "Veronalainen YTD"])
+    ? new Set(["Netto", "Veronalainen vuosikertymä"])
     : null;
   const overall = el("overallLight");
   renderBetaDashboardTrend(records);
@@ -964,7 +993,7 @@ function renderDashboard(records) {
     ["Viimeisin maksupäivä", fmtDate(valueOf(latest, "payDate"))],
     ["Brutto", fmtMoney(paidOnLastDate("grossPay"))],
     ["Netto", fmtMoney(paidOnLastDate("netPay"))],
-    ["Veronalainen YTD", fmtMoney(ambiguous ? null : valueOf(latest, "ytdTaxableIncome"))],
+    ["Veronalainen vuosikertymä", fmtMoney(ambiguous ? null : valueOf(latest, "ytdTaxableIncome"))],
     ["Verokortin kertymä", fmtMoney(!cardKnown ? null : valueOf(latest, "taxCardAccumulatedIncome"))],
     ["Tuloraja", fmtMoney(!cardKnown ? null : valueOf(latest, "taxLimit"))],
     ["Tulorajaa jäljellä", fmtMoney(remaining)],
@@ -975,7 +1004,7 @@ function renderDashboard(records) {
   // One distinct question per Beta surface. Verokortin remaining balance, percentage
   // and forecast are all in the dedicated tax-card panel, never duplicated in KPIs.
   // Production retains all of its original metrics until separately audited.
-  const primaryOrder = ["Netto", "Veronalainen YTD"];
+  const primaryOrder = ["Netto", "Veronalainen vuosikertymä"];
   const betaSecondaryOrder = ["Brutto", "OT viime jaksolla"];
   const betaSecondary = betaSecondaryOrder
     .map(label => metrics.find(row => row[0] === label))
@@ -990,7 +1019,7 @@ function renderDashboard(records) {
     box.className = "metric";
     const name = document.createElement("span");
     name.textContent = secondaryDash
-      ? ({Netto:onLastDate.length > 1 ? "Vahvistetut maksut yhteensä" : unresolved ? "Viimeisin vahvistettu nettopalkka" : "Viimeisin nettopalkka", "Veronalainen YTD":"Veronalainen kertymä",
+      ? ({Netto:onLastDate.length > 1 ? "Vahvistetut maksut yhteensä" : unresolved ? "Viimeisin vahvistettu nettopalkka" : "Viimeisin nettopalkka", "Veronalainen vuosikertymä":"Veronalainen kertymä",
           Brutto:onLastDate.length > 1 ? "Maksupäivän brutto yhteensä" : "Viimeisin bruttopalkka", "OT viime jaksolla":"Ylityöt viime jaksolla"})[label] || label
       : label;
     const amount = document.createElement("strong");
@@ -1054,7 +1083,7 @@ function renderAnalysis(records) {
   } else {
     metric("Tallennettujen laskelmien brutto", fmtMoney(info.totalGross));
     metric("Tallennettujen laskelmien netto", fmtMoney(info.totalNet));
-    metric("Viimeisimmän laskelman YTD", fmtMoney(info.latestYtd));
+    metric("Viimeisimmän laskelman vuosikertymä", fmtMoney(info.latestYtd));
     metric("Maksetut ylityötunnit / kirjattu", overtime.recordsWithHours
       ? `${fmtNumber(overtime.knownHours)} h ${overtime.complete ? "" : "(osittainen)"}`
       : "Ei tietoa");
@@ -1360,7 +1389,7 @@ function renderHistory(records) {
       ["Bruttopalkka", "grossPay"],
       ["Nettopalkka", "netPay"],
       ["Ennakonpidätys", "withholdingPeriod"],
-      ["Veronalainen YTD", "ytdTaxableIncome"],
+      ["Veronalainen vuosikertymä", "ytdTaxableIncome"],
       ["Verokortin kertymä", "taxCardAccumulatedIncome"],
       ["Verokortin tuloraja", "taxLimit"],
       ["Perusprosentti", "taxRate"],
@@ -1496,7 +1525,7 @@ function renderConflict(record, conflict) {
   hint.className = evidence.additiveYtdMatchesLaterGross
     ? "paycycle-evidence paycycle-evidence-positive" : "paycycle-evidence";
   if (evidence.additiveYtdMatchesLaterGross) {
-    hint.textContent = "Kertymät viittaavat kahteen erilliseen palkkaan: YTD kasvaa " +
+    hint.textContent = "Kertymät viittaavat kahteen erilliseen palkkaan: vuosikertymä kasvaa " +
       fmtMoney(evidence.ytdIncrease) + ", täsmälleen myöhemmän laskelman veronalaisen bruton verran. " +
       "Tämä ei yksin todista, että molemmat on maksettu.";
   } else if (evidence.samePeriod && evidence.differentPayDates) {
@@ -1587,7 +1616,8 @@ async function processPdf(file) {
   currentParsed = parsePayslip(currentRawText, { layout: pdf.layout });
   currentLearnedProfile = await findLearnedProfile(currentParsed.structureSignals);
   const learnedResult = await applyProfileMappings(currentParsed, currentRawText, currentLearnedProfile);
-  currentParsed = verifyPayslip(learnedResult.parsed, pdf.layout);
+  const accepted = await confirmedRows(learnedResult.parsed, pdf.layout, currentLearnedProfile);
+  currentParsed = verifyPayslip(learnedResult.parsed, pdf.layout, accepted);
   currentFingerprint = await sha256(await file.arrayBuffer());
   const saved = await getAllRecords();
   const matching = saved.filter(r => r.sourceHash === currentFingerprint);
@@ -2095,7 +2125,7 @@ el("saveButton").addEventListener("click", payrollAction(async () => {
 
   const missing = requiredFields.filter(key => record.values[key] == null || record.values[key] === "");
   if (missing.length) {
-    el("status").textContent = "Täytä vielä maksupäivä, brutto, netto ja YTD ennen tallennusta.";
+    el("status").textContent = "Täytä vielä maksupäivä, brutto, netto ja vuosikertymä ennen tallennusta.";
     return;
   }
 
@@ -2112,12 +2142,13 @@ el("saveButton").addEventListener("click", payrollAction(async () => {
     return;
   }
 
+  const rows = await rowsToRemember(record.corrections);
   const result = await upsertRecord(record);
   const confirmed = currentReviewWasManualConfirmation || Object.keys(record.corrections || {}).length > 0;
   const mappingUpdates = confirmed
     ? await learnMappingsFromCorrections(currentRawText, record.corrections)
     : [];
-  const learned = await rememberCurrentStructure({ confirmed, autoParsed: false, mappingUpdates });
+  const learned = await rememberCurrentStructure({ confirmed, autoParsed: false, mappingUpdates, rows });
   renderSuccess(result.record, result.mergedDuplicate);
   batchQueue?.complete(result.mergedDuplicate ? "duplicate" : "saved");
   await renderAll();
@@ -2134,7 +2165,7 @@ el("replaceConflictButton")?.addEventListener("click", payrollAction(async () =>
     : [];
   let replacement;
   try { replacement = await replaceRecord(currentConflict.existing.id, currentPendingRecord, currentConflict.expected); } catch (error) { el("status").textContent = error.message; await renderAll(); return; }
-  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates });
+  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections) });
   renderSuccess(replacement, false);
   batchQueue?.complete("saved");
   el("resultBadge").textContent = "Korvattu";
@@ -2152,7 +2183,7 @@ el("keepBothConflictButton")?.addEventListener("click", payrollAction(async () =
     : [];
   let separate;
   try { separate = await saveRecordSeparately(currentPendingRecord, currentConflict.expected); } catch (error) { el("status").textContent = error.message; await renderAll(); return; }
-  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates });
+  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections) });
   renderSuccess(separate, false);
   batchQueue?.complete("saved");
   el("resultBadge").textContent = "Molemmat";

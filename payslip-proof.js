@@ -69,15 +69,45 @@ function asDeductions(values) {
   return plus === minus ? [values, values.map(value => -value)] : [plus > minus ? values : values.map(value => -value)];
 }
 
+// The pay rows above the deductions that add up to the pay, or null. A row can be
+// plain information ("Säännöllinen työaika 80,00"), and a row that looks like
+// information can be pay ("Arkipyhäkorvaus KTA"). Only a few such mix-ups are
+// tried, so that a wrong amount does not fit by chance.
+const MAX_MIXED_UP = 3;
+function payAmong(rows, amounts) {
+  const fits = set => amounts.some(amount => same(sum([...set].map(row => row.value)), amount));
+  const search = (set, from, left) => {
+    if (fits(set)) return set;
+    if (!left) return null;
+    for (let index = from; index < rows.length; index++) {
+      const next = new Set(set);
+      if (!next.delete(rows[index])) next.add(rows[index]);
+      const found = search(next, index + 1, left - 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  const named = rows.filter(row => row.kind === "unknown");
+  for (let mixedUp = 0; mixedUp <= MAX_MIXED_UP; mixedUp++) {
+    const found = search(new Set(named), 0, mixedUp) ?? search(new Set(rows), 0, mixedUp);
+    if (found?.size) return found;
+  }
+  return null;
+}
+
 function combinations(options) {
   return options.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
 }
 
 // rows: [{ kind, value, label, total, page }] in printing order, the pay period only. Kinds:
 // the names in DEDUCTIONS, "benefit", "allowance", the totals "taxable", "gross",
-// "cash", "deductions", "benefits", "allowances", and "unknown". Returns
-// { withholding } or { reason } that tells why nothing was proven.
-export function proveAmounts(rows, gross, paid) {
+// "cash", "deductions", "benefits", "allowances", "unknown", and "info" for a
+// row that is left out unless the pay needs it. Returns
+// { withholding } or { reason } that tells why nothing was proven. When only the
+// meaning of some rows is open, `openRows` has them. `accepted` has the names of
+// rows that the user has already seen on a payslip of this structure and saved.
+export function proveAmounts(allRows, gross, paid, accepted = new Set()) {
+  const rows = allRows.filter(row => row.kind !== "info");
   const of = kind => rows.filter(row => row.kind === kind).map(row => row.value);
   const totals = kind => unique(of(kind).map(Math.abs));
   const printed = { cash: unique(of("cash")), benefits: totals("benefits"), allowances: totals("allowances"), deductions: totals("deductions") };
@@ -95,8 +125,18 @@ export function proveAmounts(rows, gross, paid) {
   const options = [detail("benefit", printed.benefits), detail("allowance", printed.allowances), ...kinds];
   if (options.reduce((count, list) => count * list.length, 1) * (unknown.length + 1) > MAX_READINGS) return { reason: "Laskelmassa on liikaa toistuvia rivejä" };
 
+  // "Ennakonpidätyksen alainen tulo" names the taxable pay itself. When it, the
+  // statutory deductions and the paid amount fit to the cent, and pay rows above the
+  // deductions add up to it, the other rows there are information.
+  const taxable = rows.some(row => row.kind === "taxable" && same(row.value, gross)) && of("withholding").length && of("pension").length;
+  const above = allRows.slice(0, Math.max(0, allRows.findIndex(row => DEDUCTIONS.includes(row.kind))))
+    .filter(row => ["unknown", "info"].includes(row.kind) && !row.total && !same(row.value, 0));
+  const payAbove = taxable ? payAmong(above, unique([gross, gross - (printed.benefits[0] ?? 0)])) : null;
+  const explained = new Set(payAbove ? above : []);
+
   const proofs = [];
   let sumsMatch = false;
+  let openRows = null;
   for (const [benefits, allowances, ...sets] of combinations(options)) {
     const cash = gross - benefits;
     if (printed.cash.length && !same(printed.cash[0], cash)) continue;
@@ -133,14 +173,17 @@ export function proveAmounts(rows, gross, paid) {
         // the pension. The row has to be a sum by its name, or the pay itself.
         const repeats = row => row.total ? [...subtotals, ...[...used].map(other => other.value)].some(value => same(Math.abs(row.value), Math.abs(value))) :
           row.value > 0 && (same(row.value, gross) || same(row.value, cash) || same(row.value, paid) && PAYMENT_RE.test(row.label ?? ""));
-        const open = unknown.filter(row => !used.has(row) && !repeats(row));
-        if (open.length) continue;
+        const open = unknown.filter(row => !used.has(row) && !repeats(row) && !(listed && explained.has(row)) && !accepted.has(row.label));
+        if (open.length) {
+          if (!openRows || open.length < openRows.length) openRows = open;
+          continue;
+        }
         proofs.push(tax);
       }
     }
   }
   if (!proofs.length) {
-    return { reason: sumsMatch ? "Laskelmassa on rivi, jonka merkitystä en tunnista" : "Brutto, vähennykset ja maksettava summa eivät täsmää sentilleen" };
+    return sumsMatch ? { reason: "Laskelmassa on rivi, jonka merkitystä en tunnista", openRows } : { reason: "Brutto, vähennykset ja maksettava summa eivät täsmää sentilleen" };
   }
   if (!proofs.every(tax => same(tax, proofs[0]))) return { reason: "Ennakonpidätyksen voi lukea kahdella tavalla" };
   return { withholding: of("withholding").length ? proofs[0] : null };

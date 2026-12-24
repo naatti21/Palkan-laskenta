@@ -2,6 +2,7 @@ import { calculate, scenarios, truthOf } from "./ledger.mjs";
 import { render, templates } from "./templates.mjs";
 import { models } from "./models.mjs";
 import { hazards } from "./hazards.mjs";
+import { codedCases } from "./coded.mjs";
 
 // origin: "mallikuva" = numbers and structure copied from a public picture or
 // guide, "oma" = invented here. No file is a genuine export of a payroll system.
@@ -27,5 +28,6 @@ export const cases = [
   // One printed amount is wrong, so the sums cannot agree.
   ...names.flatMap(template => [["month", 1], ["pension", 1], ["tax", -1], ["paid", 1], ["union", 1000]].map(([key, cents]) =>
     make({ template, scenario: base, tamper: { key, cents } }, { id: `${template} / muutettu ${key}`, group: "muutettu luku", mustAsk: true }))),
-  ...hazards
+  ...hazards,
+  ...codedCases
 ];

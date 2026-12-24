@@ -829,7 +829,7 @@ export function validate(fields) {
   if (v("taxLimit") != null && v("ytdTaxableIncome") != null && v("taxCardAccumulatedIncome") == null) {
     notices.push({
       level: "notice", code: "tax-card-accumulation-missing",
-      message: "Tuloraja löytyi, mutta verokortin omaa kertymää ei löytynyt. Tulorajaa ei verrata koko vuoden YTD-tuloon.",
+      message: "Tuloraja löytyi, mutta verokortin omaa kertymää ei löytynyt. Tulorajaa ei verrata koko vuoden tuloon.",
       fields: ["taxCardAccumulatedIncome", "taxLimit", "ytdTaxableIncome"]
     });
   }

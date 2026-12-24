@@ -273,3 +273,9 @@ test("R3-04: virheelliset backupin ydintyypit hylätään ennen migraatiota", ()
   brokenValues.records[0].values.netPay = { bad: true };
   assert.throws(() => parseBackup(brokenValues), /payDate|grossPay|netPay|kelvoll/i);
 });
+
+test("vahvistettujen rivien tiivisteet säilyvät varmuuskopiossa, muu teksti ei", () => {
+  const hash = "a".repeat(64);
+  const learnedProfiles = parseBackupLearnedProfiles(makeBackup([], { learnedProfiles: [{ id: "learned-rows", signals: ["title:palkkalaskelma", "label:palkkakausi", "label:maksupaiva"], rows: [hash, "Henkilöstökerho"] }] }));
+  assert.deepEqual(learnedProfiles[0].rows, [hash]);
+});
