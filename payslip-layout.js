@@ -557,6 +557,9 @@ export const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 8
 
 const TITLE_RE = /palkkalaskelma|palkkaerittely|ansioerittely|palkkatodistus|lönespecifikation|lönebesked|löneuträkning|pay ?slip|salary slip|(?:payroll|pay|salary) statement/i;
 
+// Pension and unemployment insurance are about 8 %, union fees a few per cent more.
+const MAX_OTHER_SHARE = 0.15;
+
 const FOREIGN_MONEY_RE = /(?<![\p{L}\d])(?:SEK|NOK|DKK|USD|GBP|kr|kronor)(?![\p{L}\d])|[$£]/u;
 
 // What was found on the paper, before anything is decided. `payDate` is null
@@ -698,6 +701,13 @@ export function readLayout(layout, known = {}) {
   const evidence = { payDate: dates.payDateAt, payPeriodStart: dates.periodAt, payPeriodEnd: dates.periodAt, grossPay: at("period", grossKey), netPay: at("period", netKey),
     ytdTaxableIncome: at(ytdKey ? "ytd" : "running", ytdKey ?? "taxable"), withholdingPeriod: at("period", "withholding"), withholdingYtd: at("ytd", "withholding") };
   const periodVerified = periods.length === 1 && periodOk;
-  return { fields, verified, reason: proof.reason ?? null, openRows: proof.openRows ?? [], looksLikePayslip, signals, netUnclear, withholdingParts, evidence,
+  // The names on the paper alone tell the amounts: the taxable pay and the year's
+  // total by their full names, and the paid amount printed in two places. The rest
+  // of the pay has to be a believable share for pension and other deductions.
+  const tax = Math.max(0, ...period("withholding").map(Math.abs));
+  const share = gross > 0 && net != null ? (gross - tax - net) / gross : -1;
+  const clearlyNamed = grossKey === "taxable" && gross != null && netKey === "paid" && net != null && period("paid").length > 1 && tax > 0 &&
+    ytdKey === "taxable" && ytdPlausible && !["taxable", "gross", "paid"].some(key => ambiguous.has(key)) && share >= 0 && share <= MAX_OTHER_SHARE && !FOREIGN_MONEY_RE.test(layout.text);
+  return { fields, verified, reason: proof.reason ?? null, openRows: proof.openRows ?? [], calculation: proof.calculation ?? null, clearlyNamed, looksLikePayslip, signals, netUnclear, withholdingParts, evidence,
     periodVerified, payDateVerified: payDate != null && payDateOk, ytdVerified: ytdSafe, ytdPlausible };
 }

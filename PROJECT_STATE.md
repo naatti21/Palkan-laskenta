@@ -29,6 +29,9 @@ PDF import for other employers (2026-12-22, same PR): `payslip-layout.js` reads 
 
 Learning rows (2026-12-24): a payslip whose sums fit but has a row with a strange name is asked once. Saving it unchanged stores a hash of the row name in the learned profile (`rows`), and `proveAmounts(..., accepted)` skips it next time. Pay rows that look like information (KTA, keskituntiansio, lomapäivät) count when the taxable pay needs them.
 
+
+Sums that do not fit (2026-12-24, second round): Teemu's January payslip still asked with "eivät täsmää sentilleen" (his screenshot was from the version before #127, but #127 did not cover this either). `proveAmounts` now looks for up to four rows that explain the difference, also rows that look like information, and asks once by name. If none do, it returns `calculation`, which the review shows. An unchanged save sets `readingConfirmed` in the learned profile; after that clearly named amounts (`clearlyNamed` in `payslip-layout.js`) save although the sums do not fit. Which row his real payslip has is not known.
+
 ## Known issues and open work
 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.

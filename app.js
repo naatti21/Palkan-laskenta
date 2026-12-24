@@ -182,6 +182,7 @@ async function setLearnedProfiles(profiles) {
     autoParses: Math.max(0, Math.min(9999, Number(profile.autoParses) || 0)),
     mappings: sanitizeMappings(profile.mappings),
     rows: sanitizeRowNames(profile.rows),
+    readingConfirmed: profile.readingConfirmed === true,
     sourceProfile: String(profile.sourceProfile || "learned-local").slice(0, 80),
     firstSeenAt: profile.firstSeenAt || null,
     lastSeenAt: profile.lastSeenAt || null
@@ -256,7 +257,14 @@ async function rowsToRemember(corrections) {
   return names.filter(Boolean);
 }
 
-async function rememberCurrentStructure({ confirmed = false, autoParsed = false, mappingUpdates = [], rows = [] } = {}) {
+// The user saved clearly named amounts as they were read, although the rows of the
+// payslip do not add up to them.
+function readingToRemember(corrections) {
+  const amounts = ["grossPay", "netPay", "ytdTaxableIncome", "withholdingPeriod"];
+  return !currentRecord && !amounts.some(key => corrections?.[key]) && currentParsed?.verification?.rememberReading === true;
+}
+
+async function rememberCurrentStructure({ confirmed = false, autoParsed = false, mappingUpdates = [], rows = [], readingConfirmed = false } = {}) {
   const signals = normalizedSignals(currentParsed?.structureSignals);
   if (signals.length < 3) return null;
   const profiles = await getLearnedProfiles();
@@ -273,6 +281,7 @@ async function rememberCurrentStructure({ confirmed = false, autoParsed = false,
       autoParses: (previous.autoParses || 0) + (autoParsed ? 1 : 0),
       mappings: mergeMappingUpdates(previous.mappings, mappingUpdates),
       rows: sanitizeRowNames([...(previous.rows || []), ...rows]),
+      readingConfirmed: previous.readingConfirmed === true || readingConfirmed,
       lastSeenAt: now
     };
     profiles[existingIndex] = profile;
@@ -285,6 +294,7 @@ async function rememberCurrentStructure({ confirmed = false, autoParsed = false,
       autoParses: autoParsed ? 1 : 0,
       mappings: sanitizeMappings(mappingUpdates),
       rows: sanitizeRowNames(rows),
+      readingConfirmed,
       sourceProfile: currentParsed?.sourceProfile || "learned-local",
       firstSeenAt: now,
       lastSeenAt: now
@@ -310,6 +320,7 @@ async function mergeLearnedProfiles(incoming) {
         autoParses: Math.max(profiles[i].autoParses || 0, item.autoParses || 0),
         mappings: mergeMappingUpdates(profiles[i].mappings, item.mappings),
         rows: sanitizeRowNames([...(profiles[i].rows || []), ...(item.rows || [])]),
+        readingConfirmed: profiles[i].readingConfirmed === true || item.readingConfirmed === true,
         lastSeenAt: profiles[i].lastSeenAt || item.lastSeenAt || null
       };
     } else profiles.push(item);
@@ -488,6 +499,10 @@ function renderReview(parsed, keys = null, manual = false) {
   } else if (isPartial && parsed.verification?.openRows?.length) {
     const names = [...new Set(parsed.verification.openRows.map(row => `”${row.text.slice(0, 60)}”`))].slice(0, 3).join(", ");
     el("reviewIntro").textContent = `Brutto, vähennykset ja maksettava summa täsmäävät sentilleen. En vain tunnista kaikkia rivejä: ${names}. Jos luvut ovat oikein, paina Tallenna. Muistan rivit seuraavissa laskelmissa.`;
+  } else if (isPartial && (parsed.verification?.calculation || parsed.verification?.rememberReading)) {
+    el("reviewIntro").textContent = "Vertaa näitä lukuja palkkalaskelmaan. " + (parsed.verification.rememberReading
+      ? "Jos ne ovat samat, paina Tallenna. Muistan tämän, enkä kysy samaa seuraavista laskelmista."
+      : "Jos ne ovat samat, paina Tallenna. Muuten korjaa väärä luku ensin.");
   } else if (currentLearnedProfile && isPartial) {
     el("reviewIntro").textContent = "Tunnistan tämän aiemmin vahvistetuksi rakenteeksi, mutta nämä arvot jäivät epävarmoiksi. Tarkista vain näkyvät kohdat.";
   } else {
@@ -542,6 +557,49 @@ function renderReview(parsed, keys = null, manual = false) {
     }
     grid.append(wrapper);
   }
+  if (isPartial && parsed.verification?.calculation) grid.prepend(renderCalculation(parsed.verification.calculation));
+}
+
+const deductionNames = { withholding: "Ennakonpidätys", pension: "Työeläkemaksu", unemployment: "Työttömyysvakuutus", union: "Jäsenmaksu", other: "Muut vähennykset" };
+
+// Shows how the payslip was added up and which rows were left out, so that the
+// difference can be compared with the paper. Only shown, never saved.
+function renderCalculation(calculation) {
+  const box = document.createElement("section");
+  box.className = "review-calculation";
+  const title = document.createElement("h3");
+  const missing = calculation.gap > 0;
+  title.textContent = `Laskelmasta jää selittämättä ${fmtMoney(Math.abs(calculation.gap))}`;
+  const about = document.createElement("p");
+  about.textContent = missing
+    ? "Palkasta on vähennetty enemmän kuin löysin rivejä. Ero ei muuta tallennettavia lukuja."
+    : "Löysin vähennyksiä enemmän kuin palkasta puuttuu. Ero ei muuta tallennettavia lukuja.";
+  const table = document.createElement("dl");
+  const line = (name, amount, className = "") => {
+    const row = document.createElement("div");
+    row.className = className;
+    const term = document.createElement("dt");
+    term.textContent = name;
+    const value = document.createElement("dd");
+    value.textContent = fmtMoney(amount);
+    row.append(term, value);
+    table.append(row);
+  };
+  line("Brutto", calculation.gross);
+  if (calculation.benefits) line("Luontoisedut", -calculation.benefits);
+  if (calculation.allowances) line("Verottomat korvaukset", calculation.allowances);
+  for (const { kind, amount } of calculation.deductions) line(deductionNames[kind], -amount);
+  line("Näistä jäisi", calculation.paid + calculation.gap, "sum");
+  line("Laskelmassa maksetaan", calculation.paid);
+  line("Ero", Math.abs(calculation.gap), "gap");
+  box.append(title, about, table);
+  if (calculation.left.length) {
+    const left = document.createElement("p");
+    left.className = "review-place";
+    left.textContent = `Rivit, joita en laskenut mukaan: ${calculation.left.slice(0, 8).map(row => `”${(row.text ?? row.label).slice(0, 60)}”`).join(", ")}`;
+    box.append(left);
+  }
+  return box;
 }
 
 function collectEditedValues() {
@@ -1617,7 +1675,7 @@ async function processPdf(file) {
   currentLearnedProfile = await findLearnedProfile(currentParsed.structureSignals);
   const learnedResult = await applyProfileMappings(currentParsed, currentRawText, currentLearnedProfile);
   const accepted = await confirmedRows(learnedResult.parsed, pdf.layout, currentLearnedProfile);
-  currentParsed = verifyPayslip(learnedResult.parsed, pdf.layout, accepted);
+  currentParsed = verifyPayslip(learnedResult.parsed, pdf.layout, accepted, currentLearnedProfile?.readingConfirmed === true);
   currentFingerprint = await sha256(await file.arrayBuffer());
   const saved = await getAllRecords();
   const matching = saved.filter(r => r.sourceHash === currentFingerprint);
@@ -2143,12 +2201,13 @@ el("saveButton").addEventListener("click", payrollAction(async () => {
   }
 
   const rows = await rowsToRemember(record.corrections);
+  const readingConfirmed = readingToRemember(record.corrections);
   const result = await upsertRecord(record);
   const confirmed = currentReviewWasManualConfirmation || Object.keys(record.corrections || {}).length > 0;
   const mappingUpdates = confirmed
     ? await learnMappingsFromCorrections(currentRawText, record.corrections)
     : [];
-  const learned = await rememberCurrentStructure({ confirmed, autoParsed: false, mappingUpdates, rows });
+  const learned = await rememberCurrentStructure({ confirmed, autoParsed: false, mappingUpdates, rows, readingConfirmed });
   renderSuccess(result.record, result.mergedDuplicate);
   batchQueue?.complete(result.mergedDuplicate ? "duplicate" : "saved");
   await renderAll();
@@ -2165,7 +2224,7 @@ el("replaceConflictButton")?.addEventListener("click", payrollAction(async () =>
     : [];
   let replacement;
   try { replacement = await replaceRecord(currentConflict.existing.id, currentPendingRecord, currentConflict.expected); } catch (error) { el("status").textContent = error.message; await renderAll(); return; }
-  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections) });
+  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections), readingConfirmed: readingToRemember(currentPendingRecord.corrections) });
   renderSuccess(replacement, false);
   batchQueue?.complete("saved");
   el("resultBadge").textContent = "Korvattu";
@@ -2183,7 +2242,7 @@ el("keepBothConflictButton")?.addEventListener("click", payrollAction(async () =
     : [];
   let separate;
   try { separate = await saveRecordSeparately(currentPendingRecord, currentConflict.expected); } catch (error) { el("status").textContent = error.message; await renderAll(); return; }
-  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections) });
+  await rememberCurrentStructure({ confirmed, autoParsed: currentPendingWasAutoParsed, mappingUpdates, rows: await rowsToRemember(currentPendingRecord.corrections), readingConfirmed: readingToRemember(currentPendingRecord.corrections) });
   renderSuccess(separate, false);
   batchQueue?.complete("saved");
   el("resultBadge").textContent = "Molemmat";
