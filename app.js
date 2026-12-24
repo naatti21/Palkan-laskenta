@@ -3,7 +3,7 @@ import { buildYearAnalysis, buildIncomeSourceDiagnostics } from "./analytics.js"
 import { forecastTaxCardLimit } from "./taxcard-forecast.js";
 import { initInsightsUi, renderInsightsUi } from "./insights-ui.js";
 import {initScenarioUi,renderScenarioUi} from "./scenario-ui.js";
-import { parsePayslip, validate } from "./parser.js";
+import { PARSER_VERSION, parsePayslip, validate } from "./parser.js";
 import { strangeRows, verifyPayslip } from "./payslip-verify.js";
 import {
   applyLearnedMappings,
@@ -24,6 +24,7 @@ import {
   makeBackup,
   makeRecordFromParsed,
   parseBackup,
+  parseBackupBankSnapshots,
   parseBackupLearnedProfiles,
   paymentState,
   paycycleOverlapEvidence,
@@ -31,6 +32,8 @@ import {
 } from "./model.js";
 import {
   clearAllRecords,
+  getBankAnchors,
+  restoreBankAnchors,
   getIncomeSources,
   createIncomeSource,
   assignMissingIncomeSources,
@@ -1487,7 +1490,8 @@ function renderHistory(records) {
       for (const line of lines) {
         const label = [line.code, line.label].filter(Boolean).join(" · ");
         const amount = line.amount == null ? "Ei rahasummaa" : fmtMoney(line.amount);
-        const quantity = line.quantity == null ? "" : ` · ${fmtNumber(line.quantity)} ${line.unitType || ""}`;
+        const unit = line.unitType && line.unitType !== "unit" ? " " + line.unitType : "";
+        const quantity = line.quantity == null || line.quantity === line.amount ? "" : ` · ${fmtNumber(line.quantity)}${unit}`;
         appendField(list, label || "Muu palkkarivi", amount + quantity);
       }
       more.append(list);
@@ -1701,6 +1705,19 @@ async function processPdf(file) {
     return { state: "unknown" };
   }
 
+  // The user has already saved this very file. A newer reader only adds the rows
+  // that the earlier one left out, so there is nothing to ask again.
+  const saver = heads.length === 1 ? heads[0] : null;
+  if (saver?.sourceHash === currentFingerprint && saver.parser?.version !== PARSER_VERSION && saver.incomeSourceId === currentIncomeSourceId) {
+    const result = await upsertRecord({ ...makeRecordFromParsed(currentParsed, currentFingerprint), incomeSourceId: currentIncomeSourceId });
+    if (result.filled) {
+      renderSuccess(result.record, true);
+      await renderAll();
+      el("status").textContent = "Laskelma oli jo tallessa. Sen palkkarivit luettiin uudelleen, ja aiemmin tallennetut summat säilyivät.";
+      return { state: "filled" };
+    }
+  }
+
   if (canAutoAccept(currentParsed)) {
     const record = { ...makeRecordFromParsed(currentParsed, currentFingerprint), incomeSourceId: currentIncomeSourceId };
     const conflict = await conflictForRecord(record);
@@ -1859,10 +1876,10 @@ function installPdfBatchQueue() {
   // the remaining files resume without another button or bulk confirmation.
   let resumeRequested = false;
   let resumingBatch = false;
-  const finished = new Set(["saved", "duplicate", "skipped", "error"]);
+  const finished = new Set(["saved", "duplicate", "filled", "skipped", "error"]);
   const labels = {
     pending:"Odottaa", processing:"Luetaan", saved:"Tallennettu",
-    duplicate:"Jo tallennettu", review:"Tarkistettava",
+    duplicate:"Jo tallennettu", filled:"Rivit täydennetty", review:"Tarkistettava",
     conflict:"Ristiriita — päätös tarvitaan", unknown:"Ei tunnistettu",
     skipped:"Ohitettu", error:"Virhe — tarkista Historiasta"
   };
@@ -1885,6 +1902,7 @@ function installPdfBatchQueue() {
     status.textContent = entries.length
       ? (entries.length === 1 ? "1 tiedosto" : entries.length + " tiedostoa") + " · tallennettu " + (counts.saved || 0) +
         " · jo olemassa " + (counts.duplicate || 0) +
+        (counts.filled ? " · täydennetty " + counts.filled : "") +
         " · tarkistettava " + ((counts.review || 0)+(counts.conflict || 0)+(counts.unknown || 0)) +
         " · ohitettu " + ((counts.skipped || 0)+(counts.error || 0)) +
         (awaiting >= 0 ? " · Tee päätös avoimesta tarkistuksesta. Jono jatkuu sitten automaattisesti." : "")
@@ -1999,7 +2017,7 @@ function installPdfBatchQueue() {
         try {
           el("incomeSourceSelect").value=processingSource;
           const result=await processPdf(entry.file);
-          if (result?.state === "saved" || result?.state === "duplicate") {
+          if (["saved", "duplicate", "filled"].includes(result?.state)) {
             showBatchOutcome();
             releaseEntry(entry,result.state);
             refresh();
@@ -2295,7 +2313,7 @@ for (const id of ["dashboardYear", "historyYear", "analysisYear"]) {
 el("exportButton").addEventListener("click", async () => {
   const records = await getAllRecords();
   const learnedProfiles = await getLearnedProfiles();
-  const backup = makeBackup(records, { learnedProfiles, incomeSources: await getIncomeSources() });
+  const backup = makeBackup(records, { learnedProfiles, incomeSources: await getIncomeSources(), bankSnapshots: await getBankAnchors() });
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -2314,14 +2332,16 @@ el("backupInput").addEventListener("change", async event => {
     const payload = JSON.parse(await file.text());
     const records = parseBackup(payload);
     const learnedProfiles = parseBackupLearnedProfiles(payload);
+    const bankSnapshots = parseBackupBankSnapshots(payload);
     const result = await mergeManyRecords(records, parseBackupIncomeSources(payload));
     payrollRestored = true;
+    if (bankSnapshots.length) await restoreBankAnchors(bankSnapshots);
     if (learnedProfiles.length) await mergeLearnedProfiles(learnedProfiles);
     await renderAll();
     const preserved = result.conflictsPreserved
       ? `, ${result.conflictsPreserved} ristiriitaversiota säilytetty erillään`
       : "";
-    el("backupStatus").textContent = `Palautus valmis: ${result.added} uutta, ${result.merged} yhdistettyä/jo olemassa olevaa${preserved}${learnedProfiles.length ? `, ${learnedProfiles.length} tunnistettua rakennetta` : ""}.`;
+    el("backupStatus").textContent = `Palautus valmis: ${result.added} uutta, ${result.merged} yhdistettyä/jo olemassa olevaa${preserved}${learnedProfiles.length ? `, ${learnedProfiles.length} tunnistettua rakennetta` : ""}${bankSnapshots.length ? `, ${bankSnapshots.length} työaikapankin saldoa` : ""}.`;
   } catch (err) {
     el("backupStatus").textContent = payrollRestored
       ? `Palkkatiedot palautettiin. Palautuksen viimeistely epäonnistui: ${err.message}`
@@ -2340,7 +2360,7 @@ el("clearLearnedButton")?.addEventListener("click", async () => {
 });
 
 el("clearButton").addEventListener("click", async () => {
-  if (!confirm("Poistetaanko kaikki tämän laitteen paikallisesti tallentamat palkkatiedot? Tätä ei voi perua ilman varmuuskopiota.")) return;
+  if (!confirm("Poistetaanko kaikki tämän laitteen paikallisesti tallentamat palkkatiedot, tulolähteet ja työaikapankin saldot? Tätä ei voi perua ilman varmuuskopiota.")) return;
   await clearAllRecords();
   await setLearnedProfiles([]);
   currentRecord = null;
@@ -2349,7 +2369,7 @@ el("clearButton").addEventListener("click", async () => {
   el("reviewSection").classList.add("hidden");
   el("unknownSection").classList.add("hidden");
   await renderAll();
-  el("backupStatus").textContent = "Paikallinen palkkahistoria ja tunnistetut rakenteet poistettu.";
+  el("backupStatus").textContent = "Paikallinen palkkahistoria, tulolähteet, työaikapankin saldot ja tunnistetut rakenteet poistettu.";
 });
 
 window.addEventListener("beforeinstallprompt", event => {

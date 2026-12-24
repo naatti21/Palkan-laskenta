@@ -35,6 +35,15 @@ export function strangeRows(parsed, layout) {
   return readLayout(layout, known).openRows.map(row => row.label);
 }
 
+// The values that are read from the rows of each kind.
+const OVERTIME = ["overtimeHours", "overtimeCompensation"];
+const ROW_FIELDS = {
+  overtime_100_daily: ["overtime100DailyHours", ...OVERTIME], overtime_50_weekly: ["overtime50WeeklyHours", ...OVERTIME],
+  overtime_100_weekly: ["overtime100WeeklyHours", ...OVERTIME], overtime_50: OVERTIME, overtime_100: OVERTIME,
+  sunday: ["sundayHours"], weekly_rest: ["weeklyRestHours"],
+  worktime_bank_use: ["worktimeBankUseHours"], worktime_bank_add: ["worktimeBankAddHours"]
+};
+
 function printedAmounts(text) {
   return new Set([...text.matchAll(/(?<![\d,])(?:\d{1,3}(?: \d{3})+|\d+)(?:,\d+)?/g)].map(match => Number(match[0].replace(/ /g, "").replace(",", ".")).toFixed(2)));
 }
@@ -44,6 +53,8 @@ function printedAmounts(text) {
 function rowAddsUp({ quantity, unitPrice, amount }) {
   if (quantity == null || unitPrice == null || amount == null) return true;
   const rounding = 0.006 * (Math.abs(quantity) + Math.abs(unitPrice)) + 0.011;
+  // "Lomaraha 50,00 2 400,00 1 200,00" is a percentage of an amount.
+  if (Math.abs(Math.abs(quantity * unitPrice) / 100 - Math.abs(amount)) <= rounding / 100 + 0.011) return true;
   return [1, 0.5, 1.5, 2, 2.5, 3].some(times => Math.abs(Math.abs(quantity * unitPrice * times) - Math.abs(amount)) <= rounding * times);
 }
 
@@ -121,14 +132,18 @@ export function verifyPayslip(parsed, layout, acceptedRows = new Set(), readingC
   if (value("cashPay") != null && !(value("cashPay") <= value("grossPay"))) leaveOut("cashPay", "Rahapalkka on bruttopalkkaa suurempi");
   const card = value("taxCardAccumulatedIncome");
   if (card != null && !(card >= value("grossPay") - 0.005 && card <= value("ytdTaxableIncome") * 1.1)) leaveOut("taxCardAccumulatedIncome", "Verokortin kertymä ei sovi muihin summiin");
-  const wrongRows = parsed.payLines.filter(line => !rowAddsUp(line));
-  if (wrongRows.length) {
-    for (const key of ["overtime100DailyHours", "overtime50WeeklyHours", "overtime100WeeklyHours", "overtimeHours", "overtimeCompensation", "sundayHours", "weeklyRestHours", "worktimeBankUseHours", "worktimeBankAddHours"]) {
-      leaveOut(key, "Palkkarivin määrä, hinta ja summa eivät täsmää");
-    }
-    parsed.payLines = parsed.payLines.filter(rowAddsUp);
-  }
+  // Only the hours of the row itself become uncertain. The row stays with its
+  // printed amount, so one odd row never hides the bank, a bonus or holiday pay.
+  parsed.payLines = parsed.payLines.map(line => {
+    if (rowAddsUp(line)) return line;
+    for (const key of ROW_FIELDS[line.category] ?? []) leaveOut(key, "Palkkarivin määrä, hinta ja summa eivät täsmää");
+    return { ...line, quantity: null, unitType: null, unitPrice: null };
+  });
   const calculated = new Set(["overtimeHours", "overtimeCompensation", "withholdingPeriod"]);
+  // A sum of several rows is not printed anywhere.
+  for (const [category, keys] of Object.entries(ROW_FIELDS)) {
+    if (parsed.payLines.filter(line => line.category === category).length > 1) calculated.add(keys[0]);
+  }
   for (const [key, meta] of Object.entries(fields)) {
     if (CORE.includes(key) || calculated.has(key) || typeof meta?.value !== "number") continue;
     if (!printed.has(Math.abs(meta.value).toFixed(2))) leaveOut(key, "Lukua ei löydy laskelmasta");

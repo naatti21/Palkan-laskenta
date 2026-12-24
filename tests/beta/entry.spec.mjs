@@ -295,7 +295,7 @@ test("expanded analytics shows cash date, cross-year period, OT evidence, budget
   await expect(page.locator("#periodSummary")).toBeHidden();
   await expect(page.locator("#incomeBreakdown")).toContainText("6 367,93");
   await expect(page.locator("#overtimeBreakdown")).toContainText("11,13");
-  await expect(page.locator("#bankSummary")).toContainText("−0,5");
+  await expect(page.locator("#bankSummary")).toContainText("0,5 h");
   await expect(page.locator("#plannerFrame")).toBeHidden();
   await page.getByRole("button",{name:"Erittelyt",exact:true}).click();
   await expect(page.locator("#monthlyDetails .month-expand")).toHaveCount(1);

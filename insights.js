@@ -1,4 +1,5 @@
 import { projectPayroll, incomeScope } from "./model.js";
+import { bankMoves, mayMissRows, payRowGroups } from "./pay-rows.js";
 // Deterministic, read-only salary insights. Source records are never modified.
 // Payment-year observations and earned-period dates are intentionally separate.
 const OVERTIME = new Set(["20040","20050","20060","20070","20080","1220","1230","1240"]);
@@ -78,9 +79,12 @@ function categories(records) {
   };
 }
 function bank(records) {
-  const use=records.map(r=>number(r.values?.worktimeBankUseHours)).filter(v=>v!=null);
-  const add=records.map(r=>number(r.values?.worktimeBankAddHours)).filter(v=>v!=null);
-  return {useUnits:decimal(use.reduce((s,v)=>s+v,0)),useDocs:use.length,addUnits:decimal(add.reduce((s,v)=>s+v,0)),addDocs:add.length,docs:records.length};
+  const moves=bankMoves(records);
+  const of=key=>moves.map(m=>m[key]).filter(v=>v!=null);
+  const use=of("use"),add=of("add"),sum=list=>decimal(list.reduce((s,v)=>s+v,0));
+  return {useHours:sum(use),useDocs:use.length,addHours:sum(add),addDocs:add.length,
+    useAmount:of("useAmount").length?sum(of("useAmount")):null,addAmount:of("addAmount").length?sum(of("addAmount")):null,
+    foundDocs:moves.filter(m=>m.found).length,unknownDocs:moves.filter(m=>m.unknown).length,docs:records.length};
 }
 function paymentBreakdown(records) {
   const withholding = sumFields(records,"withholdingPeriod");
@@ -128,6 +132,8 @@ export function buildInsightReport(records,year) {
     overtime: {...o,recordedHourTotal:conflicts.length?null:o.recordedHourTotal,
       lineHourTotal:conflicts.length?null:o.lineHourTotal,moneyTotal:conflicts.length?null:o.moneyTotal},
     bank:bank(safe),
+    payRows:payRowGroups(safe),
+    missingRowDocs:safe.filter(mayMissRows).length,
     periods:boundaries(safe,year),
     months:m.map(mo=>conflicts.some(c=>Number(c.values.payDate.slice(5,7))===mo.month)
       ? {...mo,gross:null,net:null,withholding:null,grossNetDifference:null,unexplainedDifference:null,overtimeHours:null,overtimeMoney:null,hasConflict:true}

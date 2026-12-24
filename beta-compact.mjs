@@ -250,7 +250,7 @@ export function installCompact() {
     const topicByContent = {
       analysisMetrics:"pay", monthlyChart:"pay", incomeBreakdown:"pay",
       overtimeBreakdown:"hours", bankSummary:"hours", periodSummary:"hours",
-      monthlyDetails:"detail", budgetSummary:"tools", netGoalResult:"tools"
+      payRowGroups:"pay", monthlyDetails:"detail", budgetSummary:"tools", netGoalResult:"tools"
     };
     // Keep the year selector and overview heading available across all topics.
     const overview = byId("analysisMetrics").closest("section");

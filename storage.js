@@ -1,5 +1,6 @@
 import {
   classifyRecordRelation,
+  fillFromSamePdf,
   normalizeIncomeSources,
   hasIncomingUserEdits,
   migrateLegacyRecord,
@@ -8,6 +9,7 @@ import {
   sameRecordContent,
   validateBackupRecordInput
 } from "./model.js";
+import { BANK_KEY, mergeBankAnchors, normalizeBankAnchor, updateBankAnchor } from "./bank-ledger.js";
 
 // Example mode ("Kokeile esimerkkitiedoilla") lives in its own database, so
 // invented payslips can never mix with the user's own history. The flag is
@@ -250,7 +252,11 @@ export async function upsertRecord(record) {
     const source = incoming.sourceHash && rows.filter(r => r.sourceHash === incoming.sourceHash);
     if (source?.length) {
       const active = visibleRevisions(rows).filter(r => source.some(s => r.id === s.id || r.supersedes.includes(s.id)));
-      if (active.length === 1 && !hasIncomingUserEdits(active[0], incoming)) return { record: active[0], mergedDuplicate: true };
+      if (active.length === 1 && !hasIncomingUserEdits(active[0], incoming)) {
+        const filled = fillFromSamePdf(active[0], incoming);
+        if (filled) put(filled);
+        return { record: filled ?? active[0], mergedDuplicate: true, filled: Boolean(filled) };
+      }
       throw conflictError(active, incoming);
     }
     const conflicts = candidates(rows, incoming);
@@ -363,8 +369,10 @@ export async function mergeManyRecords(records, incomeSources = []) {
 
 export async function clearAllRecords() {
   const db = await openDb();
-  const tx = db.transaction(RECORD_STORE, "readwrite");
+  const tx = db.transaction([RECORD_STORE, SOURCE_STORE, SETTINGS_STORE], "readwrite");
   tx.objectStore(RECORD_STORE).clear();
+  tx.objectStore(SOURCE_STORE).clear();
+  tx.objectStore(SETTINGS_STORE).delete(BANK_KEY);
   await transactionDone(tx);
 }
 
@@ -383,6 +391,30 @@ export async function setSetting(key, value) {
   tx.objectStore(SETTINGS_STORE).put({ key, value });
   await transactionDone(tx);
 }
+
+// Reads and writes the balances under one lock, so that another tab or a backup
+// restore cannot overwrite a balance saved in between.
+async function changeBankAnchors(change) {
+  const db = await openDb();
+  const tx = db.transaction(SETTINGS_STORE, "readwrite");
+  const done = transactionDone(tx);
+  const store = tx.objectStore(SETTINGS_STORE);
+  let next, failure;
+  const request = store.get(BANK_KEY);
+  request.onsuccess = () => {
+    try {
+      next = mergeBankAnchors([], change(request.result?.value ?? []));
+      store.put({ key: BANK_KEY, value: next });
+    } catch (error) { failure = error; tx.abort(); }
+  };
+  try { await done; } catch (error) { throw failure || error; }
+  return next;
+}
+export const getBankAnchors = async () => mergeBankAnchors([], await getSetting(BANK_KEY) ?? []);
+export const addBankAnchor = anchor => changeBankAnchors(saved => [...saved, normalizeBankAnchor(anchor)]);
+export const correctBankAnchor = (id, values, at) => changeBankAnchors(saved => updateBankAnchor(saved, id, values, at));
+export const removeBankAnchor = id => changeBankAnchors(saved => saved.filter(anchor => anchor.id !== id));
+export const restoreBankAnchors = anchors => changeBankAnchors(saved => mergeBankAnchors(saved, anchors));
 
 export async function migrateLegacyLocalStorage() {
   // Real history from the old format must never move into the example database.

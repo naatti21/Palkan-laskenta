@@ -231,6 +231,8 @@ function field(value, confidence, source, diagnostics = {}) {
   return { value, confidence: value == null ? 0 : confidence, source, ...diagnostics };
 }
 
+export const PARSER_VERSION = "0.5.1";
+
 const CODE_CATEGORY = new Map([
   ["20040", "overtime_100_daily"], ["1220", "overtime_100_daily"],
   ["20050", "overtime_50_weekly"], ["1230", "overtime_50_weekly"],
@@ -251,7 +253,7 @@ const CODE_CATEGORY = new Map([
 
 // The wording decides first. Code numbers differ between employers: 3040 is
 // piecework in one system and monthly salary in another.
-function normalizePayLineCategory(label, code = "") {
+export function payLineCategory(label, code = "") {
   const byLabel = categoryFromLabel(label);
   if (byLabel !== "unknown") return byLabel;
   if (/kuukausipalk|tuntipalk|aikapalk|peruspalk/i.test(String(label || ""))) return "unknown";
@@ -272,14 +274,24 @@ function categoryFromLabel(label) {
   if (/työajan jousto/.test(s)) return "worktime_flex";
   if (/palkkiotyö|urakka/.test(s)) return "piecework";
   if (/palkkio|bonus|tulos/.test(s)) return "incentive";
+  if (/vuorolisä/.test(s)) return "shift";
+  if (/lauantai/.test(s)) return "saturday";
   if (/iltalisä|iltavuoro|\bilta\b/.test(s)) return "evening";
   if (/yölisä|\byö\b/.test(s)) return "night";
-  if (/lomaraha/.test(s)) return "holiday_bonus";
-  if (/lomapalk/.test(s)) return "holiday_pay";
+  if (/lomaraha|lomaltapaluu/.test(s)) return "holiday_bonus";
+  if (/lomakorvau/.test(s)) return "holiday_compensation";
+  if (/lomapalk|vuosiloma|loma-ajan/.test(s)) return "holiday_pay";
+  if (/arkipyhä|itsenäisyyspäiv/.test(s)) return "public_holiday";
+  if (/varallaolo|päivystys/.test(s)) return "on_call";
+  if (/päiväraha|kilometrikorv|km-korv|ateriakorv|matkakorv|matkakulu/.test(s) && !/sairaus|vakuutus/.test(s)) return "expense_allowance";
+  if (/luontoisetu|(?:ravinto|auto|puhelin|asunto|polkupyörä)etu/.test(s)) return "benefit";
+  if (/ulosotto|palkkaennakko/.test(s)) return "other_deduction";
   if (/ennakonpidätys/.test(s)) return "withholding";
   if (/tyel|eläke/.test(s)) return "pension";
   if (/työttömyys/.test(s)) return "unemployment_insurance";
   if (/liitto|jäsenmaks/.test(s)) return "union_fee";
+  // Pay for the time of an illness is income; the insurance payment is not.
+  if (/sairaus|sairas/.test(s) && /palk|ajan|loma|poissaolo/.test(s) && !/maksu|vakuutus|kassa|päiväraha/.test(s)) return "sick_pay";
   if (/sairaus/.test(s)) return "sickness_fund";
   return "unknown";
 }
@@ -287,7 +299,7 @@ function categoryFromLabel(label) {
 function parsePayLines(text) {
   const lines = [];
   const numberToken = String.raw`-?\d+(?:[ \u00A0]\d{3})*(?:,\d+)?`;
-  const rowRegex = new RegExp(`^(\\d{4,6})\\s+(.+?)\\s+(${numberToken})(?:\\s+(${numberToken}))?(?:\\s+(${numberToken}))?$`);
+  const rowRegex = new RegExp(`^(\\d{4,6})\\s+(.+?)\\s+(${numberToken})(?:\\s*(h|t|tuntia|pvä|pv|kpl|km))?(?:\\s+(${numberToken}))?(?:\\s+(${numberToken}))?$`, "i");
 
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trim();
@@ -296,10 +308,10 @@ function parsePayLines(text) {
 
     const code = m[1];
     const label = m[2].trim();
-    const numbers = [m[3], m[4], m[5]].filter(Boolean).map(fiNumber).filter(v => v != null);
+    const numbers = [m[3], m[5], m[6]].filter(Boolean).map(fiNumber).filter(v => v != null);
     if (!label || !numbers.length) continue;
 
-    const category = normalizePayLineCategory(label, code);
+    const category = payLineCategory(label, code);
     let quantity = null;
     let unitPrice = null;
     let amount = null;
@@ -322,7 +334,7 @@ function parsePayLines(text) {
       label,
       category,
       quantity,
-      unitType: quantity == null ? null : "unit",
+      unitType: quantity == null ? null : m[4]?.toLowerCase() ?? "unit",
       unitPrice,
       amount
     });
@@ -330,8 +342,10 @@ function parsePayLines(text) {
   return lines;
 }
 
-function firstLine(lines, category) {
-  return lines.find(line => line.category === category) || null;
+// One payslip can have several rows of the same kind, for example a correction.
+function unitsOf(lines, category) {
+  const rows = lines.filter(line => line.category === category && line.quantity != null);
+  return rows.length ? Math.round(rows.reduce((sum, line) => sum + line.quantity, 0) * 100) / 100 : null;
 }
 
 function sumLineValues(lines, categories, key) {
@@ -398,9 +412,9 @@ function parseLegacyTable(text, lines, payLines) {
   const ppValues = numbersInLine(lineAfter(lines, line => /\bPP\b/i.test(line) && /Ylityöh\/v/i.test(line)));
   const pp = ppValues.length >= 3 ? ppValues[2] : null;
 
-  const otDaily = firstLine(payLines, "overtime_100_daily")?.quantity ?? null;
-  const ot50Weekly = firstLine(payLines, "overtime_50_weekly")?.quantity ?? null;
-  const ot100Weekly = firstLine(payLines, "overtime_100_weekly")?.quantity ?? null;
+  const otDaily = unitsOf(payLines, "overtime_100_daily") ?? null;
+  const ot50Weekly = unitsOf(payLines, "overtime_50_weekly") ?? null;
+  const ot100Weekly = unitsOf(payLines, "overtime_100_weekly") ?? null;
   const overtimeCategories = ["overtime_100_daily", "overtime_50_weekly", "overtime_100_weekly", "overtime_50", "overtime_100"];
   const overtimeLines = payLines.filter(line => overtimeCategories.includes(line.category));
   const hasParsedEarningsLines = payLines.length > 0 &&
@@ -434,10 +448,10 @@ function parseLegacyTable(text, lines, payLines) {
     overtime100WeeklyHours: field(ot100Weekly, 0.98, "Palkkarivi / OT 100 % vko"),
     overtimeHours: field(overtimeHours, 0.98, "Normalisoitujen OT-rivien summa"),
     overtimeCompensation: field(overtimeCompensation, 0.96, "Normalisoitujen OT-rivien summa"),
-    sundayHours: field(firstLine(payLines, "sunday")?.quantity ?? null, 0.98, "Palkkarivi / sunnuntai"),
-    weeklyRestHours: field(firstLine(payLines, "weekly_rest")?.quantity ?? null, 0.98, "Palkkarivi / viikkovapaa"),
-    worktimeBankUseHours: field(firstLine(payLines, "worktime_bank_use")?.quantity ?? null, 0.90, "Palkkarivi / työaikapankki"),
-    worktimeBankAddHours: field(firstLine(payLines, "worktime_bank_add")?.quantity ?? null, 0.90, "Palkkarivi / työaikapankki"),
+    sundayHours: field(unitsOf(payLines, "sunday") ?? null, 0.98, "Palkkarivi / sunnuntai"),
+    weeklyRestHours: field(unitsOf(payLines, "weekly_rest") ?? null, 0.98, "Palkkarivi / viikkovapaa"),
+    worktimeBankUseHours: field(unitsOf(payLines, "worktime_bank_use") ?? null, 0.90, "Palkkarivi / työaikapankki"),
+    worktimeBankAddHours: field(unitsOf(payLines, "worktime_bank_add") ?? null, 0.90, "Palkkarivi / työaikapankki"),
     cashPay: field(cashPay, 0.96, "Kauden tiedot → Rahapalkka"),
     taxableBenefits: field(null, 0, "Ei tallenneta YTD-luontoisetua kauden etuna"),
     taxExemptBenefits: field(null, 0, "Ei vielä parseroitua lähdettä"),
@@ -583,9 +597,9 @@ function parseGeneric(text, payLines) {
   const kta = matchOne(text, [/(?:^|\n)\s*KTA\s+(\d+(?:,\d+)?)/im], fiNumber);
   const pp = matchOne(text, [/(?:^|\n|\s)PP\s+(\d+(?:,\d+)?)/im], fiNumber);
 
-  const otDaily = firstLine(payLines, "overtime_100_daily")?.quantity ?? codeUnits(text, "20040", "Ylityö\\s+100\\s*%\\s*vrk");
-  const ot50Weekly = firstLine(payLines, "overtime_50_weekly")?.quantity ?? codeUnits(text, "20050", "Ylityö\\s+50\\s*%\\s*vko");
-  const ot100Weekly = firstLine(payLines, "overtime_100_weekly")?.quantity ?? codeUnits(text, "20060", "Ylityö\\s+100\\s*%\\s*vko");
+  const otDaily = unitsOf(payLines, "overtime_100_daily") ?? codeUnits(text, "20040", "Ylityö\\s+100\\s*%\\s*vrk");
+  const ot50Weekly = unitsOf(payLines, "overtime_50_weekly") ?? codeUnits(text, "20050", "Ylityö\\s+50\\s*%\\s*vko");
+  const ot100Weekly = unitsOf(payLines, "overtime_100_weekly") ?? codeUnits(text, "20060", "Ylityö\\s+100\\s*%\\s*vko");
   const overtimeCategories = ["overtime_100_daily", "overtime_50_weekly", "overtime_100_weekly", "overtime_50", "overtime_100"];
   const overtimeLines = payLines.filter(line => overtimeCategories.includes(line.category));
   const hasParsedEarningsLines = payLines.length > 0 &&
@@ -636,10 +650,10 @@ function parseGeneric(text, payLines) {
     overtime100WeeklyHours: field(ot100Weekly, 0.99, "OT 100 % vko"),
     overtimeHours: field(overtimeHours, 0.99, "Normalisoitujen OT-rivien summa"),
     overtimeCompensation: field(overtimeCompensation, 0.95, "Normalisoitujen OT-rivien summa"),
-    sundayHours: field(firstLine(payLines, "sunday")?.quantity ?? codeUnits(text, "20110", "Sunnuntaityö"), 0.99, "Sunnuntaityö"),
-    weeklyRestHours: field(firstLine(payLines, "weekly_rest")?.quantity ?? codeUnits(text, "20120", "Viikkovapaakorvaus"), 0.99, "Viikkovapaa"),
-    worktimeBankUseHours: field(firstLine(payLines, "worktime_bank_use")?.quantity ?? codeUnits(text, "20511", "Työaikapankista\\s+käyttö"), 0.99, "Työaikapankki / käyttö"),
-    worktimeBankAddHours: field(firstLine(payLines, "worktime_bank_add")?.quantity ?? codeUnits(text, "20512", "Työaikapankin\\s+lisäys"), 0.99, "Työaikapankki / lisäys"),
+    sundayHours: field(unitsOf(payLines, "sunday") ?? codeUnits(text, "20110", "Sunnuntaityö"), 0.99, "Sunnuntaityö"),
+    weeklyRestHours: field(unitsOf(payLines, "weekly_rest") ?? codeUnits(text, "20120", "Viikkovapaakorvaus"), 0.99, "Viikkovapaa"),
+    worktimeBankUseHours: field(unitsOf(payLines, "worktime_bank_use") ?? codeUnits(text, "20511", "Työaikapankista\\s+käyttö"), 0.99, "Työaikapankki / käyttö"),
+    worktimeBankAddHours: field(unitsOf(payLines, "worktime_bank_add") ?? codeUnits(text, "20512", "Työaikapankin\\s+lisäys"), 0.99, "Työaikapankki / lisäys"),
     cashPay: field(cashPay, 0.85, "Rahapalkka"),
     taxableBenefits: field(null, 0, "Ei vielä parseroitua lähdettä"),
     taxExemptBenefits: field(null, 0, "Ei vielä parseroitua lähdettä"),
@@ -750,7 +764,7 @@ export function parsePayslip(inputText, { layout = null } = {}) {
 
   return {
     documentType,
-    parserVersion: "0.5.0",
+    parserVersion: PARSER_VERSION,
     sourceProfile: layoutUsed ? "layout-table" : sourceProfile,
     fields,
     payLines,

@@ -43,7 +43,7 @@ html.beta-integrated .card{margin-top:8px;box-shadow:none;}
         <div class="fact"><small id="historyBaseLabel">Perusansion karkea vuosiarvio</small><strong id="histBase">–</strong><span id="histBaseMeta"></span></div>
         <div class="fact"><small>Havaitut lomarahat</small><strong id="histHoliday">–</strong><span id="histHolidayMeta"></span></div>
         <div class="fact"><small>Havaitut tulospalkkiot / bonukset</small><strong id="histBonus">–</strong><span id="histBonusMeta"></span></div>
-        <div class="fact"><small>Viimeisin varmistettu YTD-brutto</small><strong id="histYtd">–</strong><span id="histYtdMeta"></span></div>
+        <div class="fact"><small>Viimeisin varmistettu vuosikertymä</small><strong id="histYtd">–</strong><span id="histYtdMeta"></span></div>
       </div>
       <p id="wageModelNote" class="status" role="status">Palkkamalli tarkistetaan varmuuskopiosta.</p>
       <p id="historyCoverage" class="hint" style="margin-top:10px"></p>
@@ -288,7 +288,9 @@ function historySuggestions(backup,weeklyHours=40){
   const cardExtra=cardRow&&validNumber(cardRow.values.additionalRate)&&cardRow.values.additionalRate>=0&&cardRow.values.additionalRate<=100
     ?cardRow.values.additionalRate:null;
   const taxCard=cardRow?{payDate:cardRow.values.payDate,rate:cardRow.values.taxRate,additional:cardExtra,limit:cardRow.values.taxLimit}:null;
-  return {year,comparable,importedGross,records:rows.length,excludedConflicts:conflicted,lineCoverage:linesObserved,total:yearly.length,
+  return {year,comparable,importedGross,records:rows.length,excludedConflicts:conflicted,lineCoverage:linesObserved,
+    // Reader 0.5.0 left out rows whose hours and price did not give the amount.
+    missingRowDocs:rows.filter(r=>r.parser?.version==='0.5.0').length,total:yearly.length,
     holiday:holidayItems?Math.round(holiday*100)/100:null,
     bonus:bonusItems?Math.round(bonus*100)/100:null,
     other:other?Math.round(other*100)/100:null,
@@ -625,7 +627,7 @@ globalThis.PalkkaPlannerHistory={historySuggestions};
     suggestedFields.clear();
     render();
   }
-  const displayOrDash=v=>typeof v==='number'&&Number.isFinite(v)?money(v):'Ei luotettavaa tietoa';
+  const displayOrDash=v=>typeof v==='number'&&Number.isFinite(v)?money(v):'Ei löytynyt';
   const setStatus=(txt,error=false)=>{el('historyStatus').textContent=txt;el('historyStatus').classList.toggle('error',error);};
   function showHistory(r){
     lastHistory=r;
@@ -642,14 +644,15 @@ globalThis.PalkkaPlannerHistory={historySuggestions};
     el('histBonus').textContent=displayOrDash(r.bonus);
     el('histBonusMeta').textContent='Aiempi tulospalkkio tai bonus. Ei oletuksena toistuva.';
     el('histYtd').textContent=displayOrDash(r.latestYtd);
-    el('histYtdMeta').textContent=r.latestYtdDate?`Palkkapäivä ${r.latestYtdDate.split('-').reverse().join('.')}`:'Ei YTD-lukua';
+    el('histYtdMeta').textContent=r.latestYtdDate?`Palkkapäivä ${r.latestYtdDate.split('-').reverse().join('.')}`:'Ei vuosikertymää';
     el('historyCoverage').textContent=`${r.year}: ${r.records} palkkalaskelmaa, palkkarivit ${r.lineCoverage}/${r.records} laskelmassa.`+
       (r.excludedConflicts?` Ristiriitaisia tietueita suljettu pois ${r.excludedConflicts}.`:'')+
       (r.deductionsRate!==null?` Neljän tietyn palkkavähennyskoodin havaittu osuus ${r.deductionsRate.toFixed(2).replace('.',',')} %: tarkista oma vähennysrakenne.`:'')+
       (r.other!==null?` Erillistä muuta kertakorvausta havaittu ${money(r.other)} (ei oletettu toistuvaksi).`:'');
     if(r.importedGross!==null) el('historyCoverage').textContent+=' Tuotu brutto yhteensä '+money(r.importedGross)+'.';
     el('applyHistory').disabled=r.baseEstimate===null && r.holiday===null && r.deductionsRate===null;
-    if(r.avgHourlyRate!==null && r.ktaRate!==null)el('historyCoverage').textContent+=` Viikonlopun laskentaan havaittu perusansio ${r.avgHourlyRate.toFixed(2)} €/h ja KTA ${r.ktaRate.toFixed(2)} €/h (tarkistettava).`;
+    if(r.avgHourlyRate!==null && r.ktaRate!==null)el('historyCoverage').textContent+=` Viikonlopun laskentaan havaittu perusansio ${r.avgHourlyRate.toFixed(2).replace('.',',')} €/h ja KTA ${r.ktaRate.toFixed(2).replace('.',',')} €/h (tarkistettava).`;
+    if(r.missingRowDocs)el('historyCoverage').textContent+=` ${r.missingRowDocs} laskelmasta voi puuttua rivejä, kuten lomarahoja ja bonuksia. Valitse samat PDF:t uudelleen Seurannassa, niin rivit täydentyvät.`;
     el('applyHistoryBonus').disabled=r.bonus===null;
     setStatus(`Varmuuskopio luettu onnistuneesti: ${r.year}, ${r.records} palkkalaskelmaa. Tiedoston valinta on valmis. Tarkista ehdotukset ja paina ”Käytä varmistettavia ehdotuksia”.`);
   }
