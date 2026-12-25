@@ -30,6 +30,10 @@ Jokainen kauden palkka- ja vähennysrivi tallentuu: mahdollinen numero, nimi, m�
 
 **Rajaukset:** vain uusimman laskelman tulolähde. Jos samalta tunnilta maksetaan kaksi ylityökorotusta eri riveillä, tunti vähennetään kahdesti. Päättelyä ei ole kokeiltu aidoilla laskelmilla.
 
+## Lukijan versio 0.6.2
+
+Versiot 0.6.0 ja 0.6.1 tallensivat yhteenvedon rivin "Lomarahat" lomaraharivin lisäksi, joten lomaraha laskettiin kahteen kertaan. Versio 0.6.2 jättää toiston pois. Jo tallennetut laskelmat korjautuvat katsottaessa (`nameRows`), eikä PDF:iä tarvitse valita uudelleen. Laskuri täyttää lomarahan omaksi eräkseen uusimman vuoden laskelmista.
+
 ## Lukijan versio 0.6.1
 
 Versio 0.6.0 saattoi tallentaa rivin "INFO Työajanlyhennysvapaa (palkaton)" saman suuruisen arkipyhäkorvauksen sijasta ja yhteenvedon vähennykset toiseen kertaan. Se myös kysyi tällaisista riveistä turhaan. Versio 0.6.1 korjaa nämä. Sovellus pyytää valitsemaan PDF:n uudelleen, jos vanhan laskelman rivit eivät täsmää.

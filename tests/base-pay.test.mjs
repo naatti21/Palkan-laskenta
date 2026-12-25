@@ -129,3 +129,15 @@ test("saman PDF:n uusi luku vaihtaa rivit, kun vain uudet selittävät palkan", 
   // Fewer rows that explain nothing never replace the saved ones.
   assert.equal(fillFromSamePdf(old, { ...next, parser: { version: "0.6.1", rowGap: 5, netGap: 0 } }).payLines.length, 3);
 });
+
+test("yhteenvedon Lomarahat-rivi ei tuplaa jo tallennettua lomarahaa", () => {
+  const rows = [line("Tuntipalkka", 80, 20, 1600), line("Lomaraha", null, null, 1200), line("Eläkemaksu", null, null, -200), { code: null, ...line("Lomarahat", null, null, 1200) }];
+  const saved = record(rows, { grossPay: 2800, netPay: 2600 }, { parser: { version: "0.6.1", rowGap: 0, netGap: -1200 } });
+  const [shown] = nameRows([saved]);
+  assert.deepEqual(shown.payLines.map(row => row.label), ["Tuntipalkka", "Lomaraha", "Eläkemaksu"]);
+  assert.equal(shown.parser.netGap, 0);
+  assert.equal(saved.payLines.length, 4);
+  // Pay below the deductions stays when the rows above do not give the gross pay.
+  const apart = record([rows[0], rows[2], rows[3]], { grossPay: 2800 });
+  assert.equal(nameRows([apart])[0].payLines.length, 3);
+});

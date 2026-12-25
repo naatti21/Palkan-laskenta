@@ -64,3 +64,19 @@ test("basic pay is concluded from the payslips, nothing is asked, and the user c
   await expect(card.getByLabel(/^Porakonepalkkio/).locator("option:checked")).toHaveText("Päätelty: kuuluu peruspalkkaan");
   expect(errors).toEqual([]);
 });
+
+test("a holiday bonus counts once in Analyysi and in Laskuri although the summary repeats it", async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00+02:00"));
+  await page.goto("/index.html");
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+  const paper = await context.newPage();
+  await paper.setContent(pieceworkSlip({ start: "2026-06-01", end: "2026-06-14", payDate: "2026-06-19", earlier: 20000, holiday: 3360, extra: [["55001 Lomapalkka", 80, 28, 2240], ["55301 Lomaraha", 50, 2240, 1120]] }).html);
+  await page.locator("#pdfInput").setInputFiles({ name: "synteettinen.pdf", mimeType: "application/pdf", buffer: await paper.pdf({ preferCSSPageSize: true }) });
+  await expect(page.locator("#status")).not.toHaveText(/^$|^Luetaan/);
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  await page.locator("#betaImportWorkspace").press("Escape");
+  await expect(page.frameLocator("#plannerFrame").locator("#holiday")).toHaveValue("1120");
+  await page.locator(".tabs").getByRole("button", { name: "Analyysi", exact: true }).click();
+  await expect(page.locator("#payRowHighlights")).toContainText(/Lomaraha1\s120,00/);
+  await expect(page.locator("#payRowHighlights")).toContainText(/Lomapalkka2\s240,00/);
+});

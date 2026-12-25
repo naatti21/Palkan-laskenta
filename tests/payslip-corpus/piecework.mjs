@@ -5,7 +5,7 @@ const round = value => Math.round(value * 100) / 100;
 const money = value => value == null ? "" : (value < 0 ? "-" : "") + Math.abs(value).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, " ").replace(".", ",");
 const total = rows => round(rows.reduce((sum, row) => sum + row[3], 0));
 
-export function pieceworkSlip({ start, end, payDate, rate = 20, earlier = 0, extra = [] }) {
+export function pieceworkSlip({ start, end, payDate, rate = 20, earlier = 0, extra = [], holiday = null }) {
   const pay = [["13001 Palkkiotyö", 80, rate, 80 * rate], ["13101 Porakonepalkkio", 80, 3, 240], ["20040 Ylityö 100 % vrk", 4, 25, 100], ["20050 Ylityö 50 % vko", 8, 25, 100],
     ["20110 Sunnuntaityö", 4, 25, 100], ["20511 Työaikapankista käyttö", 2, 20, 40], ["20512 Työaikapankin lisäys", -2.5, 20, -50], ["30020 Iltavuorolisä", 20, 1.4, 28], ["60000 Arkipyhäkorvaus", 8, 25, 200], ...extra];
   const gross = total(pay), part = share => -round(gross * share);
@@ -23,7 +23,7 @@ export function pieceworkSlip({ start, end, payDate, rate = 20, earlier = 0, ext
     ${row("65262 INFO Työajanlyhennysvapaa (palkaton)", null, 8, 25, 200)}
     ${row("90000 Ennakonpidätys", year, 14, null, tax)}${row("90100 Työeläkemaksu TyEL", 7.3, null, gross, pension)}${row("90200 Työttömyysvakuutusmaksu", 0.89, null, gross, unemployment)}
     ${row("90400 Ay-jäsenmaksu", 1, null, gross, union)}${row("90920 Sairauskassa", 1.3, null, gross, fund)}${row("99050 TAS-lisä 6,3% info", 6.3, 68, 25, 107.1)}</table>
-    ${table("Kertymä palkkakaudelta", [...summary([gross, null, gross, tax, round(gross * 0.0088), deductions, null, union, pension, unemployment]), row("Maksetaan", paid)])}
+    ${table("Kertymä palkkakaudelta", [...summary([gross, null, gross, tax, round(gross * 0.0088), deductions, holiday, union, pension, unemployment]), row("Maksetaan", paid)])}
     ${table("Kertymä vuoden alusta", summary([year, null, year, -round(year * 0.25), round(year * 0.0088), -round(year * 0.1049), null, -round(year * 0.01), -round(year * 0.073), -round(year * 0.0089)]))}
     ${table("Verotiedot", [row("Perusprosentti (0 - 86 000,00€)", "25,0%"), row("Lisäprosentti", "49,5%")])}
     ${table("Palkkatiedot", [row("Loma-ansio", 53000), row("Loma-KTA", 28), row("TKP", rate), row("KTA", 25), row("PP", 20.2), row("TAS-kertymä saldo", 110)])}`;
