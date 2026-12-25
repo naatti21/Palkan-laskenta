@@ -636,6 +636,18 @@ function readFacts(layout) {
   return { observations, dates, ambiguous, payDates, payDate, periods };
 }
 
+// Kinds of pay that a summary below the deductions prints again: "Lomarahat 1 200,00".
+const PAY_AGAIN_RE = /^(?:(?:vuosi)?loma(?:raha|rahat|palkka|palkat|korvaus|korvaukset)|lomaltapaluuraha|lomaltapaluurahat|semester(?:penning|premie|lön|ersättning)|holiday (?:pay|bonus|compensation))$/;
+// They are information only when the rows above the deductions already give the pay.
+function paidAgain(rows, totals) {
+  const first = rows.findIndex(o => DEDUCTION_KEYS.includes(o.key));
+  const again = rows.filter((o, index) => first >= 0 && index > first && o.key === "unknown" && PAY_AGAIN_RE.test(o.label ?? ""));
+  if (!again.length) return new Set();
+  const above = rows.slice(0, first).filter(o => o.key === "unknown" && !o.sentence && !o.total && !same(o.value, 0))
+    .map(o => ({ value: o.value, kind: INFO_RE.test(o.label ?? "") ? "info" : "unknown" }));
+  return new Set(payAmong(above, totals) ? again : []);
+}
+
 // The rows that have to explain the pay of this period.
 function rowsToProve(facts, gross, paid) {
   const inPeriod = facts.observations.filter(o => o.scope === "period");
@@ -644,6 +656,7 @@ function rowsToProve(facts, gross, paid) {
   // pay in the heading. In the table it is in line with the other amounts.
   const table = inPeriod.filter(o => !isInfo(o) && !o.sentence);
   const alone = !table.some(o => o.key === "unknown");
+  const again = paidAgain(inPeriod, unique([gross, gross - sum(inPeriod.filter(o => o.key === "benefit").map(o => o.value))]));
   const rows = [];
   for (const o of inPeriod) {
     let kind = o.key;
@@ -652,7 +665,7 @@ function rowsToProve(facts, gross, paid) {
     if (o.key === "unknown") {
       if (o.sentence) continue;
       const basis = PAY_BASIS_RE.test(o.label) && (alone || table.some(other => near(other.x1, o.x1, 4) || near(other.x0, o.x0, 2)));
-      if (isInfo(o) && !basis) kind = "info";
+      if (isInfo(o) && !basis || again.has(o)) kind = "info";
     }
     rows.push({ kind, value: o.value, total: o.total, label: o.label, page: o.page, text: o.text });
   }
@@ -722,11 +735,12 @@ export function readPayRows(layout, gross = null, withholding = null) {
   const benefits = kept.filter(o => o.key === "benefit");
   const totals = gross == null ? [] : unique([gross, gross - sum(benefits.map(o => o.value))]);
   const named = printedPay.filter(o => !isInfo(o));
+  const again = paidAgain(kept, totals);
   const pay = totals.length ? payAmong(printedPay.map(o => Object.assign(o, { kind: isInfo(o) ? "info" : "unknown" })), totals) : null;
   const chosen = pay ?? new Set(named);
   const gaps = totals.map(total => Math.round((total - sum([...chosen].map(o => o.value))) * 100) / 100);
   const gap = pay ? 0 : gaps.sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? null;
-  const rows = kept.filter((o, index) => o.key !== "unknown" || chosen.has(o) || !isInfo(o) && (o.value < 0 || firstDeduction >= 0 && index >= firstDeduction));
+  const rows = kept.filter(o => !again.has(o)).filter(o => o.key !== "unknown" || chosen.has(o) || !isInfo(o) && (o.value < 0 || firstDeduction >= 0 && kept.indexOf(o) >= firstDeduction));
   return { gap, rows: rows.map(o => {
     const deduction = DEDUCTION_KEYS.includes(o.key);
     const { quantity = null, unitPrice = null, unitType = null } = deduction ? {} : rowUnits(o.segments, o);

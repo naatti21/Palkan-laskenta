@@ -34,13 +34,32 @@ export function safeRowNames(names) {
     .filter(([name, category]) => name && name !== "__proto__" && nameable.has(category)).slice(0, 1000));
 }
 
+const HOLIDAY = new Set(["holiday_bonus", "holiday_pay", "holiday_compensation"]);
+/**
+ * Readers 0.6.0 and 0.6.1 saved "Lomarahat 1 200,00" of the summary beside the row
+ * "Lomaraha", so the holiday bonus counted twice. The repeat stands below the
+ * deductions, has no pay code, and the rows above already give the gross pay.
+ */
+function withoutRepeats(record) {
+  const rows = rowsOf(record), gross = number(record?.values?.grossPay);
+  const first = rows.findIndex(line => OUTSIDE_GROSS.has(rowCategory(line)));
+  const repeats = first < 0 || gross == null ? [] : rows.slice(first).filter(line => !line.code && line.amount > 0 && HOLIDAY.has(rowCategory(line)));
+  if (!repeats.length) return record;
+  const above = rows.slice(0, first);
+  if (![above, above.filter(line => rowCategory(line) !== "benefit")].some(lines => sumOf(lines) === round(gross))) return record;
+  const { netGap } = record.parser ?? {};
+  return { ...record, payLines: rows.filter(line => !repeats.includes(line)),
+    ...(number(netGap) == null ? {} : { parser: { ...record.parser, netGap: round(netGap + sumOf(repeats)) } }) };
+}
+
 /**
  * Gives a kind to the rows whose name the app does not know. First what the user
  * has told. Then the pay code, but only as this employer uses it: the same code
  * stands on another row of the same income source, and every known name there
  * means the same kind. Saved records are not changed.
  */
-export function nameRows(records, names = {}) {
+export function nameRows(saved, names = {}) {
+  const records = saved.map(withoutRepeats);
   const known = line => {
     const category = payLineCategory(line.label), told = names[rowNameKey(line.label)];
     // Only the user knows whether a premium belongs to the basic pay.
