@@ -80,3 +80,20 @@ test("a holiday bonus counts once in Analyysi and in Laskuri although the summar
   await expect(page.locator("#payRowHighlights")).toContainText(/Lomaraha1\s120,00/);
   await expect(page.locator("#payRowHighlights")).toContainText(/Lomapalkka2\s240,00/);
 });
+
+test("facts on the second page are not pay, and two dated holiday rows are both read", async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00+02:00"));
+  await page.goto("/index.html");
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+  const paper = await context.newPage();
+  await paper.setContent(pieceworkSlip({ start: "2026-06-15", end: "2026-06-28", payDate: "2026-07-03", earlier: 20000, holiday: 2240, secondPage: true,
+    extra: [["55001 Lomapalkka 15.6.2026 - 21.6.2026", 80, 28, 2240], ["55001 Lomapalkka 22.6.2026 - 5.7.2026", 80, 28, 2240], ["55301 Lomaraha", 50, 4480, 2240]] }).html);
+  await page.locator("#pdfInput").setInputFiles({ name: "synteettinen.pdf", mimeType: "application/pdf", buffer: await paper.pdf({ preferCSSPageSize: true }) });
+  await expect(page.locator("#status")).not.toHaveText(/^$|^Luetaan/);
+  await expect(page.locator("#reviewSection")).toBeHidden();
+  await page.locator("#betaImportWorkspace").press("Escape");
+  await expect(page.frameLocator("#plannerFrame").locator("#holiday")).toHaveValue("2240");
+  await page.locator(".tabs").getByRole("button", { name: "Analyysi", exact: true }).click();
+  await expect(page.locator("#payRowCheck")).toContainText("Kaikki rivit löytyivät: 1 laskelma");
+  await expect(page.locator("#payRowHighlights")).toContainText(/Lomapalkka4\s480,00/);
+});

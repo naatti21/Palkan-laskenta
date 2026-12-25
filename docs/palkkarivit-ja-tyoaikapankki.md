@@ -30,6 +30,12 @@ Jokainen kauden palkka- ja vähennysrivi tallentuu: mahdollinen numero, nimi, m�
 
 **Rajaukset:** vain uusimman laskelman tulolähde. Jos samalta tunnilta maksetaan kaksi ylityökorotusta eri riveillä, tunti vähennetään kahdesti. Päättelyä ei ole kokeiltu aidoilla laskelmilla.
 
+## Lukijan versio 0.6.3
+
+Versiot 0.6.0–0.6.2 lukivat laskelman toisen sivun tiedot (loma-ansio, työkohtaisuusosa, lomapäivät) rahariveiksi, joten rivien ja maksetun summan välille jäi lähes sama ero joka laskelmaan. Versio 0.6.3 lukee ne tiedoiksi. Jo tallennetut laskelmat korjautuvat katsottaessa: vähennysten jälkeinen rivi ilman palkkalajin numeroa jää pois vain, jos muut rivit antavat maksetun summan sentilleen.
+
+Samat versiot hukkasivat päivämäärillä merkityn palkkarivin, jos myös seuraavalla rivillä oli päivämäärät, esimerkiksi kaksi lomapalkkariviä. Rivi palautuu vain valitsemalla saman PDF:n uudelleen, ja sovellus pyytää sitä.
+
 ## Lukijan versio 0.6.2
 
 Versiot 0.6.0 ja 0.6.1 tallensivat yhteenvedon rivin "Lomarahat" lomaraharivin lisäksi, joten lomaraha laskettiin kahteen kertaan. Versio 0.6.2 jättää toiston pois. Jo tallennetut laskelmat korjautuvat katsottaessa (`nameRows`), eikä PDF:iä tarvitse valita uudelleen. Laskuri täyttää lomarahan omaksi eräkseen uusimman vuoden laskelmista.

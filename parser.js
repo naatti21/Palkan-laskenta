@@ -231,7 +231,7 @@ function field(value, confidence, source, diagnostics = {}) {
   return { value, confidence: value == null ? 0 : confidence, source, ...diagnostics };
 }
 
-export const PARSER_VERSION = "0.6.2";
+export const PARSER_VERSION = "0.6.3";
 
 // Only the name of a row tells its kind. Every payroll system numbers its rows in
 // its own way: 20040 is overtime in one and a parking space in another.
@@ -341,6 +341,33 @@ function parsePayLines(text) {
 
 const DEDUCTION_CATEGORIES = new Set(["withholding", "pension", "unemployment_insurance", "union_fee", "sickness_fund", "other_deduction"]);
 
+const OUTSIDE_PAY = new Set([...DEDUCTION_CATEGORIES, "expense_allowance"]);
+const cents = lines => Math.round(lines.reduce((total, line) => total + (line.amount ?? 0), 0) * 100);
+/** Do the rows above the deductions add up to the gross pay, with or without a benefit? */
+export function paysGross(lines, gross) {
+  const from = lines.findIndex(line => DEDUCTION_CATEGORIES.has(line.category));
+  const pay = lines.slice(0, Math.max(0, from)).filter(line => !OUTSIDE_PAY.has(line.category));
+  return gross != null && pay.length > 0 && [pay, pay.filter(line => line.category !== "benefit")].some(rows => cents(rows) === Math.round(gross * 100));
+}
+/**
+ * Below the deductions a payslip can print facts with a number: earnings of the
+ * holiday year, days of holiday, wage factors, or a holiday bonus once more. They
+ * are left out when the rows before them give the paid amount to the cent. Nothing
+ * is left out when every row is needed or when no such place is found.
+ */
+export function withoutFacts(lines, net) {
+  const from = lines.findIndex(line => DEDUCTION_CATEGORIES.has(line.category));
+  if (from < 0 || net == null) return lines;
+  const paid = rows => cents(rows.filter(line => line.category !== "benefit")) === Math.round(net * 100);
+  if (paid(lines)) return lines;
+  const later = lines.filter((line, index) => index > from && !line.code && !DEDUCTION_CATEGORIES.has(line.category));
+  for (let count = 0; count < later.length; count++) {
+    const facts = new Set(later.slice(count)), rest = lines.filter(line => !facts.has(line));
+    if (paid(rest)) return rest;
+  }
+  return lines;
+}
+
 // The rows by their place on the paper, with or without a pay code. The text rows
 // only add coded rows that the places did not explain, never when the pay is
 // already explained to the cent: the rest is then information, such as a balance.
@@ -363,10 +390,14 @@ function positionedPayLines(layout, textRows, gross, withholding, net) {
   }
   for (const line of unnamed) line.amount = -line.amount;
   const missing = gap === 0 ? [] : textRows.filter(line => !placed.some(other => other.code === line.code));
-  const payLines = placed.length ? [...placed, ...missing] : textRows;
+  // A pay row that only the text gave stands with the other pay rows.
+  const from = placed.findIndex(line => DEDUCTION_CATEGORIES.has(line.category));
+  const all = !placed.length ? textRows : from < 0 ? [...placed, ...missing] : [...placed.slice(0, from), ...missing, ...placed.slice(from)];
+  const payLines = withoutFacts(all, net);
+  const rowGap = !placed.length ? null : gap !== 0 && paysGross(payLines, gross) ? 0 : gap;
   // The rows from the gross pay to the paid amount. A benefit is not paid in money.
   const paid = payLines.filter(line => line.category !== "benefit").reduce((total, line) => total + (line.amount ?? 0), 0);
-  return { payLines, rowGap: placed.length ? gap : null, netGap: placed.length && net != null ? Math.round((net - paid) * 100) / 100 || 0 : null };
+  return { payLines, rowGap, netGap: placed.length && net != null ? Math.round((net - paid) * 100) / 100 || 0 : null };
 }
 
 // One payslip can have several rows of the same kind, for example a correction.
