@@ -28,10 +28,10 @@ const inputs = {
   ...Object.fromEntries([
     "app.js", "parser.js", "model.js", "storage.js", "learning.js", "analytics.js",
     "insights.js", "insights-ui.js", "taxcard-forecast.js", "scenario-model.js", "scenario-ui.js",
-    "pdf-reader.js", "payslip-layout.js", "payslip-proof.js", "payslip-verify.js", "pay-rows.js", "bank-ledger.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
+    "pdf-reader.js", "payslip-layout.js", "payslip-proof.js", "payslip-verify.js", "pay-rows.js", "base-pay.js", "bank-ledger.js", "beta-compact.mjs", "beta-weekend-tracker.mjs", "beta-ledger.mjs",
     "beta-salary-comparison.mjs", "icon-192.png", "icon-512.png",
     "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
-    "pre-retail/update.mjs", "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/bank.mjs", "pre-retail/pay-rows-view.mjs", "pre-retail/demo-data.mjs",
+    "pre-retail/update.mjs", "pre-retail/home.mjs", "pre-retail/home-model.mjs", "pre-retail/csv.mjs", "pre-retail/bank.mjs", "pre-retail/pay-rows-view.mjs", "pre-retail/base-pay-view.mjs", "pre-retail/demo-data.mjs",
     "experiments/year-planner/index.html"
   ].map(path => [path, path])),
   "index.html": "pre-retail/index.html",

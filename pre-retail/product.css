@@ -219,3 +219,16 @@
 .bank-difference { color:#fde68a; }
 .bank-match { color:var(--product-mint); }
 .bank-anchor-actions { display:flex; gap:8px; }
+
+/* Basic earnings by month. */
+.base-months { margin:14px 0; display:grid; gap:10px; }
+.base-month { display:grid; grid-template-columns:3.6rem minmax(0,1fr) auto; gap:2px 10px; align-items:center; font-size:.9rem; }
+.base-month strong { text-align:right; font-variant-numeric:tabular-nums; }
+.base-month small { grid-column:2/-1; color:var(--product-muted, #c5c6cb); font-size:.78rem; }
+.base-bar { display:flex; gap:2px; height:12px; }
+.base-bar i { display:block; height:100%; border-radius:4px; background:#86efac; }
+.base-bar i.holiday { background:#87b8ff; }
+.base-month.partial .base-bar i { opacity:.45; }
+.base-premiums h3 { margin:18px 0 0; font-size:1rem; }
+.base-premiums small, #basePay .metric small { display:block; font-size:.78rem; overflow-wrap:anywhere; }
+.base-premiums .base-ask { color:#fde68a; }

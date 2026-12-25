@@ -1,6 +1,6 @@
 import { sanitizeRowNames } from "./learning.js";
 import { validateBankAnchors } from "./bank-ledger.js";
-import { safeRowNames } from "./pay-rows.js";
+import { rowsExplainPay, safeRowNames } from "./pay-rows.js";
 
 export const RECORD_SCHEMA_VERSION = 3;
 export const BACKUP_SCHEMA_VERSION = 4;
@@ -685,7 +685,10 @@ export function fillFromSamePdf(existing, incoming) {
     values[key] = incoming.values[key];
     fieldMeta[key] = incoming.fieldMeta[key];
   }
-  const payLines = incoming.payLines.length >= existing.payLines.length ? incoming.payLines : existing.payLines;
+  // Fewer rows are better when they explain the pay: the earlier reading could keep
+  // plain information, such as "INFO" rows, as pay.
+  const better = incoming.payLines.length >= existing.payLines.length || rowsExplainPay(incoming) && !rowsExplainPay(existing);
+  const payLines = better ? incoming.payLines : existing.payLines;
   return { ...existing, values, fieldMeta, payLines, parser: incoming.parser, updatedAt: nowIso() };
 }
 

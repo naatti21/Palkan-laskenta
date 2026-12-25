@@ -27,11 +27,14 @@ function rowSets(values) {
   return sets;
 }
 
+// "Ay-jäsenmaksu" in the list is "Ay-jäsenmaksut" in the summary.
+const sameName = label => String(label ?? "").replace(/maksut$/, "maksu");
+
 // Meals and a loan can cost the same, so for these kinds an equal amount is a
 // repeat only under the same name, and a sum only when the row is called one.
 function namedSets(rows) {
   const sets = [rows];
-  const once = [...new Map(rows.map(row => [`${row.label ?? ""}|${Math.abs(row.value).toFixed(2)}`, row])).values()];
+  const once = [...new Map(rows.map(row => [`${sameName(row.label)}|${Math.abs(row.value).toFixed(2)}`, row])).values()];
   if (once.length < rows.length) sets.push(once);
   for (const list of [rows, once]) {
     const parts = list.filter(row => !row.total);
