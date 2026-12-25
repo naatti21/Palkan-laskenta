@@ -10,6 +10,30 @@ Jokainen kauden palkka- ja vähennysrivi tallentuu: mahdollinen numero, nimi, m�
 
 **Rajaukset:** tuntematon nimi näkyy ryhmässä "Muut rivit". Luontoisetuja ei lasketa erikseen vuosisummiksi. Kaikki tämä on testattu vain keksityillä laskelmilla.
 
+## Perusansio
+
+`base-pay.js` laskee perusansion laskelman riveistä. Yhtään työnantajan nimeä tai palkkalajin numeroa ei ole koodissa.
+
+**Palkkio peruspalkaksi vai bonukseksi**, ensimmäinen osuva ratkaisee:
+
+1. Käyttäjä on valinnut sen Analyysissä.
+2. Palkkion tunnit ovat samat kuin perustyön tunnit yli puolessa laskelmista: peruspalkkaa.
+3. Lähes sama summa (±5 %) vähintään neljällä laskelmalla ja 80 prosentilla laskelmista: peruspalkkaa.
+4. Yhdellä laskelmalla tai enintään noin joka kolmannella: bonus.
+5. Muuten sovellus kysyy. Rivi, jonka nimeä sovellus ei tunne, jää auki ja sen summa näytetään erikseen, ellei kohta 2 ratkaise sitä.
+
+**Ylityötunnit:** ylityörivillä voi olla koko palkka (50 %: 1,5 × tuntipalkka) tai pelkkä korotus (0,5 ×). Se päätellään rivin tuntihinnasta ja KTA:sta tai tuntipalkasta. Jos rivi on pelkkä korotus, samojen tuntien peruspalkka vähennetään perustyöstä. Jos ylityöllä on oma peruspalkkarivi, mitään ei vähennetä.
+
+**Kuukausi** on työn tekemisen kuukausi. Kuun vaihteen yli menevä kausi jaetaan työpäivien (ma–pe) suhteessa, mikä on arvio. Kuukausi on vajaa, jos jokin sen työpäivä puuttuu laskelmista.
+
+**Aukot:** jos vuosikertymä kasvaa enemmän kuin laskelman brutto, erotus on puuttuvaa palkkaa. Laskelma, jonka rivit eivät anna bruttoa, jää pois ja se kerrotaan.
+
+**Rajaukset:** vain uusimman laskelman tulolähde. Jos samalta tunnilta maksetaan kaksi ylityökorotusta eri riveillä, tunti vähennetään kahdesti. Päättelyä ei ole kokeiltu aidoilla laskelmilla.
+
+## Lukijan versio 0.6.1
+
+Versio 0.6.0 saattoi tallentaa rivin "INFO Työajanlyhennysvapaa (palkaton)" saman suuruisen arkipyhäkorvauksen sijasta ja yhteenvedon vähennykset toiseen kertaan. Se myös kysyi tällaisista riveistä turhaan. Versio 0.6.1 korjaa nämä. Sovellus pyytää valitsemaan PDF:n uudelleen, jos vanhan laskelman rivit eivät täsmää.
+
 ## Lukijan versio 0.5.0
 
 Versio 0.5.0 (22.–24.12.2026) jätti tallentamatta rivit, joissa määrä × hinta ei antanut summaa, ja tyhjensi samalla kaikki pankki-, ylityö-, sunnuntai- ja viikkolepotunnit. Kun sama PDF valitaan uudelleen, puuttuvat rivit ja tyhjät arvot täydentyvät. Tallennettuja summia, omia korjauksia ja tulolähdettä ei muuteta, eikä laskelma tallennu kahdesti.

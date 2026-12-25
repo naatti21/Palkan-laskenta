@@ -48,6 +48,7 @@ export function demoRecords(now = new Date()) {
       },
       payLines: [
         {label: "Palkkiotyö", quantity: 80, amount: Math.round(hourlyRate * 8000) / 100},
+        ...(overtimeHours ? [{label: "Ylityö 50 %", quantity: overtimeHours, amount: (cents - Math.round(hourlyRate * 8000) - holiday * 100) / 100}] : []),
         ...(holiday ? [{label: "Lomaraha", amount: holiday}] : []),
         ...["Työeläkemaksu", "Työttömyysvakuutusmaksu", "Ammattiliiton jäsenmaksu"].map(label => ({label, amount: -Math.floor(other / 4) / 100})),
         {label: "Sairausvakuutusmaksu", amount: -(other - 3 * Math.floor(other / 4)) / 100}

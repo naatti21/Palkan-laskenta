@@ -157,13 +157,13 @@ const FIELD_LABELS = [
   ["withholding", `(?:ennakonpidätys|ennakonpid|enn ?pid|ennakkovero|vero|verot|pidätetty (?:ennakonpidätys|vero)|lisävero|lisäpidätys)(?: (?:palkasta|perusprosentilla|lisäprosentilla|perusosa|lisäosa|lisäpidätys|oikaisu|korjaus|palautus))?${total}|ennakonpidätyksen (?:oikaisu|korjaus|palautus)`],
   ["withholding", `(?:förskottsinnehållning|innehållen skatt|skatt|skatter)(?: (?:korrigering|rättelse|återbäring|tillägg|tilläggsprocent|grundprocent))?${total}`],
   ["withholding", `(?:withholding(?: tax)?|tax(?:es)?(?: withheld| withholding| deducted)?|income tax)(?: (?:correction|adjustment|refund|extra|additional))?${total}`],
-  ["pension", "(?:työntekijän |palkansaajan |tt )?(?:(?:työ)?eläke(?:vakuutus|vak)?(?: ?maksu)?|eläkem|tyel|juel|kuel)(?: ?maksu)?(?: (?:tyel|juel|tt|elo|varma|ilmarinen|veritas|keva|työntekijän?|työntekijän osuus))?"],
+  ["pension", "(?:työntekijän |palkansaajan |tt )?(?:(?:työ)?eläke(?:vakuutus|vak)?(?: ?maksut?)?|eläkem|tyel|juel|kuel)(?: ?maksut?)?(?: (?:tyel|juel|tt|elo|varma|ilmarinen|veritas|keva|työntekijän?|työntekijän osuus))?"],
   ["pension", "(?:arbetstagarens |löntagarens )?(?:arbets)?pensions?(?:försäkrings)?(?:avgift|premie)(?: apl)?"],
   ["pension", "(?:employees? |employee s )?(?:earnings related )?pension(?: insurance)?(?: contribution| payment)?"],
-  ["unemployment", "(?:työntekijän |palkansaajan )?(?:työttömyysvakuutus|työttömyysvak|tyött? ?vak|tvr)(?: ?maksu)?(?: työntekijän?(?: osuus)?)?|tvm|tt vakuutusmaksu"],
+  ["unemployment", "(?:työntekijän |palkansaajan )?(?:työttömyysvakuutus|työttömyysvak|tyött? ?vak|tvr)(?: ?maksut?)?(?: työntekijän?(?: osuus)?)?|tvm|tt vakuutusmaksu"],
   ["unemployment", "(?:arbetstagarens |löntagarens )?arbetslöshetsförsäkrings?(?:avgift|premie)?"],
   ["unemployment", "(?:employees? |employee s )?unemployment(?: insurance)?(?: contribution| payment)?"],
-  ["union", "(?:ay|ammattiliiton|ammattiyhdistyksen|ammattiyhdistys|liitto|liiton)[ -]?(?:jäsen)?maksu|jäsenmaksut?|medlemsavgift|fackföreningsavgift|(?:trade )?union (?:membership )?fees?"],
+  ["union", "(?:ay|ammattiliiton|ammattiyhdistyksen|ammattiyhdistys|liitto|liiton)[ -]?(?:jäsen)?maksut?|jäsenmaksut?|medlemsavgift|fackföreningsavgift|(?:trade )?union (?:membership )?fees?"],
   ["other", "sairauskassa(?: ?maksu)?|ulosotto(?:pidätys)?|ulosmittaus|palkkaennakko|lounas(?:vähennys|pidätys)|utmätning|löneförskott|distraint|salary advance"],
   ["deductions", `(?:muut )?(?:vähennykset|pidätykset)${total}|väh yht|vähennettävät erät|(?:övriga )?avdrag${total}|(?:total |other )?deductions${total}`],
   ["benefits", `luontois(?:etu|edut)${total}|naturaförmån(?:er)?${total}|(?:fringe |taxable )?benefits(?: in kind)?${total}`],
@@ -406,8 +406,8 @@ function datesBelow(rows, index, segments, label) {
 
 // Amounts that are never a part of the pay: limits of the tax card, balances,
 // the basis of the pay and the employer's own costs.
-const INFO_RE = new RegExp("tuloraja|verokort|raja\\b|kerty(?:mä|vä|nyt)|kumul|\\bkta\\b|\\bpp\\b|\\btkp\\b|\\batp\\b|keskitunti|keskimääräi|saldo|säästö|jäljellä|loma(?:päiv|oikeu)|" +
-  "^(?:kiinteä ?palkka|tuntipalkka|kuukausipalkka|peruspalkka|tuntip)$|päivärahamaksu|sava|sairausvakuutu|työnantaja|arbetsgivar|employer|^huom|^obs|^note|" +
+const INFO_RE = new RegExp("\\binfo\\b|\\bpalkaton\\b|tuloraja|verokort|raja\\b|kerty(?:mä|vä|nyt)|kumul|\\bkta\\b|\\bpp\\b|\\btkp\\b|\\batp\\b|keskitunti|keskimääräi|saldo|säästö|jäljellä|loma(?:päiv|oikeu)|" +
+  "^(?:kiinteä ?palkka|tuntipalkka|kuukausipalkka|peruspalkka|tuntip)$|päivärahamaksu|sava|\\bsvpvr\\b|sairausvakuutu|työnantaja|arbetsgivar|employer|^huom|^obs|^note|" +
   "^verotiedot|perus %|lisä %|skattekort|inkomstgräns|tax card|income limit|lisätieto|perus-?%|lisä-?%|perusprosen|lisäprosen|prosentti");
 const PAY_BASIS_RE = /^(?:kiinteä ?palkka|tuntipalkka|kuukausipalkka|peruspalkka|tuntip)$/;
 const TOTAL_RE = /(?:^|\s)(?:yhteensä|yht|summa|total|totalt|sammanlagt)$|^total\s/;

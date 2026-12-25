@@ -231,7 +231,7 @@ function field(value, confidence, source, diagnostics = {}) {
   return { value, confidence: value == null ? 0 : confidence, source, ...diagnostics };
 }
 
-export const PARSER_VERSION = "0.6.0";
+export const PARSER_VERSION = "0.6.1";
 
 // Only the name of a row tells its kind. Every payroll system numbers its rows in
 // its own way: 20040 is overtime in one and a parking space in another.

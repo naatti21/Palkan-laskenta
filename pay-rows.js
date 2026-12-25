@@ -6,9 +6,12 @@ const number = value => typeof value === "number" && Number.isFinite(value) ? va
 const round = value => Math.round(value * 100) / 100 || 0;
 const total = values => round(values.reduce((sum, value) => sum + value, 0));
 
+// A premium that the user has told to be a part of the basic pay.
+export const BASE_PREMIUM = "base_premium";
 export const rowsOf = record => Array.isArray(record?.payLines) ? record.payLines : [];
 
 export function rowCategory(line) {
+  if (line?.category === BASE_PREMIUM) return BASE_PREMIUM;
   const category = payLineCategory(line?.label);
   return category === "unknown" ? line?.category || "unknown" : category;
 }
@@ -17,7 +20,7 @@ export function rowCategory(line) {
 export const ROW_NAMES_KEY = "payRowNames:v1";
 export const rowNameKey = label => String(label ?? "").toLocaleLowerCase("fi-FI").replace(/\s+/g, " ").trim().slice(0, 160);
 export const NAMEABLE = [
-  ["base", "Peruspalkka"], ["overtime_50", "Ylityö 50 %"], ["overtime_100", "Ylityö 100 %"], ["sunday", "Sunnuntaityö"], ["weekly_rest", "Viikkolepo tai viikkovapaa"],
+  ["base", "Peruspalkka"], [BASE_PREMIUM, "Peruspalkkaan kuuluva palkkio"], ["overtime_50", "Ylityö 50 %"], ["overtime_100", "Ylityö 100 %"], ["sunday", "Sunnuntaityö"], ["weekly_rest", "Viikkolepo tai viikkovapaa"],
   ["shift", "Vuoro-, ilta- tai yölisä"], ["holiday_bonus", "Lomaraha"], ["holiday_pay", "Lomapalkka"], ["holiday_compensation", "Lomakorvaus"],
   ["public_holiday", "Arkipyhäkorvaus"], ["sick_pay", "Sairausajan palkka"], ["incentive", "Palkkio tai bonus"], ["on_call", "Varallaolo tai päivystys"],
   ["worktime_bank_use", "Työaikapankista käytetty"], ["worktime_bank_add", "Työaikapankkiin siirretty"], ["worktime_reduction", "Työajan lyhennys"],
@@ -39,8 +42,10 @@ export function safeRowNames(names) {
  */
 export function nameRows(records, names = {}) {
   const known = line => {
-    const category = payLineCategory(line.label);
-    return category === "unknown" ? names[rowNameKey(line.label)] ?? null : category;
+    const category = payLineCategory(line.label), told = names[rowNameKey(line.label)];
+    // Only the user knows whether a premium belongs to the basic pay.
+    if (category === "incentive" && told === BASE_PREMIUM) return told;
+    return category === "unknown" ? told ?? null : category;
   };
   const codes = new Map();
   const codeOf = (record, line) => line.code ? (record.incomeSourceId ?? "") + "|" + line.code : null;
@@ -96,10 +101,11 @@ export function rowCheck(record) {
 export const rowsExplainPay = record => { const { gross, net } = rowCheck(record); return gross === 0 && net === 0; };
 
 // 0.5.0 threw away the rows whose hours and price did not give the amount, and
-// 0.5.1 still the rows without a pay code. Only the same PDF can bring them back.
+// 0.5.1 still the rows without a pay code. 0.6.0 could take an "INFO" row for the
+// pay row of the same amount. Only the same PDF can bring them back.
 export function mayMissRows(record) {
   if (!record || record.kind === "forecast") return false;
-  return record.parser?.version === "0.5.0" || record.parser?.version === "0.5.1" && !rowsExplainPay(record);
+  return record.parser?.version === "0.5.0" || ["0.5.1", "0.6.0"].includes(record.parser?.version) && !rowsExplainPay(record);
 }
 
 /** Bonus rows. A production premium paid for the same hours as the basic pay is ordinary pay. */
@@ -156,7 +162,7 @@ export function bankMoves(records) {
 }
 
 const GROUPS = [
-  ["base", "Peruspalkka ja palkkiotyö", ["base", "piecework", "overtime_base"], true],
+  ["base", "Peruspalkka ja palkkiotyö", ["base", BASE_PREMIUM, "piecework", "overtime_base"], true],
   ["overtime", "Ylityö", ["overtime_100_daily", "overtime_50_weekly", "overtime_100_weekly", "overtime_50", "overtime_100"], true],
   ["sunday", "Sunnuntaityö", ["sunday"], true],
   ["rest", "Viikkolepo ja viikkovapaa", ["weekly_rest"], true],

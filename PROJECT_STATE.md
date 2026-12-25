@@ -36,7 +36,11 @@ Pay rows and worktime bank (2026-12-24, third round): reader 0.5.0 (#121) delete
 
 Rows without pay codes (2026-12-25, reader 0.6.0): `readPayRows` in `payslip-layout.js` reads every pay and deduction row by its place. A kind comes from the name only; no employer's pay codes are left in the code (Teemu's wish). `nameRows` in `pay-rows.js` gives a strange name the kind the user picked in Analyysi, or the one the same code has on another row of the same income source; it runs when records are shown, storage is not changed. Every record keeps `rowGap` and `netGap`, and Analyysi tells which payslips the rows explain to the cent. `tests/payslip-corpus/fresh.mjs` holds templates written after the reader: add new ones there first and measure before fixing. Results: `docs/pdf-tuonti.md`.
 
+Basic pay (2026-12-25, reader 0.6.1): `base-pay.js` splits each payslip into basic pay and the rest, `pre-retail/base-pay-view.mjs` shows it in Analyysi > Palkat with pay level, months, missing pay and a choice for every premium. A premium belongs to the basic pay when it is paid for the same hours as the work or stays the same; otherwise the user is asked, and the answer (`base_premium` or `incentive`) is kept with the row names. Overtime rows with only the increase have their basic pay on the work row, so it is taken off. Reader 0.6.1 leaves out "INFO" rows and repeats in the plural: 0.6.0 took one for a public holiday row of the same amount. Rules: `docs/palkkarivit-ja-tyoaikapankki.md`.
+
 ## Known issues and open work
+
+- Laskuri's own basic pay suggestion is still hourly pay × weekly hours × 52. Next: a yearly estimate from `base-pay.js`, with holiday pay and holiday bonus as their own items.
 
 - The self-check proves amounts, not kinds: a row with a wrong kind still adds up.
 

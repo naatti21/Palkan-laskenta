@@ -1,4 +1,5 @@
 import { installBank } from "./pre-retail/bank.mjs";
+import { installBasePay } from "./pre-retail/base-pay-view.mjs";
 import { installPayRows } from "./pre-retail/pay-rows-view.mjs";
 import { origin, revision, version } from "./pre-retail-config.mjs";
 import { installCompact } from "./beta-compact.mjs";
@@ -26,6 +27,7 @@ async function start() {
   installHome();
   installForecastTopic();
   installPayRows();
+  installBasePay();
   installBank();
   const startNavigation = installNavigation();
   const empty = document.getElementById("retailWelcome");
