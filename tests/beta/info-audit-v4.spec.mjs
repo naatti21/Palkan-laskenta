@@ -62,7 +62,7 @@ test("Beta shows independent values once and keeps tax details available on dema
   await page.getByRole("button",{name:"Analyysi"}).click();
   await expect(page.locator("#analysisMetrics .metric")).toHaveCount(3);
   await expect(page.locator("#analysisMetrics")).toContainText("Muut palkkavähennykset");
-  await expect(page.locator("#analysisMetrics .analysis-deductions-note")).toContainText("Ei täydellistä neljän vähennyskoodin");
+  await expect(page.locator("#analysisMetrics .analysis-deductions-note")).toContainText("ei löytynyt sekä eläke- että työttömyysvakuutusmaksua");
   await expect(page.locator("#analysisMetrics")).toContainText("Tallennettujen netot yhteensä");
   await expect(page.locator("#analysisMetrics")).toContainText("Kirjatut ylityötunnit");
   await expect(page.locator("#analysisMetrics")).not.toContainText("Tallennettujen laskelmien brutto");

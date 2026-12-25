@@ -74,7 +74,7 @@ function asDeductions(values) {
 // information can be pay ("Arkipyhäkorvaus KTA"). Only a few such mix-ups are
 // tried, so that a wrong amount does not fit by chance.
 const MAX_MIXED_UP = 3;
-function payAmong(rows, amounts) {
+export function payAmong(rows, amounts) {
   const fits = set => amounts.some(amount => same(sum([...set].map(row => row.value)), amount));
   const search = (set, from, left) => {
     if (fits(set)) return set;

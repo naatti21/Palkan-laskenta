@@ -1,3 +1,4 @@
+import { sideDeductionRate } from "./pay-rows.js";
 import { projectPayroll, incomeScope } from "./model.js";
 // Payment-date analytics for already stored payslips.
 // This module never changes source records or reconstructs work dates from pay dates.
@@ -42,23 +43,16 @@ function sumOvertime(records) {
 }
 
 
-// Exact four-code payroll evidence used by the planner history suggestions.
+// The side deductions that the payslip names, used by the planner history suggestions.
 // Not a standard tax rate, full gross/net gap, or yearly deduction percentage.
 // Use the newest qualifying *unambiguous* payslip, never a mean of missing
 // fields or the latest card default.
-const PLANNER_DEDUCTION_CODES = Object.freeze(["90100","90200","90400","90920"]);
 function latestRecognizedDeductions(records) {
   const found=[];
   for(const record of records){
-    const gross=finiteNumber(record.values?.grossPay);
-    if(gross===null||gross<=0)continue;
-    const lines=Array.isArray(record.payLines)?record.payLines:[];
-    const matches=PLANNER_DEDUCTION_CODES.map(code=>lines.find(line=>
-      String(line?.code)===code && finiteNumber(line?.amount)!==null && line.amount<0));
-    if(matches.some(line=>!line))continue;
-    const rate=matches.reduce((total,line)=>total-Math.min(0,line.amount),0)/gross*100;
-    if(rate<0||rate>30||!Number.isFinite(rate))continue;
-    found.push({rate:Math.round(rate*100)/100,
+    const rate=sideDeductionRate(record);
+    if(rate===null)continue;
+    found.push({rate,
       payDate:record.values.payDate, incomeSourceId:record.incomeSourceId||null});
   }
   const last=found.at(-1)||null;

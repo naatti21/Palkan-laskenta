@@ -1,5 +1,6 @@
 import { extractPdf } from "./pdf-reader.js";
 import { buildYearAnalysis, buildIncomeSourceDiagnostics } from "./analytics.js";
+import { nameRows, ROW_NAMES_KEY, safeRowNames } from "./pay-rows.js";
 import { forecastTaxCardLimit } from "./taxcard-forecast.js";
 import { initInsightsUi, renderInsightsUi } from "./insights-ui.js";
 import {initScenarioUi,renderScenarioUi} from "./scenario-ui.js";
@@ -33,6 +34,7 @@ import {
 import {
   clearAllRecords,
   getBankAnchors,
+  getRowNames,
   restoreBankAnchors,
   getIncomeSources,
   createIncomeSource,
@@ -871,7 +873,7 @@ function renderIncomeSourceDiagnostics(records) {
 }
 
 async function renderAll() {
-  const records = await getAllRecords();
+  const records = nameRows(await getAllRecords(), await getRowNames());
   await populateIncomeSources();
   plannerRecords = records;
   syncPlannerHistory();
@@ -1163,13 +1165,13 @@ function renderAnalysis(records) {
   if (deduction.blockedByConflicts) {
     deductionNote.textContent = "Vähennysosuutta ei näytetä ristiriitaisesta palkkahistoriasta.";
   } else if (deduction.latestRate === null) {
-    deductionNote.textContent = "Ei täydellistä neljän vähennyskoodin erittelyä valitun vuoden laskelmissa.";
+    deductionNote.textContent = "Valitun vuoden laskelmilta ei löytynyt sekä eläke- että työttömyysvakuutusmaksua.";
   } else {
     const payDate = deduction.latestPayDate?.split("-").reverse().join(".") || "–";
     const source = deduction.incomeSourceId
       ? " · " + sourceName(deduction.incomeSourceId) : "";
     deductionNote.textContent = "Viimeisin tunnistettu laskelma " + payDate + source +
-      ". Koodit 90100, 90200, 90400 ja 90920 yhteensä suhteessa bruttoon. " +
+      ". Eläke-, työttömyysvakuutus-, jäsen- ja sairausvakuutusmaksut yhteensä suhteessa bruttoon. " +
       "Ei koko vuoden keskiarvo eikä veroprosentti. " +
       "Havaintoja " + deduction.supportedPayslips + "/" + deduction.reviewedPayslips + ".";
   }
@@ -2313,7 +2315,7 @@ for (const id of ["dashboardYear", "historyYear", "analysisYear"]) {
 el("exportButton").addEventListener("click", async () => {
   const records = await getAllRecords();
   const learnedProfiles = await getLearnedProfiles();
-  const backup = makeBackup(records, { learnedProfiles, incomeSources: await getIncomeSources(), bankSnapshots: await getBankAnchors() });
+  const backup = makeBackup(records, { learnedProfiles, incomeSources: await getIncomeSources(), bankSnapshots: await getBankAnchors(), rowNames: await getRowNames() });
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -2322,6 +2324,8 @@ el("exportButton").addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
   el("backupStatus").textContent = "Varmuuskopio luotu. Säilytä tiedosto paikassa, josta saat sen myös uudella puhelimella.";
 });
+
+document.addEventListener("pay-row-named", () => renderAll());
 
 el("importButton").addEventListener("click", () => el("backupInput").click());
 el("backupInput").addEventListener("change", async event => {
@@ -2333,9 +2337,11 @@ el("backupInput").addEventListener("change", async event => {
     const records = parseBackup(payload);
     const learnedProfiles = parseBackupLearnedProfiles(payload);
     const bankSnapshots = parseBackupBankSnapshots(payload);
+    const rowNames = safeRowNames(payload.rowNames);
     const result = await mergeManyRecords(records, parseBackupIncomeSources(payload));
     payrollRestored = true;
     if (bankSnapshots.length) await restoreBankAnchors(bankSnapshots);
+    if (Object.keys(rowNames).length) await setSetting(ROW_NAMES_KEY, { ...rowNames, ...await getRowNames() });
     if (learnedProfiles.length) await mergeLearnedProfiles(learnedProfiles);
     await renderAll();
     const preserved = result.conflictsPreserved

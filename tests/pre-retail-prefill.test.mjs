@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { projectPayroll } from "../model.js";
+import * as payRowTools from "../pay-rows.js";
 import { prefillFromHistory, weekendEvidence } from "../pre-retail/prefill.mjs";
 
 // Run the planner's embedded pure models like tests/year-planner-universal.test.mjs.
 const html = readFileSync(new URL("../experiments/year-planner/index.html", import.meta.url), "utf8");
-const context = {payrollProjection: projectPayroll};
+const context = {payrollProjection: projectPayroll, payRowTools};
 vm.runInNewContext(html.match(/<script id="planner-history-core">([\s\S]*?)<\/script>/)[1], context);
 vm.runInNewContext(html.match(/<script id="planner-core">([\s\S]*?)<\/script>/)[1], context);
 const suggest = context.PalkkaPlannerHistory.historySuggestions;

@@ -12,6 +12,8 @@ async function open(page, time = "2026-12-22T12:00:00+02:00") {
 
 test("example mode never touches the user's own database or the old local history", async ({page}) => {
   await open(page);
+  // The first start may still be reading the old history, and it would remove the one written below.
+  await page.waitForFunction(async () => (await import("/storage.js")).getSetting("legacyLocalStorageMigrated"));
   // One own payslip, then back to an empty view is not possible, so enter example mode by its flag.
   await page.evaluate(async () => {
     const { migrateLegacyRecord } = await import("/model.js");

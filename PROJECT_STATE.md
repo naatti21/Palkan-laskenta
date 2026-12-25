@@ -1,6 +1,6 @@
 # PROJECT_STATE: Palkka (palkan-laskenta)
 
-Updated: 2026-12-24 · Rules: `AGENTS.md`, `SECURITY.md`
+Updated: 2026-12-25 · Rules: `AGENTS.md`, `SECURITY.md`
 
 ## What it is
 
@@ -34,10 +34,11 @@ Sums that do not fit (2026-12-24, second round): Teemu's January payslip still a
 
 Pay rows and worktime bank (2026-12-24, third round): reader 0.5.0 (#121) deleted every pay row whose hours × price was not the amount (percentage rows such as holiday bonus) and emptied all bank, overtime and Sunday hours with it. Reader 0.5.1 keeps the row and drops only its own hours. `pay-rows.js` reads the saved rows for Analyysi; `fillFromSamePdf` completes a record when the same PDF is chosen again, and a notice shows how many 0.5.0 records remain. `bank-ledger.js` and `pre-retail/bank.mjs` hold confirmed bank balances and compare them with the payslips on a day. Clearing the history now also removes income sources and balances. Rules, limits and law sources: `docs/palkkarivit-ja-tyoaikapankki.md`.
 
+Rows without pay codes (2026-12-25, reader 0.6.0): `readPayRows` in `payslip-layout.js` reads every pay and deduction row by its place. A kind comes from the name only; no employer's pay codes are left in the code (Teemu's wish). `nameRows` in `pay-rows.js` gives a strange name the kind the user picked in Analyysi, or the one the same code has on another row of the same income source; it runs when records are shown, storage is not changed. Every record keeps `rowGap` and `netGap`, and Analyysi tells which payslips the rows explain to the cent. `tests/payslip-corpus/fresh.mjs` holds templates written after the reader: add new ones there first and measure before fixing. Results: `docs/pdf-tuonti.md`.
+
 ## Known issues and open work
 
-- Pay rows without a 4–6-digit pay code are not saved, so other payroll systems can show no holiday bonus or bank rows.
-- The "other deductions" rate still needs the codes 90100, 90200, 90400 and 90920 together (Teemu's employer).
+- The self-check proves amounts, not kinds: a row with a wrong kind still adds up.
 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.
 - PRs #94/#95 (2027 Helsinki tax references) superseded by #100; can be closed, Teemu has not answered. Many stale Oct–Nov stacked PRs remain open.

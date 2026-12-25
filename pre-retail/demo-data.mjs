@@ -47,11 +47,10 @@ export function demoRecords(now = new Date()) {
         overtimeHours, kta: hourlyRate
       },
       payLines: [
-        {code: "13001", label: "Palkkiotyö", quantity: 80, amount: Math.round(hourlyRate * 8000) / 100},
+        {label: "Palkkiotyö", quantity: 80, amount: Math.round(hourlyRate * 8000) / 100},
         ...(holiday ? [{label: "Lomaraha", amount: holiday}] : []),
-        // The app reads "other deductions" from these four codes together.
-        ...["90100", "90200", "90400"].map(code => ({code, label: "Esimerkkivähennys", amount: -Math.floor(other / 4) / 100})),
-        {code: "90920", label: "Esimerkkivähennys", amount: -(other - 3 * Math.floor(other / 4)) / 100}
+        ...["Työeläkemaksu", "Työttömyysvakuutusmaksu", "Ammattiliiton jäsenmaksu"].map(label => ({label, amount: -Math.floor(other / 4) / 100})),
+        {label: "Sairausvakuutusmaksu", amount: -(other - 3 * Math.floor(other / 4)) / 100}
       ]
     });
   });

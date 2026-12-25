@@ -2,17 +2,19 @@
 
 ## Mitä laskelmasta tallennetaan
 
-Jokainen rivi, jolla on 4–6-numeroinen palkkalaji, tallentuu: numero, nimi, määrä, yksikkö, hinta ja summa. `pay-rows.js` ryhmittää rivit nimen ja numeron mukaan aina katsottaessa, joten uusi tunnistus koskee myös vanhoja laskelmia.
+Jokainen kauden palkka- ja vähennysrivi tallentuu: mahdollinen numero, nimi, määrä, yksikkö, hinta ja summa. `pay-rows.js` ryhmittää rivit nimen mukaan aina katsottaessa, joten uusi tunnistus koskee myös vanhoja laskelmia.
 
 - Jos määrä × hinta ei anna rivin summaa, rivi säilyy summansa kanssa, mutta sen tunteja ei käytetä. Muihin riveihin se ei vaikuta.
 - Prosenttirivi, kuten `Lomaraha 50,00 2 400,00 1 200,00`, hyväksytään.
 - Saman lajin rivit lasketaan yhteen.
 
-**Rajaukset:** rivit ilman palkkalajin numeroa eivät tallennu. Tuntematon nimi näkyy ryhmässä "Muut rivit". Luontoisetuja ei lasketa erikseen vuosisummiksi. Kaikki tämä on testattu vain keksityillä laskelmilla.
+**Rajaukset:** tuntematon nimi näkyy ryhmässä "Muut rivit". Luontoisetuja ei lasketa erikseen vuosisummiksi. Kaikki tämä on testattu vain keksityillä laskelmilla.
 
 ## Lukijan versio 0.5.0
 
 Versio 0.5.0 (22.–24.12.2026) jätti tallentamatta rivit, joissa määrä × hinta ei antanut summaa, ja tyhjensi samalla kaikki pankki-, ylityö-, sunnuntai- ja viikkolepotunnit. Kun sama PDF valitaan uudelleen, puuttuvat rivit ja tyhjät arvot täydentyvät. Tallennettuja summia, omia korjauksia ja tulolähdettä ei muuteta, eikä laskelma tallennu kahdesti.
+
+Versio 0.5.1 ei vielä tallentanut rivejä ilman palkkalajin numeroa. Sovellus pyytää valitsemaan PDF:n uudelleen vain, jos laskelman rivit eivät täsmää bruttoon ja maksettuun summaan.
 
 ## Työaikapankin saldo päivälle
 

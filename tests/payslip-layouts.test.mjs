@@ -90,7 +90,7 @@ test("Vierekkäiset sarakkeet eivät yhdisty yhdeksi summaksi", () => {
 
 test("Palkkalajin nimi ratkaisee ennen numeroa", () => {
   const { payLines } = parsePayslip("3040 Kuukausipalkka 1,00 3 000,00 3 000,00\n4020 Ylityö 50 % vko 8,00 30,00 240,00\n5351 TAS-vp ja korvaus 8,00 22,78 182,24");
-  assert.deepEqual(payLines.map(line => line.category), ["unknown", "overtime_50_weekly", "worktime_reduction"]);
+  assert.deepEqual(payLines.map(line => line.category), ["base", "overtime_50_weekly", "worktime_reduction"]);
 });
 
 test("Luvut ja päivämäärät saavat yhden kirjoitusasun", () => {
