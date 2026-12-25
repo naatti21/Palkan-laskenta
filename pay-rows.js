@@ -1,4 +1,4 @@
-import { payLineCategory } from "./parser.js";
+import { payLineCategory, paysGross, withoutFacts } from "./parser.js";
 
 // Reads the saved pay rows again. The rows keep more than the fixed fields of a
 // payslip, and a row saved earlier gets the name that the app knows today.
@@ -34,22 +34,23 @@ export function safeRowNames(names) {
     .filter(([name, category]) => name && name !== "__proto__" && nameable.has(category)).slice(0, 1000));
 }
 
-const HOLIDAY = new Set(["holiday_bonus", "holiday_pay", "holiday_compensation"]);
 /**
- * Readers 0.6.0 and 0.6.1 saved "Lomarahat 1 200,00" of the summary beside the row
- * "Lomaraha", so the holiday bonus counted twice. The repeat stands below the
- * deductions, has no pay code, and the rows above already give the gross pay.
+ * Readers 0.6.0 to 0.6.2 also saved rows that are not money: facts from the second
+ * page, such as the earnings of the holiday year, and "Lomarahat" of the summary
+ * beside the row "Lomaraha". They are left out here, so no PDF is needed again.
  */
-function withoutRepeats(record) {
-  const rows = rowsOf(record), gross = number(record?.values?.grossPay);
-  const first = rows.findIndex(line => OUTSIDE_GROSS.has(rowCategory(line)));
-  const repeats = first < 0 || gross == null ? [] : rows.slice(first).filter(line => !line.code && line.amount > 0 && HOLIDAY.has(rowCategory(line)));
-  if (!repeats.length) return record;
-  const above = rows.slice(0, first);
-  if (![above, above.filter(line => rowCategory(line) !== "benefit")].some(lines => sumOf(lines) === round(gross))) return record;
-  const { netGap } = record.parser ?? {};
-  return { ...record, payLines: rows.filter(line => !repeats.includes(line)),
-    ...(number(netGap) == null ? {} : { parser: { ...record.parser, netGap: round(netGap + sumOf(repeats)) } }) };
+function onlyMoney(record) {
+  const { rowGap, netGap } = record?.parser ?? {}, { grossPay, netPay } = record?.values ?? {};
+  if (number(netGap) == null || netGap === 0 || number(netPay) == null) return record;
+  // Rows that only the text gave were saved last. They belong above the deductions.
+  const named = rowsOf(record).map(line => ({ line, code: line.code, amount: line.amount, category: rowCategory(line) }));
+  const first = named.findIndex(row => DEDUCTIONS.has(row.category));
+  const late = first < 0 ? [] : named.filter((row, index) => index > first && row.code && !DEDUCTIONS.has(row.category));
+  const rows = first < 0 ? named : [...named.slice(0, first), ...late, ...named.slice(first).filter(row => !late.includes(row))];
+  const kept = withoutFacts(rows, netPay);
+  const paid = total(kept.filter(row => row.category !== "benefit").map(row => row.amount ?? 0));
+  if (paid !== round(netPay)) return record;
+  return { ...record, payLines: kept.map(row => row.line), parser: { ...record.parser, netGap: 0, ...(rowGap && paysGross(kept, grossPay) ? { rowGap: 0 } : {}) } };
 }
 
 /**
@@ -59,7 +60,7 @@ function withoutRepeats(record) {
  * means the same kind. Saved records are not changed.
  */
 export function nameRows(saved, names = {}) {
-  const records = saved.map(withoutRepeats);
+  const records = saved.map(onlyMoney);
   const known = line => {
     const category = payLineCategory(line.label), told = names[rowNameKey(line.label)];
     // Only the user knows whether a premium belongs to the basic pay.
@@ -99,6 +100,7 @@ export function openRowNames(records, names = {}) {
   return [...found.values()].map(({ amounts, payslips, ...row }) => ({ ...row, payslips: payslips.size, amount: amounts.length ? total(amounts) : null }));
 }
 
+const DEDUCTIONS = new Set(["withholding", "pension", "unemployment_insurance", "union_fee", "sickness_fund", "other_deduction"]);
 const OUTSIDE_GROSS = new Set(["withholding", "pension", "unemployment_insurance", "union_fee", "sickness_fund", "other_deduction", "expense_allowance"]);
 const sumOf = lines => total(lines.map(line => line.amount));
 /**
@@ -121,10 +123,11 @@ export const rowsExplainPay = record => { const { gross, net } = rowCheck(record
 
 // 0.5.0 threw away the rows whose hours and price did not give the amount, and
 // 0.5.1 still the rows without a pay code. 0.6.0 could take an "INFO" row for the
-// pay row of the same amount. Only the same PDF can bring them back.
+// pay row of the same amount. Until 0.6.2 a pay row with dates was lost when the row
+// below it had dates too. Only the same PDF can bring them back.
 export function mayMissRows(record) {
   if (!record || record.kind === "forecast") return false;
-  return record.parser?.version === "0.5.0" || ["0.5.1", "0.6.0"].includes(record.parser?.version) && !rowsExplainPay(record);
+  return record.parser?.version === "0.5.0" || ["0.5.1", "0.6.0", "0.6.1", "0.6.2"].includes(record.parser?.version) && !rowsExplainPay(record);
 }
 
 /** Bonus rows. A production premium paid for the same hours as the basic pay is ordinary pay. */

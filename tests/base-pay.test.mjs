@@ -5,7 +5,7 @@ import { parsePayslip } from "../parser.js";
 import { readDocument } from "../pdf-reader.js";
 import { basePayMonths, basePayReport, payGaps, premiumRoles, splitPay } from "../base-pay.js";
 import { fillFromSamePdf } from "../model.js";
-import { BASE_PREMIUM, mayMissRows, nameRows, safeRowNames } from "../pay-rows.js";
+import { BASE_PREMIUM, mayMissRows, nameRows, rowsExplainPay, safeRowNames } from "../pay-rows.js";
 import { gapTexts, payLevel } from "../pre-retail/base-pay-view.mjs";
 import { calculate, rowsOf as corpusRows, scenarios } from "./payslip-corpus/ledger.mjs";
 import { codedSlip } from "./payslip-corpus/coded.mjs";
@@ -140,4 +140,20 @@ test("yhteenvedon Lomarahat-rivi ei tuplaa jo tallennettua lomarahaa", () => {
   // Pay below the deductions stays when the rows above do not give the gross pay.
   const apart = record([rows[0], rows[2], rows[3]], { grossPay: 2800 });
   assert.equal(nameRows([apart])[0].payLines.length, 3);
+});
+
+test("tallennettu sivun 2 tieto ei ole rahaa, mutta aidosti puuttuvaa riviä ei peitetä", () => {
+  const pay = [line("Urakkatyö", 80, 20, 1600), line("Ennakonpidätys", null, null, -400), line("Sairauskassa", null, null, -20)];
+  const facts = [line("Loma-ansio", null, null, 53000), line("TKO", null, null, 16.6), line("Lomat pid", null, null, 24)];
+  const saved = (rows, gross, net, rowGap, netGap) => record(rows, { grossPay: gross, netPay: net }, { parser: { version: "0.6.1", rowGap, netGap } });
+  const [healed] = nameRows([saved([...pay, ...facts], 1600, 1180, 0, -53040.6)]);
+  assert.deepEqual(healed.payLines.map(row => row.label), pay.map(row => row.label));
+  assert.equal(rowsExplainPay(healed), true);
+  // An addition paid after the deductions is needed for the paid amount, so it stays.
+  const [added] = nameRows([saved([...pay, line("Työvaatekorvaus", null, null, 30), ...facts], 1600, 1210, 0, -53040.6)]);
+  assert.deepEqual(added.payLines.map(row => row.label), [...pay.map(row => row.label), "Työvaatekorvaus"]);
+  const [short] = nameRows([saved([...pay, ...facts], 2000, 1580, 400, -52640.6)]);
+  assert.equal(short.payLines.length, 6);
+  assert.equal(mayMissRows(short), true);
+  assert.equal(mayMissRows(healed), false);
 });

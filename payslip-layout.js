@@ -336,7 +336,8 @@ function columnFor(segment, columns) {
 
 // A certificate table has period columns such as "01.01.26-" above "31.08.26".
 function dateRangeColumns(row, next) {
-  if (row.some(s => s.label)) return null;
+  // A pay row can have dates too, one such row below another: they have amounts.
+  if (row.some(s => s.label || s.type === "money")) return null;
   const starts = row.filter(s => s.type === "date");
   const ends = next?.filter(s => s.type === "date") ?? [];
   if (starts.length < 2 || starts.length !== ends.length) return null;
@@ -452,10 +453,14 @@ function collect(layout) {
   const ambiguous = new Set();
   const dates = { payDate: new Set(), period: new Set(), detailPeriod: new Set(), broken: new Set() };
 
+  let section = null;
   layout.pages.forEach((page, pageIndex) => {
     const rows = besideEachOther(page.map(row => ({ ...row, segments: rowSegments(row) })));
     let columns = null;
-    let section = null;
+    // Facts of the employment can go on from below the year's totals to the next
+    // page. A page with a pay, tax or paid amount of its own starts from the period.
+    const goesOn = section && section !== "period" && !rows.some(row => row.segments.some(s => s.label && !["payDate", "period"].includes(s.label.key)));
+    if (!goesOn) section = null;
     let panels = null;
 
     rows.forEach((row, index) => {
