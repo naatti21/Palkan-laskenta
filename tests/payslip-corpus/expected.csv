@@ -345,6 +345,106 @@ id;alkuperä;ryhmä;sääntö;payDate;payPeriodStart;payPeriodEnd;grossPay;netPa
 "kaksisivuinen / muutettu tax";"oma";"muutettu luku";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
 "kaksisivuinen / muutettu paid";"oma";"muutettu luku";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
 "kaksisivuinen / muutettu union";"oma";"muutettu luku";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
+"vierekkain / kuukausipalkka";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3120.00;2193.67;15465.17;-670.80;-3325.01
+"vierekkain / tuntipalkka ja ylityöt";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3298.81;2319.40;15643.98;-709.24;-3363.45
+"vierekkain / lomapalkka ja lomaraha";"oma";"uusi pohja";"saa tallentaa";"2026-07-31";"2026-07-01";"2026-07-31";3692.50;2596.20;16037.67;-793.89;-3448.10
+"vierekkain / tulospalkkio";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4523.21;2852.34;16868.38;-1300.42;-3954.63
+"vierekkain / puhelin- ja autoetu";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4660.00;2641.45;17085.17;-1001.90;-3656.11
+"vierekkain / päiväraha ja kilometrit";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2760.40;2121.98;15105.57;-593.49;-3247.70
+"vierekkain / etu ja päiväraha yhdessä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3476.78;2437.04;15901.95;-747.51;-3401.72
+"vierekkain / jäsenmaksu ja ulosotto";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
+"vierekkain / tuntematon vähennys";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1992.78;15244.17;-623.29;-3277.50
+"vierekkain / tuntematon palkkalaji";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2673.77;1879.92;15018.94;-574.86;-3229.07
+"vierekkain / takautuva palkankorjaus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2812.55;1977.50;15157.72;-604.70;-3258.91
+"vierekkain / ennakonpidätyksen palautus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2221.71;15445.17;-624.40;-3278.61
+"vierekkain / lisäpidätys omalla rivillä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2129.61;15445.17;-716.50;-3370.71
+"vierekkain / kaksi samansuuruista pidätystä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2179.61;15445.17;-666.50;-3320.71
+"vierekkain / vero nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";528.90;485.58;1586.70;0.00;0.00
+"vierekkain / maksettava nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";1200.00;0.00;13545.17;-120.00;-2774.21
+"vierekkain / joulukuun palkka tammikuussa";"oma";"uusi pohja";"saa tallentaa";"2026-01-08";"2025-12-01";"2025-12-31";3310.00;2327.26;3310.00;-711.65;-711.65
+"vierekkain / palkkakausi vuodenvaihteen yli";"oma";"uusi pohja";"saa tallentaa";"2026-01-09";"2025-12-22";"2026-01-04";1580.00;1110.90;1580.00;-339.70;-339.70
+"vierekkain / vuoden viimeinen palkka";"oma";"uusi pohja";"saa tallentaa";"2026-12-31";"2026-12-01";"2026-12-31";3310.00;2327.26;39720.00;-711.65;-8539.80
+"vierekkain / kaksi viikkoa";"oma";"uusi pohja";"saa tallentaa";"2026-09-25";"2026-09-07";"2026-09-20";1634.61;1149.29;13979.78;-351.44;-3005.65
+"osiot / kuukausipalkka";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3120.00;2193.67;15465.17;-670.80;-3325.01
+"osiot / tuntipalkka ja ylityöt";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3298.81;2319.40;15643.98;-709.24;-3363.45
+"osiot / lomapalkka ja lomaraha";"oma";"uusi pohja";"saa tallentaa";"2026-07-31";"2026-07-01";"2026-07-31";3692.50;2596.20;16037.67;-793.89;-3448.10
+"osiot / tulospalkkio";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4523.21;2852.34;16868.38;-1300.42;-3954.63
+"osiot / puhelin- ja autoetu";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4660.00;2641.45;17085.17;-1001.90;-3656.11
+"osiot / päiväraha ja kilometrit";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2760.40;2121.98;15105.57;-593.49;-3247.70
+"osiot / etu ja päiväraha yhdessä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3476.78;2437.04;15901.95;-747.51;-3401.72
+"osiot / jäsenmaksu ja ulosotto";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
+"osiot / tuntematon vähennys";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1992.78;15244.17;-623.29;-3277.50
+"osiot / tuntematon palkkalaji";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2673.77;1879.92;15018.94;-574.86;-3229.07
+"osiot / takautuva palkankorjaus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2812.55;1977.50;15157.72;-604.70;-3258.91
+"osiot / ennakonpidätyksen palautus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2221.71;15445.17;-624.40;-3278.61
+"osiot / lisäpidätys omalla rivillä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2129.61;15445.17;-716.50;-3370.71
+"osiot / kaksi samansuuruista pidätystä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2179.61;15445.17;-666.50;-3320.71
+"osiot / vero nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";528.90;485.58;1586.70;0.00;0.00
+"osiot / maksettava nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";1200.00;0.00;13545.17;-120.00;-2774.21
+"osiot / joulukuun palkka tammikuussa";"oma";"uusi pohja";"saa tallentaa";"2026-01-08";"2025-12-01";"2025-12-31";3310.00;2327.26;3310.00;-711.65;-711.65
+"osiot / palkkakausi vuodenvaihteen yli";"oma";"uusi pohja";"saa tallentaa";"2026-01-09";"2025-12-22";"2026-01-04";1580.00;1110.90;1580.00;-339.70;-339.70
+"osiot / vuoden viimeinen palkka";"oma";"uusi pohja";"saa tallentaa";"2026-12-31";"2026-12-01";"2026-12-31";3310.00;2327.26;39720.00;-711.65;-8539.80
+"osiot / kaksi viikkoa";"oma";"uusi pohja";"saa tallentaa";"2026-09-25";"2026-09-07";"2026-09-20";1634.61;1149.29;13979.78;-351.44;-3005.65
+"rivikirjoitin / kuukausipalkka";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3120.00;2193.67;15465.17;-670.80;-3325.01
+"rivikirjoitin / tuntipalkka ja ylityöt";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3298.81;2319.40;15643.98;-709.24;-3363.45
+"rivikirjoitin / lomapalkka ja lomaraha";"oma";"uusi pohja";"saa tallentaa";"2026-07-31";"2026-07-01";"2026-07-31";3692.50;2596.20;16037.67;-793.89;-3448.10
+"rivikirjoitin / tulospalkkio";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4523.21;2852.34;16868.38;-1300.42;-3954.63
+"rivikirjoitin / puhelin- ja autoetu";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4660.00;2641.45;17085.17;-1001.90;-3656.11
+"rivikirjoitin / päiväraha ja kilometrit";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2760.40;2121.98;15105.57;-593.49;-3247.70
+"rivikirjoitin / etu ja päiväraha yhdessä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3476.78;2437.04;15901.95;-747.51;-3401.72
+"rivikirjoitin / jäsenmaksu ja ulosotto";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
+"rivikirjoitin / tuntematon vähennys";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1992.78;15244.17;-623.29;-3277.50
+"rivikirjoitin / tuntematon palkkalaji";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2673.77;1879.92;15018.94;-574.86;-3229.07
+"rivikirjoitin / takautuva palkankorjaus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2812.55;1977.50;15157.72;-604.70;-3258.91
+"rivikirjoitin / ennakonpidätyksen palautus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2221.71;15445.17;-624.40;-3278.61
+"rivikirjoitin / lisäpidätys omalla rivillä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2129.61;15445.17;-716.50;-3370.71
+"rivikirjoitin / kaksi samansuuruista pidätystä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2179.61;15445.17;-666.50;-3320.71
+"rivikirjoitin / vero nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";528.90;485.58;1586.70;0.00;0.00
+"rivikirjoitin / maksettava nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";1200.00;0.00;13545.17;-120.00;-2774.21
+"rivikirjoitin / joulukuun palkka tammikuussa";"oma";"uusi pohja";"saa tallentaa";"2026-01-08";"2025-12-01";"2025-12-31";3310.00;2327.26;3310.00;-711.65;-711.65
+"rivikirjoitin / palkkakausi vuodenvaihteen yli";"oma";"uusi pohja";"saa tallentaa";"2026-01-09";"2025-12-22";"2026-01-04";1580.00;1110.90;1580.00;-339.70;-339.70
+"rivikirjoitin / vuoden viimeinen palkka";"oma";"uusi pohja";"saa tallentaa";"2026-12-31";"2026-12-01";"2026-12-31";3310.00;2327.26;39720.00;-711.65;-8539.80
+"rivikirjoitin / kaksi viikkoa";"oma";"uusi pohja";"saa tallentaa";"2026-09-25";"2026-09-07";"2026-09-20";1634.61;1149.29;13979.78;-351.44;-3005.65
+"sarakkeet / kuukausipalkka";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3120.00;2193.67;15465.17;-670.80;-3325.01
+"sarakkeet / tuntipalkka ja ylityöt";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3298.81;2319.40;15643.98;-709.24;-3363.45
+"sarakkeet / lomapalkka ja lomaraha";"oma";"uusi pohja";"saa tallentaa";"2026-07-31";"2026-07-01";"2026-07-31";3692.50;2596.20;16037.67;-793.89;-3448.10
+"sarakkeet / tulospalkkio";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4523.21;2852.34;16868.38;-1300.42;-3954.63
+"sarakkeet / puhelin- ja autoetu";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4660.00;2641.45;17085.17;-1001.90;-3656.11
+"sarakkeet / päiväraha ja kilometrit";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2760.40;2121.98;15105.57;-593.49;-3247.70
+"sarakkeet / etu ja päiväraha yhdessä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3476.78;2437.04;15901.95;-747.51;-3401.72
+"sarakkeet / jäsenmaksu ja ulosotto";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-3277.50
+"sarakkeet / tuntematon vähennys";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1992.78;15244.17;-623.29;-3277.50
+"sarakkeet / tuntematon palkkalaji";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2673.77;1879.92;15018.94;-574.86;-3229.07
+"sarakkeet / takautuva palkankorjaus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2812.55;1977.50;15157.72;-604.70;-3258.91
+"sarakkeet / ennakonpidätyksen palautus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2221.71;15445.17;-624.40;-3278.61
+"sarakkeet / lisäpidätys omalla rivillä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2129.61;15445.17;-716.50;-3370.71
+"sarakkeet / kaksi samansuuruista pidätystä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2179.61;15445.17;-666.50;-3320.71
+"sarakkeet / vero nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";528.90;485.58;1586.70;0.00;0.00
+"sarakkeet / maksettava nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";1200.00;0.00;13545.17;-120.00;-2774.21
+"sarakkeet / joulukuun palkka tammikuussa";"oma";"uusi pohja";"saa tallentaa";"2026-01-08";"2025-12-01";"2025-12-31";3310.00;2327.26;3310.00;-711.65;-711.65
+"sarakkeet / palkkakausi vuodenvaihteen yli";"oma";"uusi pohja";"saa tallentaa";"2026-01-09";"2025-12-22";"2026-01-04";1580.00;1110.90;1580.00;-339.70;-339.70
+"sarakkeet / vuoden viimeinen palkka";"oma";"uusi pohja";"saa tallentaa";"2026-12-31";"2026-12-01";"2026-12-31";3310.00;2327.26;39720.00;-711.65;-8539.80
+"sarakkeet / kaksi viikkoa";"oma";"uusi pohja";"saa tallentaa";"2026-09-25";"2026-09-07";"2026-09-20";1634.61;1149.29;13979.78;-351.44;-3005.65
+"kausijavuosi / kuukausipalkka";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3120.00;2193.67;15465.17;-670.80;-2012.40
+"kausijavuosi / tuntipalkka ja ylityöt";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3298.81;2319.40;15643.98;-709.24;-2127.72
+"kausijavuosi / lomapalkka ja lomaraha";"oma";"uusi pohja";"saa tallentaa";"2026-07-31";"2026-07-01";"2026-07-31";3692.50;2596.20;16037.67;-793.89;-2381.67
+"kausijavuosi / tulospalkkio";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4523.21;2852.34;16868.38;-1300.42;-3901.26
+"kausijavuosi / puhelin- ja autoetu";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";4660.00;2641.45;17085.17;-1001.90;-3005.70
+"kausijavuosi / päiväraha ja kilometrit";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2760.40;2121.98;15105.57;-593.49;-1780.47
+"kausijavuosi / etu ja päiväraha yhdessä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3476.78;2437.04;15901.95;-747.51;-2242.53
+"kausijavuosi / jäsenmaksu ja ulosotto";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1690.99;15244.17;-623.29;-1869.87
+"kausijavuosi / tuntematon vähennys";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2899.00;1992.78;15244.17;-623.29;-1869.87
+"kausijavuosi / tuntematon palkkalaji";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2673.77;1879.92;15018.94;-574.86;-1724.58
+"kausijavuosi / takautuva palkankorjaus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";2812.55;1977.50;15157.72;-604.70;-1814.10
+"kausijavuosi / ennakonpidätyksen palautus";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2221.71;15445.17;-624.40;
+"kausijavuosi / lisäpidätys omalla rivillä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2129.61;15445.17;-716.50;
+"kausijavuosi / kaksi samansuuruista pidätystä";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3100.00;2179.61;15445.17;-666.50;
+"kausijavuosi / vero nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";528.90;485.58;1586.70;0.00;0.00
+"kausijavuosi / maksettava nolla";"oma";"uusi pohja";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";1200.00;0.00;13545.17;-120.00;-360.00
+"kausijavuosi / joulukuun palkka tammikuussa";"oma";"uusi pohja";"saa tallentaa";"2026-01-08";"2025-12-01";"2025-12-31";3310.00;2327.26;3310.00;-711.65;-2134.95
+"kausijavuosi / palkkakausi vuodenvaihteen yli";"oma";"uusi pohja";"saa tallentaa";"2026-01-09";"2025-12-22";"2026-01-04";1580.00;1110.90;1580.00;-339.70;-1019.10
+"kausijavuosi / vuoden viimeinen palkka";"oma";"uusi pohja";"saa tallentaa";"2026-12-31";"2026-12-01";"2026-12-31";3310.00;2327.26;39720.00;-711.65;-2134.95
+"kausijavuosi / kaksi viikkoa";"oma";"uusi pohja";"saa tallentaa";"2026-09-25";"2026-09-07";"2026-09-20";1634.61;1149.29;13979.78;-351.44;-1054.32
 "riski / vertailu: selvä laskelma";"oma";"vertailu";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
 "riski / tulostuspäivä ei ole maksupäivä";"oma";"riski";"saa tallentaa";"2026-05-15";"2026-04-01";"2026-04-30";3000.00;2100.00;15000.00;;
 "riski / tuntematon luontoisetu puuttuu bruttopalkasta";"oma";"riski";"kysyttävä";"2026-05-15";"2026-04-01";"2026-04-30";3050.00;2100.00;;;

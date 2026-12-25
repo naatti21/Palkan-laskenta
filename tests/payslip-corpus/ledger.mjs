@@ -44,6 +44,19 @@ export function truthOf(slip, hidden = []) {
   };
 }
 
+// The kind each printed row belongs to. Rows whose name nobody can know are "unknown".
+const KINDS = { month: "base", hours: "base", ot50: "overtime", ot100: "overtime", evening: "shift", sunday: "sunday", holidayPay: "holidayPay", holidayBonus: "holidayBonus",
+  bonus: "bonus", correction: "other", odd: "other", phone: "benefit", car: "benefit", daily: "expenses", km: "expenses", union: "union", distraint: "otherDeduction", parking: "other",
+  tax: "withholding", taxRefund: "withholding", taxExtra: "withholding", pension: "pension", unemployment: "unemployment" };
+
+// Every row that a correct import saves. Deductions are negative.
+export function rowsOf(slip) {
+  const row = (key, amount, item = {}) => ({ key, kind: KINDS[key], amount: euros(amount), quantity: euros(item.qty) });
+  return [...slip.pay.map(item => row(item.key, item.amount, item)), ...slip.benefits.map(item => row(item.key, item.amount)),
+    ...slip.taxes.map(item => row(item.key, -item.amount)), row("pension", -slip.pension), row("unemployment", -slip.unemployment),
+    ...slip.after.map(item => row(item.key, -item.amount)), ...slip.extra.map(item => row(item.key, item.amount))].filter(item => item.amount);
+}
+
 const hour = (h, price) => [h * 100, price];
 export const scenarios = {
   kuukausipalkka: { pay: [["month", 312000]] },

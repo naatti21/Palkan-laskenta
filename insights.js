@@ -1,12 +1,11 @@
 import { projectPayroll, incomeScope } from "./model.js";
-import { bankMoves, mayMissRows, payRowGroups } from "./pay-rows.js";
+import { bankMoves, bonusRows, mayMissRows, payRowGroups, rowCategory, rowsOf } from "./pay-rows.js";
 // Deterministic, read-only salary insights. Source records are never modified.
 // Payment-year observations and earned-period dates are intentionally separate.
-const OVERTIME = new Set(["20040","20050","20060","20070","20080","1220","1230","1240"]);
 const CATEGORIES = new Set(["overtime_100_daily","overtime_50_weekly","overtime_100_weekly","overtime_50","overtime_100"]);
 const TIER = [
-  ["20040", "100 % vrk"], ["20050", "50 % vko"], ["20060", "100 % vko"],
-  ["20070", "TES 50 %"], ["20080", "TES 100 %"]
+  ["overtime_100_daily", "100 % vrk"], ["overtime_50_weekly", "50 % vko"], ["overtime_100_weekly", "100 % vko"],
+  ["overtime_50", "50 %"], ["overtime_100", "100 %"]
 ];
 const MONTHS = ["tammi","helmi","maalis","huhti","touko","kesä","heinä","elo","syys","loka","marras","joulu"];
 const number = n => typeof n === "number" && Number.isFinite(n) ? n : null;
@@ -34,15 +33,14 @@ function safeRecords(records, year) {
   return {all,safe,conflicts};
 }
 function overtimeRows(record) {
-  return (record.payLines || []).filter(row=>OVERTIME.has(String(row.code)) ||
-    (CATEGORIES.has(row.category) && /^\d{4,6}$/.test(String(row.code || ""))));
+  return rowsOf(record).filter(row=>CATEGORIES.has(rowCategory(row)));
 }
 function sumFields(records, field) {
   return sumCents(records.map(r=>r.values?.[field]));
 }
 function categories(records) {
-  const result = TIER.map(([code,label])=>({code,label,hours:0,grossSupplement:0,rows:0,complete:true}));
-  const byCode = new Map(result.map(c=>[c.code,c]));
+  const result = TIER.map(([category,label])=>({category,label,hours:0,grossSupplement:0,rows:0,complete:true}));
+  const byCategory = new Map(result.map(c=>[c.category,c]));
   let explicitDocs=0, unknownDocs=0, moneyIncompleteDocs=0, lineCount=0;
   const allHours=[];
   const allAmounts=[];
@@ -58,7 +56,7 @@ function categories(records) {
     for(const row of rows) {
       lineCount++;
       allAmounts.push(number(row.amount));
-      const tier=byCode.get(String(row.code));
+      const tier=byCategory.get(rowCategory(row));
       if(tier) {
         tier.rows++;
         if(number(row.quantity)!=null) tier.hours+=row.quantity;
@@ -143,10 +141,8 @@ export function buildInsightReport(records,year) {
     lastTaxLimit:snapshot&&number(snapshot.values?.taxLimit)!=null?snapshot.values.taxLimit:null,
     lastTaxCardAccumulated:snapshot&&number(snapshot.values?.taxCardAccumulatedIncome)!=null?snapshot.values.taxCardAccumulatedIncome:null,
     // Bonuses may be listed alongside ordinary salary; indicative pay-line totals only.
-    recognizedBonuses:sumCents(safe.flatMap(r=>(r.payLines||[])
-      .filter(l=>["40000","40070"].includes(String(l.code))).map(l=>l.amount))) ,
-    bonusRows:safe.flatMap(r=>(r.payLines||[])
-      .filter(l=>["40000","40070"].includes(String(l.code)))).length
+    recognizedBonuses:sumCents(safe.flatMap(bonusRows).map(l=>l.amount)),
+    bonusRows:safe.flatMap(bonusRows).length
   };
 }
 export function buildBudget(netPay, needs=50,wants=30,savings=20) {

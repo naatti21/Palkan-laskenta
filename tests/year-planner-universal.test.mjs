@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { projectPayroll } from "../model.js";
+import * as payRowTools from "../pay-rows.js";
 
 const html=readFileSync(new URL("../experiments/year-planner/index.html",import.meta.url),"utf8");
 const historyJs=html.match(/<script id="planner-history-core">([\s\S]*?)<\/script>/)?.[1];
 const planJs=html.match(/<script id="planner-core">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(historyJs&&planJs,"Embedded pure models exist");
-const context={payrollProjection:projectPayroll};vm.runInNewContext(historyJs,context);vm.runInNewContext(planJs,context);
+const context={payrollProjection:projectPayroll,payRowTools};vm.runInNewContext(historyJs,context);vm.runInNewContext(planJs,context);
 const suggest=context.PalkkaPlannerHistory.historySuggestions;
 const compute=context.PalkkaPlannerCore.computePlan;
 const weekendEstimate=context.PalkkaPlannerCore.weekendPaylineEstimate;
@@ -20,13 +21,17 @@ const pay=(month,lines,day="09",kta=24)=>({
   payLines:lines
 });
 const monthly=[1,2,3].map(m=>pay(m,[{label:"Kuukausipalkka",amount:3500}],m===2?"09":"10"));
-const hourly=[1,2,3].map(m=>pay(m,[{code:"13001",label:"Palkkiotyö",quantity:80,amount:1600},
-  {code:"13101",label:"Tuotantopalkkio",quantity:80,amount:400}]));
+const hourly=[1,2,3].map(m=>pay(m,[{label:"Palkkiotyö",quantity:80,amount:1600},
+  {label:"Tuotantopalkkio",quantity:80,amount:400}]));
 const backup=records=>({app:"Palkka PWA",backupSchemaVersion:4,recordSchemaVersion:3,incomeSources:[{id:"job",name:"A"},{id:"job-b",name:"B"}],records});
 test("monthly salary uses twelve months, not 26 biweekly wage events",()=>{
   const r=suggest(backup(monthly));assert.equal(r.wageModel,"monthly");
   assert.equal(r.baseEstimate,42000);assert.equal(r.avgHourlyRate,null);
   assert.equal(r.monthlyRate,3500);
+});
+test("a monthly salary printed as one piece is not an hourly wage",()=>{
+  const rows=[1,2,3].map(m=>pay(m,[{label:"Kuukausipalkka",quantity:1,amount:3500}],m===2?"09":"10"));
+  const r=suggest(backup(rows));assert.equal(r.wageModel,"monthly");assert.equal(r.monthlyRate,3500);
 });
 test("hourly wage plus separate production premium uses observed rate",()=>{
   const r=suggest(backup(hourly),40);assert.equal(r.wageModel,"hourly");

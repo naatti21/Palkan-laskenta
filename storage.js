@@ -9,6 +9,7 @@ import {
   sameRecordContent,
   validateBackupRecordInput
 } from "./model.js";
+import { ROW_NAMES_KEY, safeRowNames } from "./pay-rows.js";
 import { BANK_KEY, mergeBankAnchors, normalizeBankAnchor, updateBankAnchor } from "./bank-ledger.js";
 
 // Example mode ("Kokeile esimerkkitiedoilla") lives in its own database, so
@@ -373,6 +374,7 @@ export async function clearAllRecords() {
   tx.objectStore(RECORD_STORE).clear();
   tx.objectStore(SOURCE_STORE).clear();
   tx.objectStore(SETTINGS_STORE).delete(BANK_KEY);
+  tx.objectStore(SETTINGS_STORE).delete(ROW_NAMES_KEY);
   await transactionDone(tx);
 }
 
@@ -410,6 +412,7 @@ async function changeBankAnchors(change) {
   try { await done; } catch (error) { throw failure || error; }
   return next;
 }
+export const getRowNames = async () => safeRowNames(await getSetting(ROW_NAMES_KEY));
 export const getBankAnchors = async () => mergeBankAnchors([], await getSetting(BANK_KEY) ?? []);
 export const addBankAnchor = anchor => changeBankAnchors(saved => [...saved, normalizeBankAnchor(anchor)]);
 export const correctBankAnchor = (id, values, at) => changeBankAnchors(saved => updateBankAnchor(saved, id, values, at));

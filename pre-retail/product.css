@@ -202,6 +202,9 @@
 /* Pay rows and the worktime bank. */
 .pay-row-notice { margin:10px 0; padding:10px 12px; border-left:3px solid #fde68a; border-radius:8px; background:var(--retail-raised); font-size:.9rem; overflow-wrap:anywhere; }
 .pay-row-notice[hidden], #bankForm[hidden], #bankOpenForm[hidden] { display:none; }
+.pay-row-proven { margin:10px 0; padding:10px 12px; border-left:3px solid #86efac; border-radius:8px; background:var(--retail-raised); font-size:.9rem; }
+.pay-row-name { display:grid; gap:6px; margin:12px 0; font-size:.9rem; overflow-wrap:anywhere; }
+.pay-row-name select { width:100%; min-height:44px; }
 .pay-row-all > summary, .pay-row-law > summary, .bank-law > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:650; }
 #payRowGroups .month-expand > summary { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; }
 #payRowGroups .month-expand > summary strong { white-space:nowrap; font-variant-numeric:tabular-nums; }

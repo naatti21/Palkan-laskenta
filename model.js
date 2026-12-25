@@ -1,5 +1,6 @@
 import { sanitizeRowNames } from "./learning.js";
 import { validateBankAnchors } from "./bank-ledger.js";
+import { safeRowNames } from "./pay-rows.js";
 
 export const RECORD_SCHEMA_VERSION = 3;
 export const BACKUP_SCHEMA_VERSION = 4;
@@ -215,7 +216,9 @@ function safeParser(parser = {}, fallback = {}) {
     version: safeText(parser.version ?? fallback.version ?? "legacy", 40),
     confidence: Number.isFinite(Number(parser.confidence ?? fallback.confidence)) ? Number(parser.confidence ?? fallback.confidence) : 0,
     documentType: safeText(parser.documentType ?? fallback.documentType ?? "payslip", 40),
-    sourceProfile: safeText(parser.sourceProfile ?? fallback.sourceProfile ?? "legacy-localStorage", 80)
+    sourceProfile: safeText(parser.sourceProfile ?? fallback.sourceProfile ?? "legacy-localStorage", 80),
+    // How well the rows explain the pay, see rowCheck in pay-rows.js.
+    ...Object.fromEntries(["rowGap", "netGap"].filter(key => typeof parser[key] === "number" && Number.isFinite(parser[key])).map(key => [key, Math.round(parser[key] * 100) / 100]))
   };
 }
 
@@ -429,7 +432,9 @@ export function makeRecordFromParsed(parsed, fingerprint = "") {
       version: parsed.parserVersion,
       confidence: parsed.overallConfidence,
       documentType: parsed.documentType,
-      sourceProfile: parsed.sourceProfile
+      sourceProfile: parsed.sourceProfile,
+      rowGap: parsed.rowGap,
+      netGap: parsed.netGap
     }),
     notices: safeNotices(parsed.notices),
     corrections: {}
@@ -629,6 +634,7 @@ export function makeBackup(records, options = {}) {
     incomeSources: normalizeIncomeSources(options.incomeSources || []),
     learnedProfiles: safeLearnedProfiles(options.learnedProfiles),
     bankSnapshots: validateBankAnchors(options.bankSnapshots || []),
+    rowNames: safeRowNames(options.rowNames),
     records: records.map(record => migrateLegacyRecord(record)).filter(Boolean)
   };
 }

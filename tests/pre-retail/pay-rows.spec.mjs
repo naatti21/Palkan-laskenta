@@ -130,3 +130,36 @@ test("a payslip saved by the version that lost rows is completed from the same P
   await analysis(page, "Palkat");
   await expect(page.locator("#payRowMissing")).toBeHidden();
 });
+
+test("a strange row is named once, known on every payslip and kept in a backup", async ({ page }) => {
+  await open(page);
+  for (const month of [4, 5]) await importPdf(page, codedSlip({ month, year: 20000 + 2500 * month, pay: [["70123 Kielilisä 45,00", 45]] }).pdf());
+  await analysis(page, "Palkat");
+  await expect(page.locator("#payRowCheck")).toContainText("Kaikki rivit löytyivät: 2 laskelmaa");
+  const names = page.locator("#payRowNames");
+  await names.getByText("Nimeä tunnistamattomat rivit (1)").click();
+  await expect(names).toContainText("2 laskelmaa");
+  for (const width of [320, 360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.PRE_RETAIL_EVIDENCE_DIR) await page.locator("section.card:has(#payRowNames)").screenshot({ path: `${process.env.PRE_RETAIL_EVIDENCE_DIR}/payRowNames-${width}.png` });
+  }
+  await names.getByLabel(/^Kielilisä/).selectOption("shift");
+  await expect(names).toContainText("Itse nimetyt rivit");
+  await page.getByText("Näytä kaikki palkkalajit").click();
+  await expect(page.locator("#payRowGroups")).toContainText(/Vuoro-, ilta-, yö- ja lauantailisät90,00/);
+
+  await tab(page, "Asetukset").click();
+  const waiting = page.waitForEvent("download");
+  await page.locator("#exportButton").click();
+  const copy = await readFile(await (await waiting).path());
+  page.on("dialog", dialog => dialog.accept());
+  await page.locator("#clearButton").click();
+  await expect(page.locator("#backupStatus")).toContainText("poistettu");
+  expect(await page.evaluate(async () => (await import("/storage.js")).getRowNames())).toEqual({});
+  await page.locator("#backupInput").setInputFiles({ name: "kopio.json", mimeType: "application/json", buffer: copy });
+  await expect(page.locator("#backupStatus")).toContainText("Palautus valmis");
+  expect(await page.evaluate(async () => (await import("/storage.js")).getRowNames())).toEqual({ kielilisä: "shift" });
+  // The stored payslip keeps what was read; the name is applied when it is shown.
+  expect((await records(page)).flatMap(record => record.payLines).filter(line => line.label === "Kielilisä").map(line => line.category)).toEqual(["unknown", "unknown"]);
+});

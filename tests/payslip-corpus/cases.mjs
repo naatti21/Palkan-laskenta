@@ -1,6 +1,7 @@
-import { calculate, scenarios, truthOf } from "./ledger.mjs";
+import { calculate, rowsOf, scenarios, truthOf } from "./ledger.mjs";
 import { render, templates } from "./templates.mjs";
 import { models } from "./models.mjs";
+import { freshCases } from "./fresh.mjs";
 import { hazards } from "./hazards.mjs";
 import { codedCases } from "./coded.mjs";
 
@@ -8,7 +9,7 @@ import { codedCases } from "./coded.mjs";
 // guide, "oma" = invented here. No file is a genuine export of a payroll system.
 const make = (options, more = {}) => {
   const slip = calculate({ ...scenarios[options.scenario], ...options.change });
-  return { origin: "oma", group: "rakenne", truth: truthOf(slip, options.hide), html: () => render({ ...options, slip }), ...more };
+  return { origin: "oma", group: "rakenne", truth: truthOf(slip, options.hide), rows: rowsOf(slip), html: () => render({ ...options, slip }), ...more };
 };
 const names = Object.keys(templates);
 const finnishOnly = new Set(["asteri", "palkkafi", "julkinen", "koodirivit", "koodirivitPohja", "ruudukko"]);
@@ -28,6 +29,7 @@ export const cases = [
   // One printed amount is wrong, so the sums cannot agree.
   ...names.flatMap(template => [["month", 1], ["pension", 1], ["tax", -1], ["paid", 1], ["union", 1000]].map(([key, cents]) =>
     make({ template, scenario: base, tamper: { key, cents } }, { id: `${template} / muutettu ${key}`, group: "muutettu luku", mustAsk: true }))),
+  ...freshCases,
   ...hazards,
   ...codedCases
 ];

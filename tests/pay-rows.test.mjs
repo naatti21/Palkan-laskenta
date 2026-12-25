@@ -4,8 +4,8 @@ import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PARSER_VERSION, parsePayslip, payLineCategory } from "../parser.js";
 import { readDocument } from "../pdf-reader.js";
 import { verifyPayslip } from "../payslip-verify.js";
-import { bankMoves, mayMissRows, payRowGroups } from "../pay-rows.js";
-import { fillFromSamePdf, makeBackup, makeRecordFromParsed, parseBackupBankSnapshots } from "../model.js";
+import { bankMoves, bonusRows, mayMissRows, nameRows, openRowNames, payRowGroups, rowCategory, rowCheck, rowsExplainPay, safeRowNames, sideDeductionRate } from "../pay-rows.js";
+import { fillFromSamePdf, makeBackup, makeRecordFromParsed, parseBackupBankSnapshots, parseBackup } from "../model.js";
 import { balanceAt, mergeBankAnchors, normalizeBankAnchor, parseBalanceMinutes, reconcile, updateBankAnchor } from "../bank-ledger.js";
 import { codedSlip } from "./payslip-corpus/coded.mjs";
 
@@ -131,4 +131,55 @@ test("saldot kulkevat varmuuskopiossa ja uudempi korjaus voittaa", () => {
   assert.equal(mergeBankAnchors(corrected, [first])[0].balanceMinutes, 660);
   assert.deepEqual(parseBackupBankSnapshots({}), []);
   assert.throws(() => parseBackupBankSnapshots({ bankSnapshots: [{ id: "x" }] }));
+});
+
+const row = (label, amount, more = {}) => ({ label, amount, category: "unknown", ...more });
+test("palkkalajin numero ei kerro lajia, vaan nimi", () => {
+  assert.equal(rowCategory(row("Pysäköintipaikka", -45, { code: "20040" })), "unknown");
+  assert.equal(rowCategory(row("Ylityö 100 % vrk", 45, { code: "7" })), "overtime_100_daily");
+  for (const [label, category] of Object.entries({ Månadslön: "base", "Hourly pay": "base", Semesterpremie: "holiday_bonus", "Holiday bonus": "holiday_bonus", "Performance bonus": "incentive", "Övertid 50 %": "overtime_50", "Kk-palkka": "base" })) {
+    assert.equal(payLineCategory(label), category, label);
+  }
+});
+
+test("vieras nimi opitaan saman työnantajan numerosta tai käyttäjältä, ja alkuperäinen laskelma säilyy", () => {
+  const records = [
+    { incomeSourceId: "a", payLines: [row("Lomaraha", 100, { code: "55" }), row("Kielilisä", 20)] },
+    { incomeSourceId: "a", payLines: [row("LR 50", 90, { code: "55" })] },
+    { incomeSourceId: "b", payLines: [row("Autopaikka", -30, { code: "55" })] }
+  ];
+  const before = structuredClone(records);
+  const kinds = list => list.map(record => record.payLines.map(rowCategory));
+  assert.deepEqual(kinds(nameRows(records)), [["holiday_bonus", "unknown"], ["holiday_bonus"], ["unknown"]]);
+  assert.deepEqual(openRowNames(nameRows(records)).map(item => item.label), ["Kielilisä", "Autopaikka"]);
+  assert.deepEqual(kinds(nameRows(records, { kielilisä: "shift" }))[0], ["holiday_bonus", "shift"]);
+  assert.deepEqual(records, before);
+  // The same number with two meanings teaches nothing.
+  records[0].payLines.push(row("Lomapalkka", 10, { code: "55" }));
+  assert.deepEqual(kinds(nameRows(records))[1], ["unknown"]);
+});
+
+test("omat rivien nimet kulkevat varmuuskopiossa, ja vieras arvo hylätään", () => {
+  const backup = JSON.parse(JSON.stringify(makeBackup([], { rowNames: { "Kielilisä ": "shift", Muu: "keksitty" } })));
+  parseBackup(backup);
+  assert.deepEqual(safeRowNames(backup.rowNames), { kielilisä: "shift" });
+  assert.deepEqual(safeRowNames(null), {});
+});
+
+test("tarkistus kertoo, selittävätkö rivit bruton ja maksetun summan", () => {
+  const values = { grossPay: 1000, netPay: 750 };
+  const rows = [row("Kuukausipalkka", 1000), row("Ennakonpidätys", -200), row("Työeläkemaksu", -50)];
+  assert.equal(rowsExplainPay({ values, payLines: rows }), true);
+  assert.deepEqual(rowCheck({ values, payLines: rows.slice(0, 2) }), { gross: 0, net: null });
+  assert.deepEqual(rowCheck({ values, payLines: rows, parser: { rowGap: 0, netGap: 12.5 } }), { gross: 0, net: 12.5 });
+  assert.equal(rowsExplainPay({ values, payLines: [...rows, row("Puhelinetu", 20)] }), true);
+  assert.equal(mayMissRows({ values, payLines: rows, parser: { version: "0.5.1" } }), false);
+  assert.equal(mayMissRows({ values, payLines: rows.slice(1), parser: { version: "0.5.1" } }), true);
+});
+
+test("tuotantopalkkio perustunneilta ei ole bonus, ja vähennysosuus vaatii molemmat vakuutusmaksut", () => {
+  const record = { values: { grossPay: 2000 }, payLines: [row("Palkkiotyö", 1600, { quantity: 80 }), row("Tuotantopalkkio", 400, { quantity: 80 }), row("Tulospalkkio", 300), row("Työeläkemaksu", -140), row("Työttömyysvakuutusmaksu", -20)] };
+  assert.deepEqual(bonusRows(record).map(line => line.label), ["Tulospalkkio"]);
+  assert.equal(sideDeductionRate(record), 8);
+  assert.equal(sideDeductionRate({ ...record, payLines: record.payLines.slice(0, 4) }), null);
 });

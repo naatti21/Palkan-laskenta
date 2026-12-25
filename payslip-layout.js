@@ -4,7 +4,7 @@
 // a confidence that allows saving only when gross, deductions and the paid
 // amount add up to the cent. Everything else goes to the user for review.
 
-import { proveAmounts, same, unique, TOLERANCE } from "./payslip-proof.js";
+import { payAmong, proveAmounts, same, sum, unique, TOLERANCE } from "./payslip-proof.js";
 
 const MONEY = String.raw`(?:\d{1,3}(?: \d{3})+|\d+),\d{2}(?!\d)`;
 const TOKEN_RE = new RegExp(
@@ -76,11 +76,13 @@ export function itemsToRows(items) {
     if (!item?.str?.trim()) continue;
     const [a = 0, b = 0, , , x = 0, y = 0] = item.transform || [];
     const size = Math.hypot(a, b) || item.height || 10;
-    const lead = item.str.length - item.str.trimStart().length;
     const width = item.width || 0;
     const perChar = width / item.str.length;
-    const text = item.str.trim();
-    parts.push({ x0: x + lead * perChar, x1: x + (lead + text.length) * perChar, y, size, text });
+    // An old printer writes the whole row as one text: dots or a run of spaces
+    // stand between the name and the amount.
+    for (const { 0: text, index } of item.str.replace(/[.…_·]{4,}/g, dots => " ".repeat(dots.length)).matchAll(/\S+(?:\s{1,2}\S+)*/g)) {
+      parts.push({ x0: x + index * perChar, x1: x + (index + text.length) * perChar, y, size, text });
+    }
   }
   parts.sort((p, q) => q.y - p.y);
 
@@ -101,6 +103,14 @@ export function itemsToRows(items) {
     for (const part of row.parts) {
       const cell = cells.at(-1);
       const gap = cell ? part.x0 - cell.x1 : Infinity;
+      // Every character of a typewriter font is 0,6 wide, and so is the space in "3 120,00".
+      const typed = p => near((p.x1 - p.x0) / p.text.length, p.size * 0.6, p.size * 0.01);
+      if (cell && gap > 0 && gap <= part.size * 0.65 && typed(part) && typed(cell.parts.at(-1)) && /(?:^|\s)[-+]?\d{1,3}(?: \d{3})*$/.test(cell.text) && /^\d{3}(?:[ ,.]|$)/.test(part.text)) {
+        cell.text += " " + part.text;
+        cell.x1 = part.x1;
+        cell.parts.push(part);
+        continue;
+      }
       const numeric = cell && /[\d,-]$/.test(cell.text) && /^[\d-]/.test(part.text);
       if (cell && gap <= row.size * (numeric ? 0.45 : 0.8)) {
         cell.text += (joinsWithoutSpace(cell.text, part.text, gap, row.size) ? "" : " ") + part.text;
@@ -139,28 +149,29 @@ const FIELD_LABELS = [
   ["gross", `(?:total )?gross(?: (?:pay|salary|wages?|earnings|income))?${total}|total (?:pay|earnings|salary)`],
   ["cash", `rahapalkka${total}|käteispalkka|kontant ?lön|penninglön|penningslön|(?:salary|wages?|pay) in (?:money|cash)|cash (?:salary|pay|wages?|earnings)`],
   ["paid", "(?:nettopalkka |netto )?(?:palkansaajalle )?(?:maksetaan|maksettava|maksettu|tilille maksetaan|pankkiin maksetaan)(?: (?:tilille|pankkiin|palkka|nettopalkka|netto|yhteensä|yht|määrä|summa|sinulle|palkansaajalle|rahana|euroa?))*"],
+  ["paid", "netto(?:palkka|ansio)? (?:tilille|pankkiin)"],
   ["paid", "käteen (?:maksettava|maksetaan|jäävä|jää)(?: (?:palkka|osuus|määrä|yhteensä))*|palkka tilille"],
   ["paid", "(?:nettolön )?(?:betalas|utbetalas|att betala|att utbetala|till utbetalning|utbetald lön|utbetalt)(?: (?:till|på) (?:bank)?kontot?)?(?: totalt)?"],
   ["paid", "(?:net )?(?:amount |total |salary )?(?:to be paid|paid to (?:bank )?account|payable)|amount paid|net payment|take home pay"],
   ["net", `netto(?:palkka|ansio|tulo|lön)?${total}|net (?:pay|salary|wages?|income|earnings|wage or salary)`],
-  ["withholding", `(?:ennakonpidätys|ennakonpid|enn ?pid|ennakkovero|vero|verot|pidätetty ennakonpidätys)(?: (?:palkasta|perusprosentilla|lisäprosentilla|perusosa|lisäosa|lisäpidätys|oikaisu|korjaus|palautus))?${total}`],
+  ["withholding", `(?:ennakonpidätys|ennakonpid|enn ?pid|ennakkovero|vero|verot|pidätetty (?:ennakonpidätys|vero)|lisävero|lisäpidätys)(?: (?:palkasta|perusprosentilla|lisäprosentilla|perusosa|lisäosa|lisäpidätys|oikaisu|korjaus|palautus))?${total}|ennakonpidätyksen (?:oikaisu|korjaus|palautus)`],
   ["withholding", `(?:förskottsinnehållning|innehållen skatt|skatt|skatter)(?: (?:korrigering|rättelse|återbäring|tillägg|tilläggsprocent|grundprocent))?${total}`],
   ["withholding", `(?:withholding(?: tax)?|tax(?:es)?(?: withheld| withholding| deducted)?|income tax)(?: (?:correction|adjustment|refund|extra|additional))?${total}`],
-  ["pension", "(?:työntekijän |palkansaajan |tt )?(?:(?:työ)?eläke(?:vakuutus|vak)?(?: ?maksu)?|eläkem|tyel|juel|kuel)(?: ?maksu)?(?: (?:tyel|juel|tt|elo|varma|ilmarinen|veritas|keva))?"],
+  ["pension", "(?:työntekijän |palkansaajan |tt )?(?:(?:työ)?eläke(?:vakuutus|vak)?(?: ?maksu)?|eläkem|tyel|juel|kuel)(?: ?maksu)?(?: (?:tyel|juel|tt|elo|varma|ilmarinen|veritas|keva|työntekijän?|työntekijän osuus))?"],
   ["pension", "(?:arbetstagarens |löntagarens )?(?:arbets)?pensions?(?:försäkrings)?(?:avgift|premie)(?: apl)?"],
   ["pension", "(?:employees? |employee s )?(?:earnings related )?pension(?: insurance)?(?: contribution| payment)?"],
-  ["unemployment", "(?:työntekijän |palkansaajan )?(?:työttömyysvakuutus|työttömyysvak|tyött? ?vak)(?: ?maksu)?|tvm|tt vakuutusmaksu"],
+  ["unemployment", "(?:työntekijän |palkansaajan )?(?:työttömyysvakuutus|työttömyysvak|tyött? ?vak|tvr)(?: ?maksu)?(?: työntekijän?(?: osuus)?)?|tvm|tt vakuutusmaksu"],
   ["unemployment", "(?:arbetstagarens |löntagarens )?arbetslöshetsförsäkrings?(?:avgift|premie)?"],
   ["unemployment", "(?:employees? |employee s )?unemployment(?: insurance)?(?: contribution| payment)?"],
-  ["union", "(?:ay|ammattiliiton|ammattiyhdistyksen|ammattiyhdistys|liiton)[ -]?(?:jäsen)?maksu|jäsenmaksut?|medlemsavgift|fackföreningsavgift|(?:trade )?union (?:membership )?fees?"],
-  ["other", "sairauskassa(?: ?maksu)?|ulosotto|palkkaennakko|lounas(?:vähennys|pidätys)|utmätning|löneförskott|distraint|salary advance"],
+  ["union", "(?:ay|ammattiliiton|ammattiyhdistyksen|ammattiyhdistys|liitto|liiton)[ -]?(?:jäsen)?maksu|jäsenmaksut?|medlemsavgift|fackföreningsavgift|(?:trade )?union (?:membership )?fees?"],
+  ["other", "sairauskassa(?: ?maksu)?|ulosotto(?:pidätys)?|ulosmittaus|palkkaennakko|lounas(?:vähennys|pidätys)|utmätning|löneförskott|distraint|salary advance"],
   ["deductions", `(?:muut )?(?:vähennykset|pidätykset)${total}|väh yht|vähennettävät erät|(?:övriga )?avdrag${total}|(?:total |other )?deductions${total}`],
   ["benefits", `luontois(?:etu|edut)${total}|naturaförmån(?:er)?${total}|(?:fringe |taxable )?benefits(?: in kind)?${total}`],
-  ["benefit", `(?:matkapuhelin|puhelin|asunto|auto|ravinto|lounas|polkupyörä|liikunta|työsuhde)etu|(?:telefon|bostads|bil|kost|lunch)förmån|(?:fringe )?benefit(?: in kind)?|(?:phone|housing|car|meal|lunch) benefit`],
+  ["benefit", `(?:vapaa )?(?:matkapuhelin|puhelin|asunto|auto|ravinto|lounas|polkupyörä|liikunta|työsuhde)etu(?: vapaa)?|(?:telefon|bostads|bil|kost|lunch)förmån|(?:fringe )?benefit(?: in kind)?|(?:phone|housing|car|meal|lunch) benefit`],
   ["allowances", `(?:verottomat|verovapaat) (?:kulu)?korvaukset${total}|skattefria ersättningar${total}|tax free (?:reimbursements|allowances)${total}`],
   ["allowance", "(?:verovapaa |verovapaat |veroton |verottomat )?(?:kilometrikorvaus|kilometrikorvaukset|km korvaus|päivärahat?|osapäiväraha|kokopäiväraha|kulukorvaus|kulukorvaukset|matkakulut|matkakorvaukset)|kilometerersättning|dagtraktamente|mileage (?:allowance|reimbursement)|(?:daily|per diem) allowance|travel expenses"],
   ["payDate", "(?:palkan)?maksu ?(?:päivä|pvm|pv)|palkka(?:päivä| maksettu)|(?:löne)?(?:ut)?betalnings(?:dag|datum)|löneutbetalningsdag|lönedag|(?:salary )?(?:payment|pay) date|date of payment|pay ?day|paid on"],
-  ["period", "palkka(?:kausi|jakso)|palkan(?:maksu|laskenta)(?:kausi|jakso)|maksukausi|ansaintakausi|kausi|jakso|ajalta|ajanjakso|(?:löne|avlönings|betalnings)?period|(?:pay|salary|payroll|wage|payment) period"]
+  ["period", "palkka(?:kausi|jakso)|palkan(?:maksu|laskenta)(?:kausi|jakso)|maksukausi|ansainta(?:kausi|jakso)|kausi|jakso|ajalta|ajanjakso|(?:löne|avlönings|betalnings)?period|(?:pay|salary|payroll|wage|payment) period"]
 ].map(([key, source]) => [key, new RegExp(`^(?:${source})$`)]);
 
 const SCOPE_WORDS = [
@@ -174,6 +185,7 @@ const SCOPE_WORDS = [
 ];
 const SCOPE_AFFIX = [
   ["previous", / (?:edellinen vuosi|edelliseltä vuodelta|ed vuosi|föregående år|previous year)$/],
+  ["ytd", /^(?:kertymät? )?0?1 0?1(?: 20\d{2})? (?:alkaen|lähtien) /],
   ["ytd", /(?: (?:kertymä )?(?:vuoden alusta|v alusta)| från årets början| hittills i år| year to date| ytd)$|^(?:vuoden alusta|ytd) /],
   ["running", / (?:kertymä|kumulatiivinen)$|^(?:kumulatiivinen|kertynyt) /],
   ["period", / (?:palkkakaudelta|kaudelta|\/ ?kausi|\/ ?kk|tällä kaudella)$/]
@@ -257,6 +269,7 @@ function rowSegments(row) {
       if (match.groups.date) push("date", match.index, end, toIso(match[0]));
       else if (match.groups.percent) push("percent", match.index, end);
       else push(unit ? "quantity" : "money", match.index, end, toNumber(match[0]));
+      if (match.groups.money && unit) segments.at(-1).unit = unit[0].trim().toLowerCase();
       at = end + (match.groups.money && unit ? unit[0].length : 0);
     }
     push("text", at, cell.text.length);
@@ -399,6 +412,7 @@ const INFO_RE = new RegExp("tuloraja|verokort|raja\\b|kerty(?:mä|vä|nyt)|kumul
 const PAY_BASIS_RE = /^(?:kiinteä ?palkka|tuntipalkka|kuukausipalkka|peruspalkka|tuntip)$/;
 const TOTAL_RE = /(?:^|\s)(?:yhteensä|yht|summa|total|totalt|sammanlagt)$|^total\s/;
 
+const TOTALS = new Set(["gross", "taxable", "cash", "paid", "net", "withholding"]);
 const DEDUCTION_KEYS = ["withholding", "pension", "unemployment", "union", "other"];
 
 // Titles side by side start tables of their own; otherwise they head columns.
@@ -408,6 +422,30 @@ function panelsOf(scoped, following) {
   return scoped.every(s => s.scope !== "other") && others.every(starts) ? scoped.map(s => ({ x0: s.x0, scope: s.scope })) : null;
 }
 
+// Pay on the left and deductions on the right, both as lists of their own. Such a
+// row is two rows. They are read one list after the other.
+function besideEachOther(rows) {
+  const starts = rows.flatMap(({ segments }) => {
+    const first = segments.findIndex(s => s.type === "money");
+    const right = segments.find((s, i) => i > first && first > 0 && s.type === "text");
+    return right && DEDUCTION_KEYS.includes(right.label?.key) && !segments.slice(0, first).some(s => s.scope || DEDUCTION_KEYS.includes(s.label?.key)) && segments.slice(segments.indexOf(right)).some(s => s.type === "money") ? [right.x0] : [];
+  });
+  const at = starts.find(x => starts.filter(other => near(other, x, 4)).length >= 2);
+  // Titles above the lists give them their meaning, such as "Vuoden alusta".
+  if (at == null || rows.some(row => row.segments.some(s => s.scope && s.scope !== "other" && near(s.x0, at, 8)))) return rows;
+  const edge = at - 3;
+  const paired = row => row.segments.some(s => near(s.x0, at, 4));
+  const from = rows.findIndex(paired);
+  let to = from;
+  // The list on the left can go on alone. A text across both lists ends them.
+  for (let i = from; i < rows.length && rows[i].segments.every(s => s.x0 >= edge || s.x1 <= edge); i++) if (paired(rows[i])) to = i;
+  while (rows[to + 1]?.segments.every(s => s.x1 <= edge) && rows[to + 1].segments.some(s => s.type === "money")) to++;
+  const side = (row, own) => ({ ...row, cells: row.cells.filter(cell => own(cell)), segments: row.segments.filter(own) });
+  const block = rows.slice(from, to + 1);
+  const half = own => block.map(row => side(row, own)).filter(row => row.segments.length);
+  return [...rows.slice(0, from), ...half(s => s.x0 < edge), ...half(s => s.x0 >= edge), ...rows.slice(to + 1)];
+}
+
 function collect(layout) {
   const observations = [];
   const rowsOfPeriod = [];
@@ -415,7 +453,7 @@ function collect(layout) {
   const dates = { payDate: new Set(), period: new Set(), detailPeriod: new Set(), broken: new Set() };
 
   layout.pages.forEach((page, pageIndex) => {
-    const rows = page.map(row => ({ ...row, segments: rowSegments(row) }));
+    const rows = besideEachOther(page.map(row => ({ ...row, segments: rowSegments(row) })));
     let columns = null;
     let section = null;
     let panels = null;
@@ -424,7 +462,7 @@ function collect(layout) {
       const { segments } = row;
       const line = row.cells.map(cell => cell.text).join(" ");
       const at = { page: pageIndex + 1, text: line };
-      const add = (key, scope, value, extra = {}) => observations.push({ key, scope: scope ?? "period", value, ...at, ...extra });
+      const add = (key, scope, value, extra = {}) => observations.push({ key, scope: scope ?? "period", value, ...at, segments, line: index, ...extra });
       const labels = segments.filter(s => s.label);
       const amounts = segments.filter(s => s.type === "money");
       const amountLabels = labels.filter(s => !["payDate", "period"].includes(s.label.key));
@@ -449,7 +487,9 @@ function collect(layout) {
         }
       }
       // A grid can start with the name of the period: "Vuoden alusta | Rahapalkka".
-      const rowScope = segments[0]?.scope && !segments[0].label && amountLabels.length ? segments[0].scope : null;
+      // or "Vuoden alusta: Veronalainen tulo 1,00 Ennakonpidätys 1,00".
+      const opening = segments[0]?.label && ["ytd", "previous"].includes(segments[0].label.scope) && /^(?:vuoden alusta|ytd)/.test(normalizeLabel(segments[0].text));
+      const rowScope = opening ? segments[0].label.scope : segments[0]?.scope && !segments[0].label && amountLabels.length ? segments[0].scope : null;
       const scopeAt = x => rowScope ?? (panels ? panels.filter(panel => panel.x0 <= x + 8).at(-1)?.scope ?? "other" : section);
       // "Veronalainen kertymä" below "Vuoden alusta" is the year's total.
       const scopeOf = (scope, x) => scope === "running" && /^(?:ytd|year:)/.test(scopeAt(x) ?? "") ? scopeAt(x) : scope ?? scopeAt(x);
@@ -483,7 +523,12 @@ function collect(layout) {
           continue;
         }
         for (const value of values) taken.add(value);
-        if (columns && !scope) {
+        // "3" and "120,00" side by side: 120 or 3 120. A total must not be guessed.
+        if (TOTALS.has(key) && values.some(value => {
+          const before = segments[segments.indexOf(value) - 1];
+          return before?.type === "quantity" && /^[-+]?\d{1,3}$/.test(before.text) && /^\d{3},/.test(value.text) && value.x0 - before.x1 < row.size * 1.5;
+        })) { ambiguous.add(key); continue; }
+        if (columns && !scope && !rowScope) {
           const placed = values.map(value => ({ value, column: columnFor(value, columns) }));
           const useful = placed.filter(p => p.column && p.column.scope !== "other");
           const used = new Set(useful.map(p => p.column));
@@ -612,6 +657,81 @@ function rowsToProve(facts, gross, paid) {
     rows.push({ kind, value: o.value, total: o.total, label: o.label, page: o.page, text: o.text });
   }
   return rows;
+}
+
+const ROW_KINDS = { withholding: "withholding", pension: "pension", unemployment: "unemployment_insurance", union: "union_fee", other: "other_deduction", benefit: "benefit", allowance: "expense_allowance", unknown: null };
+
+// Hours and price that stand before the amount. They count only when together they
+// give the amount, or when the number is printed with a unit of time.
+const TIME_UNIT = /^(?:h|t|tim|hrs?)$/;
+function rowUnits(segments, amount) {
+  const end = segments.findIndex(s => s.type === "money" && same(s.value, amount.value) && (amount.x1 == null || near(s.x1, amount.x1, 0.5)));
+  const before = segments.slice(0, Math.max(0, end));
+  const from = before.findLastIndex(s => s.type === "text" && /\p{L}{3}/u.test(s.text)) + 1;
+  const numbers = before.slice(from).map(s => ({ value: s.value ?? (/\d/.test(s.text) ? toNumber(s.text.match(/-?\d+(?:[.,]\d+)?/)[0]) : null),
+    unit: s.unit ?? (s.type === "quantity" ? s.text.match(/(?:^|[\d\s])(h|t|pvä|pv|kpl|km|tim|hrs?|pcs|st|days?)(?:$|[\s*×x=])/i)?.[1]?.toLowerCase() ?? null : null) })).filter(item => item.value != null);
+  for (let i = 0; i + 1 < numbers.length; i++) {
+    const [quantity, price] = [numbers[i], numbers[i + 1]];
+    const limit = 0.006 * (Math.abs(quantity.value) + Math.abs(price.value)) + 0.011;
+    if (quantity.value === 1 && same(price.value, amount.value)) return {};
+    if ([1, 0.5, 1.5, 2, 2.5, 3].some(times => near(Math.abs(quantity.value * price.value * times), Math.abs(amount.value), limit * times))) {
+      return { quantity: quantity.value, unitPrice: price.value, unitType: TIME_UNIT.test(quantity.unit) ? "h" : quantity.unit ?? "unit" };
+    }
+  }
+  const timed = numbers.find(item => TIME_UNIT.test(item.unit));
+  return timed ? { quantity: timed.value, unitType: "h" } : {};
+}
+
+// The name as it is printed, without the pay code or the days in front of it.
+function rowName(o) {
+  const end = o.segments.findIndex(s => s.type === "money" && same(s.value, o.value));
+  const words = o.segments.slice(0, Math.max(0, end)).filter(s => s.type === "text" || s.type === "percent").map(s => s.text);
+  const text = (words.length ? words.join(" ") : o.label ?? "").replace(/\s+/g, " ").trim();
+  const code = /^(\d{2,6})(?=\s+\p{L})/u.exec(text)?.[1] ?? null;
+  const label = text.replace(/^(?:\d{4}\s*-\s*\d{4}(?:\d{2})?|\d{2,6})\s+(?=\p{L})/u, "").replace(/[\s:*=(]+$/, "").trim();
+  return { code: code && code.length >= 3 ? code : null, label: label || o.label };
+}
+
+/**
+ * Every pay and deduction row of the pay period, whatever the row is called.
+ * Totals, tax card facts and rows of the year are left out. `gross` helps to
+ * decide about rows that look like information. Returns { rows, gap }: `gap` is
+ * how much of the gross pay the rows do not explain, null when it is not known.
+ */
+export function readPayRows(layout, gross = null, withholding = null) {
+  const all = collect(layout).observations.filter(o => o.scope === "period" && o.key in ROW_KINDS && !o.sentence && !o.total && !same(o.value, 0));
+  // Known rows printed again in a summary. Two equal rows one after the other are two rows.
+  const kept = [];
+  for (const o of all) {
+    const twin = kept.find(other => other.key === o.key && same(Math.abs(other.value), Math.abs(o.value)) &&
+      (o.key !== "unknown" ? !(other.page === o.page && (o.line === other.line || o.line - other.line === 1) && normalizeLabel(rowName(other).label) === normalizeLabel(rowName(o).label)) : normalizeLabel(rowName(other).label) === normalizeLabel(rowName(o).label) && other.page !== o.page));
+    if (!twin) kept.push(o);
+  }
+  // A summary can also print the sum of the rows of one kind.
+  for (const key of ["withholding", "pension", "unemployment"]) {
+    const rows = kept.filter(o => o.key === key);
+    const last = rows.at(-1);
+    if (rows.length > 2 && same(Math.abs(sum(rows.slice(0, -1).map(o => o.value))), Math.abs(last.value))) kept.splice(kept.indexOf(last), 1);
+    else if (key === "withholding" && withholding != null && rows.length === 2 && rows.some(o => same(Math.abs(o.value), withholding)) && !same(Math.abs(sum(rows.map(o => o.value))), withholding)) {
+      kept.splice(kept.indexOf(rows.find(o => !same(Math.abs(o.value), withholding))), 1);
+    }
+  }
+  const firstDeduction = kept.findIndex(o => DEDUCTION_KEYS.includes(o.key));
+  const isInfo = o => o.key === "unknown" && INFO_RE.test(o.label ?? "");
+  const printedPay = kept.filter((o, index) => o.key === "unknown" && (firstDeduction < 0 || index < firstDeduction));
+  const benefits = kept.filter(o => o.key === "benefit");
+  const totals = gross == null ? [] : unique([gross, gross - sum(benefits.map(o => o.value))]);
+  const named = printedPay.filter(o => !isInfo(o));
+  const pay = totals.length ? payAmong(printedPay.map(o => Object.assign(o, { kind: isInfo(o) ? "info" : "unknown" })), totals) : null;
+  const chosen = pay ?? new Set(named);
+  const gaps = totals.map(total => Math.round((total - sum([...chosen].map(o => o.value))) * 100) / 100);
+  const gap = pay ? 0 : gaps.sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? null;
+  const rows = kept.filter((o, index) => o.key !== "unknown" || chosen.has(o) || !isInfo(o) && (o.value < 0 || firstDeduction >= 0 && index >= firstDeduction));
+  return { gap, rows: rows.map(o => {
+    const deduction = DEDUCTION_KEYS.includes(o.key);
+    const { quantity = null, unitPrice = null, unitType = null } = deduction ? {} : rowUnits(o.segments, o);
+    return { ...rowName(o), kind: ROW_KINDS[o.key], quantity, unitPrice, unitType, amount: o.value, text: o.text };
+  }) };
 }
 
 // Tries to prove a gross and a paid amount from every other amount.

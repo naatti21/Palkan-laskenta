@@ -1,4 +1,4 @@
-import { normalizePayslipText, readLayout } from "./payslip-layout.js";
+import { normalizePayslipText, readLayout, readPayRows } from "./payslip-layout.js";
 
 // Thousands are grouped in threes. A looser pattern would read the columns
 // "160 18,50" as one amount, 16 018,50.
@@ -73,9 +73,9 @@ function lineAfter(lines, predicate) {
   return index >= 0 ? (lines[index + 1] || "") : "";
 }
 
-function codeUnits(text, code, labelPattern) {
+function namedUnits(text, labelPattern) {
   return matchOne(text, [
-    new RegExp(`${code}\\s+${labelPattern}\\s+(${DECIMAL_RE})`, "i")
+    new RegExp(`(?:^|\\n)[ \\t]*(?:\\d{4,6}\\s+)?${labelPattern}\\s+(${DECIMAL_RE})`, "i")
   ], fiNumber);
 }
 
@@ -231,61 +231,58 @@ function field(value, confidence, source, diagnostics = {}) {
   return { value, confidence: value == null ? 0 : confidence, source, ...diagnostics };
 }
 
-export const PARSER_VERSION = "0.5.1";
+export const PARSER_VERSION = "0.6.0";
 
-const CODE_CATEGORY = new Map([
-  ["20040", "overtime_100_daily"], ["1220", "overtime_100_daily"],
-  ["20050", "overtime_50_weekly"], ["1230", "overtime_50_weekly"],
-  ["20060", "overtime_100_weekly"], ["1240", "overtime_100_weekly"],
-  ["20110", "sunday"], ["1100", "sunday"],
-  ["20120", "weekly_rest"], ["1600", "weekly_rest"],
-  ["20511", "worktime_bank_use"],
-  ["20512", "worktime_bank_add"],
-  ["3040", "piecework"],
-  ["4020", "evening"],
-  ["4200", "worktime_flex"],
-  ["4600", "incentive"],
-  ["5351", "worktime_reduction"],
-  ["90000", "withholding"], ["8000", "withholding"],
-  ["8100", "pension"], ["8200", "unemployment_insurance"],
-  ["8400", "union_fee"], ["8800", "sickness_fund"]
-]);
+// Only the name of a row tells its kind. Every payroll system numbers its rows in
+// its own way: 20040 is overtime in one and a parking space in another.
+export const payLineCategory = label => categoryFromLabel(label);
 
-// The wording decides first. Code numbers differ between employers: 3040 is
-// piecework in one system and monthly salary in another.
-export function payLineCategory(label, code = "") {
-  const byLabel = categoryFromLabel(label);
-  if (byLabel !== "unknown") return byLabel;
-  if (/kuukausipalk|tuntipalk|aikapalk|peruspalk/i.test(String(label || ""))) return "unknown";
-  return CODE_CATEGORY.get(String(code)) ?? "unknown";
-}
+// Swedish and English names. A name that fits two kinds takes the first one.
+const FOREIGN_NAMES = [
+  ["overtime_50", /(?:övertid|overtime).*\b50\b/], ["overtime_100", /(?:övertid|overtime).*\b100\b/],
+  ["sunday", /söndag|sunday/], ["saturday", /lördag|saturday/], ["evening", /kvällstillägg|evening/], ["night", /natttillägg|nattillägg|night/],
+  ["shift", /skifttillägg|shift (?:allowance|supplement|premium)/],
+  ["holiday_bonus", /semesterpremie|semesterpenning|holiday bonus/], ["holiday_compensation", /semesterersättning|holiday compensation/], ["holiday_pay", /semesterlön|(?:holiday|vacation|annual leave) pay/],
+  ["public_holiday", /söckenhelg|helgersättning|public holiday/], ["sick_pay", /sjuklön|sick (?:pay|leave)/],
+  ["worktime_bank_use", /arbetstidsbank.*(?:uttag|använd)|(?:working|work) time bank.*(?:use|withdraw)/], ["worktime_bank_add", /arbetstidsbank.*(?:överför|insätt|tillägg)|(?:working|work) time bank.*(?:add|deposit|transfer)/],
+  ["incentive", /resultatpremie|\bbonus\b(?!.*holiday)|commission|provision/],
+  ["on_call", /beredskap|\bjour|on[- ]call|stand[- ]?by/],
+  ["piecework", /ackord|piece ?work/],
+  ["base", /månadslön|timlön|grundlön|monthly (?:salary|pay)|hourly (?:pay|wage)|basic (?:pay|salary)/]
+];
 
 function categoryFromLabel(label) {
   const s = String(label || "").toLocaleLowerCase("fi-FI");
+  const foreign = FOREIGN_NAMES.find(([, name]) => name.test(s));
+  if (foreign) return foreign[0];
+  if (/kuukausipalk|\bkk-?palk|tuntipalk|aikapalk|peruspalk|kiinteä ?palk|teht(?:ävä|\.)? ?koht|^palkka$/.test(s) && !/oikaisu|korjaus|vähenn/.test(s)) return "base";
   if (/(?:ylityö|\byt\b)/.test(s) && /100/.test(s) && /vrk/.test(s)) return "overtime_100_daily";
   if (/(?:ylityö|\byt\b)/.test(s) && /50/.test(s) && /vko/.test(s)) return "overtime_50_weekly";
   if (/(?:ylityö|\byt\b)/.test(s) && /100/.test(s) && /vko/.test(s)) return "overtime_100_weekly";
   if (/(?:ylityö|\byt\b)/.test(s) && /50/.test(s)) return "overtime_50";
   if (/(?:ylityö|\byt\b)/.test(s) && /100/.test(s)) return "overtime_100";
+  // The basic pay of overtime hours. The hours are counted from the increase.
+  if (/ylityö/.test(s)) return "overtime_base";
   if (/sunnuntai/.test(s)) return "sunday";
   if (/viikkovapaa|viikkolepo/.test(s)) return "weekly_rest";
   if (/työaikapank/.test(s) && /käytt/.test(s)) return "worktime_bank_use";
   if (/työaikapank/.test(s) && /lisä|siirto|pankkiin/.test(s)) return "worktime_bank_add";
-  if (/työajan jousto/.test(s)) return "worktime_flex";
+  if (/työajan jousto|liukuma/.test(s)) return "worktime_flex";
+  if (/työajan ?lyhenn|\btas-?v|pekkas/.test(s)) return "worktime_reduction";
   if (/palkkiotyö|urakka/.test(s)) return "piecework";
   if (/palkkio|bonus|tulos/.test(s)) return "incentive";
   if (/vuorolisä/.test(s)) return "shift";
   if (/lauantai/.test(s)) return "saturday";
-  if (/iltalisä|iltavuoro|\bilta\b/.test(s)) return "evening";
-  if (/yölisä|\byö\b/.test(s)) return "night";
+  if (/iltalisä|iltatyö|iltavuoro|\bilta\b/.test(s)) return "evening";
+  if (/yölisä|yötyö|yövuoro|\byö\b/.test(s)) return "night";
   if (/lomaraha|lomaltapaluu/.test(s)) return "holiday_bonus";
   if (/lomakorvau/.test(s)) return "holiday_compensation";
-  if (/lomapalk|vuosiloma|loma-ajan/.test(s)) return "holiday_pay";
+  if (/lomapalk|lomap\b|vuosiloma|loma-ajan/.test(s)) return "holiday_pay";
   if (/arkipyhä|itsenäisyyspäiv/.test(s)) return "public_holiday";
   if (/varallaolo|päivystys/.test(s)) return "on_call";
   if (/päiväraha|kilometrikorv|km-korv|ateriakorv|matkakorv|matkakulu/.test(s) && !/sairaus|vakuutus/.test(s)) return "expense_allowance";
   if (/luontoisetu|(?:ravinto|auto|puhelin|asunto|polkupyörä)etu/.test(s)) return "benefit";
-  if (/ulosotto|palkkaennakko/.test(s)) return "other_deduction";
+  if (/ulosotto|ulosmittaus|palkkaennakko/.test(s)) return "other_deduction";
   if (/ennakonpidätys/.test(s)) return "withholding";
   if (/tyel|eläke/.test(s)) return "pension";
   if (/työttömyys/.test(s)) return "unemployment_insurance";
@@ -311,7 +308,7 @@ function parsePayLines(text) {
     const numbers = [m[3], m[5], m[6]].filter(Boolean).map(fiNumber).filter(v => v != null);
     if (!label || !numbers.length) continue;
 
-    const category = payLineCategory(label, code);
+    const category = payLineCategory(label);
     let quantity = null;
     let unitPrice = null;
     let amount = null;
@@ -340,6 +337,36 @@ function parsePayLines(text) {
     });
   }
   return lines;
+}
+
+const DEDUCTION_CATEGORIES = new Set(["withholding", "pension", "unemployment_insurance", "union_fee", "sickness_fund", "other_deduction"]);
+
+// The rows by their place on the paper, with or without a pay code. The text rows
+// only add coded rows that the places did not explain, never when the pay is
+// already explained to the cent: the rest is then information, such as a balance.
+function positionedPayLines(layout, textRows, gross, withholding, net) {
+  const { rows, gap } = readPayRows(layout, gross, withholding == null ? null : Math.abs(withholding));
+  const placed = rows.map(({ code, label, kind, quantity, unitType, unitPrice, amount }) => {
+    const byName = payLineCategory(label);
+    if (unitType === "unit" && textRows.some(row => row.code && row.code === code && row.quantity === quantity && row.unitType === "h")) unitType = "h";
+    return { code, label, category: kind && !(kind === "other_deduction" && byName !== "unknown") ? kind : byName, quantity, unitType, unitPrice, amount };
+  });
+  // Some systems print deductions without a minus. A saved deduction is negative.
+  // The tax can have another sign than the rest, so each kind is looked at alone.
+  const deductions = placed.filter(line => DEDUCTION_CATEGORIES.has(line.category));
+  const plain = lines => lines.reduce((total, line) => total + line.amount, 0) > 0;
+  const insurance = deductions.filter(line => line.category !== "withholding");
+  const unnamed = plain(insurance.length ? insurance : deductions) ? placed.slice(placed.indexOf(deductions[0]) + 1).filter(line => line.category === "unknown") : [];
+  for (const category of DEDUCTION_CATEGORIES) {
+    const same = deductions.filter(line => line.category === category);
+    if (plain(same)) for (const line of same) line.amount = -line.amount;
+  }
+  for (const line of unnamed) line.amount = -line.amount;
+  const missing = gap === 0 ? [] : textRows.filter(line => !placed.some(other => other.code === line.code));
+  const payLines = placed.length ? [...placed, ...missing] : textRows;
+  // The rows from the gross pay to the paid amount. A benefit is not paid in money.
+  const paid = payLines.filter(line => line.category !== "benefit").reduce((total, line) => total + (line.amount ?? 0), 0);
+  return { payLines, rowGap: placed.length ? gap : null, netGap: placed.length && net != null ? Math.round((net - paid) * 100) / 100 || 0 : null };
 }
 
 // One payslip can have several rows of the same kind, for example a correction.
@@ -597,9 +624,12 @@ function parseGeneric(text, payLines) {
   const kta = matchOne(text, [/(?:^|\n)\s*KTA\s+(\d+(?:,\d+)?)/im], fiNumber);
   const pp = matchOne(text, [/(?:^|\n|\s)PP\s+(\d+(?:,\d+)?)/im], fiNumber);
 
-  const otDaily = unitsOf(payLines, "overtime_100_daily") ?? codeUnits(text, "20040", "Ylityö\\s+100\\s*%\\s*vrk");
-  const ot50Weekly = unitsOf(payLines, "overtime_50_weekly") ?? codeUnits(text, "20050", "Ylityö\\s+50\\s*%\\s*vko");
-  const ot100Weekly = unitsOf(payLines, "overtime_100_weekly") ?? codeUnits(text, "20060", "Ylityö\\s+100\\s*%\\s*vko");
+  // The text is asked only when no row of the kind was read. A row whose hours do
+  // not give its amount must not get them back from here.
+  const unitsOrNamed = (category, labelPattern) => payLines.some(line => line.category === category) ? unitsOf(payLines, category) : namedUnits(text, labelPattern);
+  const otDaily = unitsOrNamed("overtime_100_daily", "Ylityö\\s+100\\s*%\\s*vrk");
+  const ot50Weekly = unitsOrNamed("overtime_50_weekly", "Ylityö\\s+50\\s*%\\s*vko");
+  const ot100Weekly = unitsOrNamed("overtime_100_weekly", "Ylityö\\s+100\\s*%\\s*vko");
   const overtimeCategories = ["overtime_100_daily", "overtime_50_weekly", "overtime_100_weekly", "overtime_50", "overtime_100"];
   const overtimeLines = payLines.filter(line => overtimeCategories.includes(line.category));
   const hasParsedEarningsLines = payLines.length > 0 &&
@@ -650,10 +680,10 @@ function parseGeneric(text, payLines) {
     overtime100WeeklyHours: field(ot100Weekly, 0.99, "OT 100 % vko"),
     overtimeHours: field(overtimeHours, 0.99, "Normalisoitujen OT-rivien summa"),
     overtimeCompensation: field(overtimeCompensation, 0.95, "Normalisoitujen OT-rivien summa"),
-    sundayHours: field(unitsOf(payLines, "sunday") ?? codeUnits(text, "20110", "Sunnuntaityö"), 0.99, "Sunnuntaityö"),
-    weeklyRestHours: field(unitsOf(payLines, "weekly_rest") ?? codeUnits(text, "20120", "Viikkovapaakorvaus"), 0.99, "Viikkovapaa"),
-    worktimeBankUseHours: field(unitsOf(payLines, "worktime_bank_use") ?? codeUnits(text, "20511", "Työaikapankista\\s+käyttö"), 0.99, "Työaikapankki / käyttö"),
-    worktimeBankAddHours: field(unitsOf(payLines, "worktime_bank_add") ?? codeUnits(text, "20512", "Työaikapankin\\s+lisäys"), 0.99, "Työaikapankki / lisäys"),
+    sundayHours: field(unitsOrNamed("sunday", "Sunnuntaityö"), 0.99, "Sunnuntaityö"),
+    weeklyRestHours: field(unitsOrNamed("weekly_rest", "Viikkovapaakorvaus"), 0.99, "Viikkovapaa"),
+    worktimeBankUseHours: field(unitsOrNamed("worktime_bank_use", "Työaikapankista\\s+käyttö"), 0.99, "Työaikapankki / käyttö"),
+    worktimeBankAddHours: field(unitsOrNamed("worktime_bank_add", "Työaikapankin\\s+lisäys"), 0.99, "Työaikapankki / lisäys"),
     cashPay: field(cashPay, 0.85, "Rahapalkka"),
     taxableBenefits: field(null, 0, "Ei vielä parseroitua lähdettä"),
     taxExemptBenefits: field(null, 0, "Ei vielä parseroitua lähdettä"),
@@ -746,13 +776,19 @@ function mergeLayoutFields(fields, found) {
 export function parsePayslip(inputText, { layout = null } = {}) {
   const text = cleanText(normalizePayslipText(inputText));
   const lines = textLines(text);
-  const payLines = parsePayLines(text);
+  let payLines = parsePayLines(text);
   const sourceProfile = detectSourceProfile(text);
+  const found = layout && sourceProfile !== "legacy-table-fi-v1" ? readLayout(layout) : null;
+  let rowGap = null, netGap = null;
+  if (found) {
+    const gross = found.fields.grossPay?.value ?? parseGeneric(text, payLines).grossPay?.value ?? null;
+    ({ payLines, rowGap, netGap } = positionedPayLines(layout, payLines, gross, found.fields.withholdingPeriod?.value ?? null,
+      found.fields.netPay?.value ?? parseGeneric(text, payLines).netPay?.value ?? null));
+  }
   const fields = sourceProfile === "legacy-table-fi-v1"
     ? parseLegacyTable(text, lines, payLines)
     : parseGeneric(text, payLines);
 
-  const found = layout && sourceProfile !== "legacy-table-fi-v1" ? readLayout(layout) : null;
   const layoutUsed = Boolean(found?.looksLikePayslip) && mergeLayoutFields(fields, found);
 
   const required = ["payDate", "grossPay", "netPay", "ytdTaxableIncome"];
@@ -768,6 +804,8 @@ export function parsePayslip(inputText, { layout = null } = {}) {
     sourceProfile: layoutUsed ? "layout-table" : sourceProfile,
     fields,
     payLines,
+    rowGap,
+    netGap,
     overallConfidence,
     signals,
     // Extra signals only for structures the line-based parser did not know, so

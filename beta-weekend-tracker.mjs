@@ -110,7 +110,7 @@ export function installWeekendTracker(){
     let count=0,documents=0;
     for(const record of rows){
       const lines=(record.payLines||[]).filter(l=>
-        l?.category==='weekly_rest'||String(l?.code)==='20120'||
+        l?.category==='weekly_rest'||
         /viikkovapaa|viikkolepo/i.test(String(l?.label||'')));
       count+=lines.length;
       if(lines.length)documents++;

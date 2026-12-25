@@ -194,7 +194,9 @@ html.beta-integrated .card{margin-top:8px;box-shadow:none;}
 </main>
 <script type="module">
 import { projectPayroll } from "../../model.js";
+import { bonusRows, mayMissRows, rowCategory, sideDeductionRate } from "../../pay-rows.js";
 globalThis.payrollProjection = projectPayroll;
+globalThis.payRowTools = { bonusRows, mayMissRows, rowCategory, sideDeductionRate };
 </script>
 <script id="planner-history-core">
 (function(){
@@ -222,7 +224,8 @@ function historySuggestions(backup,weeklyHours=40){
   const comparable = Boolean(rows[0].incomeSourceId) && rows.every(row => row.incomeSourceId === rows[0].incomeSourceId);
   const importedGross = rows.every(row => validNumber(row.values.grossPay)) ?
     rows.reduce((sum,row) => sum + Math.round(row.values.grossPay * 100), 0) / 100 : null;
-  let holiday=0,bonus=0,other=0;
+  const rowTools=globalThis.payRowTools;
+  let holiday=0,bonus=0;
   let linesObserved=0,holidayItems=0,bonusItems=0;
   const rates=[];
   const monthlyRates=[];
@@ -231,37 +234,27 @@ function historySuggestions(backup,weeklyHours=40){
   for(const r of rows){
     const lines=Array.isArray(r.payLines)?r.payLines:[];
     if(lines.length)linesObserved++;
-    for(const line of lines){
-      const code=String(line?.code??'');const cat=String(line?.category??'');const label=String(line?.label??'');
-      const amount=line?.amount;
-      if(!validNumber(amount))continue;
-      if(cat==='holiday_bonus' || ['55201','55301'].includes(code) || /\blomaraha/i.test(label)) {holiday+=amount;holidayItems++;}
-      else if(code==='40000'||['bonus','performance_bonus'].includes(cat)||/\b(?:bonus|tulospalkkio|tulosbonus)\b/i.test(label)) {bonus+=amount;bonusItems++;}
-      else if(code==='40070')other+=amount;
-    }
-    const bases=lines.filter(l=>validNumber(l.quantity)&&l.quantity>0&&validNumber(l.amount)&&l.amount>0
+    const kind=line=>rowTools.rowCategory(line);
+    for(const line of lines)if(validNumber(line?.amount)&&kind(line)==='holiday_bonus'){holiday+=line.amount;holidayItems++;}
+    for(const line of rowTools.bonusRows(r))if(validNumber(line.amount)){bonus+=line.amount;bonusItems++;}
+    // "Kuukausipalkka 1 kpl" is a monthly salary too.
+    const isMonthly=l=>kind(l)==='base'&&(/kuukausi|\bkk\b|månad|monthly/i.test(String(l.label||''))||!validNumber(l.quantity));
+    const bases=lines.filter(l=>validNumber(l.quantity)&&l.quantity>0&&!isMonthly(l)&&validNumber(l.amount)&&l.amount>0
       && !/korjaus|oikaisu/i.test(l.label||'')
-      && (String(l.code)==='13001'||['hourly_base','hourly_wage'].includes(String(l.category||''))
-          || /^(?:tuntipalkka|palkkiotyö)(?:\s|$)/i.test(String(l.label||''))));
+      && (/^palkkiotyö(?:\s|$)/i.test(String(l.label||''))||kind(l)==='base'));
     if(bases.length===1){
       const standard=bases[0];
-      const pieces=lines.filter(l=>String(l.code)==='13101'&&validNumber(l.quantity)&&l.quantity>0&&validNumber(l.amount)&&l.amount>=0
+      const pieces=lines.filter(l=>kind(l)==='incentive'&&validNumber(l.quantity)&&l.quantity>0&&validNumber(l.amount)&&l.amount>=0
         &&Math.abs(l.quantity-standard.quantity)<0.05&&!/korjaus|oikaisu/i.test(l.label||''));
       const pay=standard.amount+(pieces.length===1?pieces[0].amount:0);
       rates.push({date:r.values.payDate,rate:pay/standard.quantity});
     }
     const monthly=lines.filter(l=>validNumber(l.amount)&&l.amount>0&&!/korjaus|oikaisu/i.test(l.label||'')
-      && (String(l.category||'')==='monthly_salary'||/^kuukausipalkka(?:\s|$)/i.test(String(l.label||''))));
+      && isMonthly(l));
     if(monthly.length===1)monthlyRates.push({date:r.values.payDate,amount:monthly[0].amount});
     if(validNumber(r.values?.kta)&&r.values.kta>0)ktaRates.push({date:r.values.payDate,rate:r.values.kta});
-    const gross=r.values?.grossPay;
-    if(validNumber(gross)&&gross>0){
-      const codes=['90100','90200','90400','90920'];
-      const matching=codes.map(code=>lines.find(l=>String(l.code)===code&&validNumber(l.amount)&&l.amount<0));
-      if(matching.every(Boolean)){const otherRate=matching.reduce((s,l)=>s-Math.min(0,l.amount),0)/gross*100;
-        if(otherRate>=0&&otherRate<=30)deductions.push({date:r.values.payDate,rate:otherRate});
-      }
-    }
+    const otherRate=rowTools.sideDeductionRate(r);
+    if(otherRate!==null)deductions.push({date:r.values.payDate,rate:otherRate});
   }
   const recentHourly=rates.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
   const recentMonthly=monthlyRates.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
@@ -289,11 +282,9 @@ function historySuggestions(backup,weeklyHours=40){
     ?cardRow.values.additionalRate:null;
   const taxCard=cardRow?{payDate:cardRow.values.payDate,rate:cardRow.values.taxRate,additional:cardExtra,limit:cardRow.values.taxLimit}:null;
   return {year,comparable,importedGross,records:rows.length,excludedConflicts:conflicted,lineCoverage:linesObserved,
-    // Reader 0.5.0 left out rows whose hours and price did not give the amount.
-    missingRowDocs:rows.filter(r=>r.parser?.version==='0.5.0').length,total:yearly.length,
+    missingRowDocs:rows.filter(rowTools.mayMissRows).length,total:yearly.length,
     holiday:holidayItems?Math.round(holiday*100)/100:null,
     bonus:bonusItems?Math.round(bonus*100)/100:null,
-    other:other?Math.round(other*100)/100:null,
     baseEstimate,avgHourlyRate:avgRate,monthlyRate,wageModel,ktaRate,
     rateSamples:recentHourly.length,ktaSamples:comparable?recentKta.length:0,
     monthlySamples:recentMonthly.length,weeklyHours,
@@ -647,8 +638,7 @@ globalThis.PalkkaPlannerHistory={historySuggestions};
     el('histYtdMeta').textContent=r.latestYtdDate?`Palkkapäivä ${r.latestYtdDate.split('-').reverse().join('.')}`:'Ei vuosikertymää';
     el('historyCoverage').textContent=`${r.year}: ${r.records} palkkalaskelmaa, palkkarivit ${r.lineCoverage}/${r.records} laskelmassa.`+
       (r.excludedConflicts?` Ristiriitaisia tietueita suljettu pois ${r.excludedConflicts}.`:'')+
-      (r.deductionsRate!==null?` Neljän tietyn palkkavähennyskoodin havaittu osuus ${r.deductionsRate.toFixed(2).replace('.',',')} %: tarkista oma vähennysrakenne.`:'')+
-      (r.other!==null?` Erillistä muuta kertakorvausta havaittu ${money(r.other)} (ei oletettu toistuvaksi).`:'');
+      (r.deductionsRate!==null?` Eläke-, työttömyysvakuutus-, jäsen- ja sairausvakuutusmaksujen osuus ${r.deductionsRate.toFixed(2).replace('.',',')} %: tarkista oma vähennysrakenne.`:'');
     if(r.importedGross!==null) el('historyCoverage').textContent+=' Tuotu brutto yhteensä '+money(r.importedGross)+'.';
     el('applyHistory').disabled=r.baseEstimate===null && r.holiday===null && r.deductionsRate===null;
     if(r.avgHourlyRate!==null && r.ktaRate!==null)el('historyCoverage').textContent+=` Viikonlopun laskentaan havaittu perusansio ${r.avgHourlyRate.toFixed(2).replace('.',',')} €/h ja KTA ${r.ktaRate.toFixed(2).replace('.',',')} €/h (tarkistettava).`;

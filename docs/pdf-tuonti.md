@@ -9,6 +9,34 @@ PDF luetaan selaimessa. Mitään ei lähetetä palvelimelle.
 3. `parser.js` lukee ennestään tutut rakenteet ja yhdistää molempien lukijoiden tulokset.
 4. `payslip-verify.js` tarkistaa lopputuloksen samalla tavalla kaikilta lukijoilta, myös käyttäjän opettamilta kentiltä. Summat todistaa `payslip-proof.js`.
 
+## Palkkarivit
+
+`readPayRows` lukee kauden jokaisen palkka- ja vähennysrivin sen paikan mukaan, myös ilman palkkalajin numeroa. Se osaa vierekkäiset ansio- ja vähennyslistat, erilliset ansio- ja vähennyssarakkeet, otsikoidut osiot, kausi- ja vuosisarakkeet sekä rivikirjoittimen pisteviivat.
+
+Rivin laji tulee nimestä (suomi, ruotsi, englanti), ei koskaan numerosta, koska jokaisella palkkajärjestelmällä on omat numeronsa. Jos nimeä ei tunneta, laji saadaan järjestyksessä:
+
+1. Käyttäjän antamasta nimestä. Hän valitsee lajin kerran kohdassa Analyysi > Palkat > Nimeä tunnistamattomat rivit.
+2. Saman tulolähteen toiselta riviltä, jolla on sama numero ja tunnettu nimi. Jos numerolla on kaksi eri merkitystä, siitä ei päätellä mitään.
+
+Muuten rivi jää ryhmään "Muut rivit". Annetut nimet ovat laitteella ja kulkevat varmuuskopiossa (`rowNames`). Tallennettu laskelma ei muutu.
+
+## Jokainen laskelma tarkistaa itsensä
+
+Laskelman mukana tallentuu kaksi eroa: `rowGap` (brutto − palkkarivit) ja `netGap` (maksettu − kaikki rivit). Kun molemmat ovat nolla, yhtään summaa ei puutu. Analyysi > Palkat kertoo, montako laskelmaa täsmää, ja näyttää muiden eron euroina. Tarkistus ei todista rivin lajia: väärin nimetty rivi täsmää silti.
+
+## Mitattu tarkkuus
+
+`pdf-corpus.spec.mjs` vertaa tallennettuja rivejä painettuihin. Kaikki aineisto on keksittyä.
+
+| Aineisto | Rivejä | Versio 0.5.1 | Versio 0.6.0 |
+| --- | --- | --- | --- |
+| Pohjat, joita käytettiin kehityksessä | 1551 | 302 löytyi | 1545 löytyi |
+| Viisi uutta pohjaa (`fresh.mjs`) | 515 | 36 löytyi | 515 löytyi |
+
+Kolmella uudella pohjalla ensimmäinen yritys epäonnistui: yksikään 60 laskelmasta ei tallentunut kysymättä, ja kolmasosa riveistä oli väärin tai puuttui. Viat korjattiin. Sen jälkeen tehdyt kaksi pohjaa löytyivät heti summineen, mutta niissä oli samat rivien nimet, ja osasta puuttui aluksi tuntimäärä. Aidon uuden pohjan tulos voi siis olla selvästi taulukkoa huonompi.
+
+Kuusi puuttuvaa riviä ovat julkisen sektorin mallissa, jossa kaksi ennakonpidätystä tallentuu painettuna yhteissummana.
+
 ## Milloin palkka tallentuu kysymättä
 
 Kaikkien näiden pitää täyttyä, ellei käyttäjä ole vahvistanut rakennetta (katso alla):
@@ -38,7 +66,7 @@ Vuoden kertymää ja päivämääriä ei voi laskea muista luvuista. Niistä tar
 | --- | --- | --- |
 | Aito palkkaohjelman PDF | 0 | Mistään ohjelmasta ei löytynyt julkista, keksityillä tiedoilla tehtyä PDF:ää repoon |
 | Julkinen mallikuva | 8 | Rakenne ja luvut kirjoitettu kuvasta tai ohjeesta, PDF tehty itse |
-| Itse tehty | 379 | Kymmenen rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
+| Itse tehty | 479 | Viisitoista rakennetta, 20 palkkatilannetta, kolme kieltä, yhdeksän lukujen kirjoitusasua, puuttuvat tiedot, muutetut luvut ja riskitapaukset |
 | Teemun testipaketti | 36 | Keksityt PDF:t kansiossa `package/`, lisäksi salasanalla suojattu tiedosto |
 
 Mallien lähteet:
@@ -62,7 +90,7 @@ Minkään nimetyn palkkaohjelman aitoa PDF:ää ei ole ajettu testeissä. Kaksi 
 - Paikallista tekstintunnistusta (tesseract.js) selvitettiin, mutta sitä ei otettu mukaan. Ohjelman ja suomen kielen npm-paketit ovat purettuina noin 45 Mt, joista sovellus tarvitsisi osan. Tulos pitäisi joka tapauksessa vahvistaa käsin.
 - Vuoden kertymä vaaditaan tallennukseen. Jos sitä ei ole laskelmassa, käyttäjä täyttää sen.
 - Hyvinvointialueen laskelmassa vuoden kertymä on rahapalkka, joten sovellus pyytää vahvistamaan sen joka kerta.
-- Tuntien ja lisien erittely toimii vain riveiltä, joilla on 4–6-numeroinen palkkalaji. Jos tunnit, hinta ja summa eivät täsmää, tunteja ei tallenneta.
+- Jos tunnit, hinta ja summa eivät täsmää, tunteja ei tallenneta.
 
 ## Uuden rakenteen lisääminen
 

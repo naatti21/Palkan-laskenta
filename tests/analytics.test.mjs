@@ -110,10 +110,10 @@ test("source records remain unchanged", () => {
 });
 
 
-const deductibleLines=amounts=>["90100","90200","90400","90920"]
-  .map((code,i)=>({code,label:"Synteettinen palkkavähennys",amount:amounts[i],quantity:1}));
+const deductibleLines=amounts=>["Työeläkemaksu","Työttömyysvakuutusmaksu","Jäsenmaksu","Sairausvakuutusmaksu"]
+  .map((label,i)=>({label,amount:amounts[i],quantity:1}));
 
-test("latest four-code payroll evidence yields the same 10.16% as planner history",()=>{
+test("the latest side deductions yield the same 10.16% as planner history",()=>{
   const old=r("old","2026-05-08",3000,2200,null);
   old.payLines=deductibleLines([-160,-65,-20,-10]);
   const match=r("match","2026-10-09",3000,2100,null);
