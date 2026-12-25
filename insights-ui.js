@@ -44,7 +44,7 @@ function displayOvertime(r) {
  ]);
  const host=el("overtimeTiers");host.replaceChildren();
  if(!o.tiers.length)host.append(line("Palkkalajeja","Ei erittelyä"));
- for(const t of o.tiers)host.append(line(t.label,num(t.hours)+" yks. · "+eur(t.grossSupplement)));
+ for(const t of o.tiers)host.append(line(t.label,num(t.hours)+" h · "+eur(t.grossSupplement)));
  el("overtimeCaution").textContent="Ylityörivit voivat olla samojen työtuntien eri korotusosia. Sunnuntai- ja viikkovapaakorvauksia ei lisätä tähän tuntisummaan. Palkkarivien yhteenlasku ei ole vielä työajanseurannasta varmennettu työaika."
   +(r.excludedConflicts?" Ristiriitaisista tietueista ei esitetä vuosiyhteensä.":"");
 }
@@ -59,10 +59,10 @@ function displayPeriods(r) {
 function displayBank(r) {
  const b=r.bank;
  metrics("bankSummary",[
-  ["Pankista käyttö, kirjatut yksiköt",b.useDocs?num(b.useUnits)+" yks.":"Ei tietoa"],
-  ["Pankkiin lisäys, etumerkilliset yksiköt",b.addDocs?num(b.addUnits)+" yks.":"Ei tietoa"],
-  ["Havainnot käytöstä",b.useDocs+" / "+b.docs],
-  ["Havainnot lisäyksestä",b.addDocs+" / "+b.docs]
+  ["Siirretty pankkiin",b.addDocs?num(b.addHours)+" h":"Ei rivejä"],
+  ["Käytetty pankista",b.useDocs?num(b.useHours)+" h":"Ei rivejä"],
+  ["Siirretyn arvo laskelmilla",b.addAmount==null?"Ei rivejä":eur(b.addAmount)],
+  ["Laskelmia, joissa pankkirivi",b.foundDocs+" / "+b.docs]
  ]);
 }
 function displayMonthDetails(r) {

@@ -228,6 +228,23 @@
         <p id="overtimeCaution" class="muted"></p>
       </section>
 
+      <section class="card">
+        <p class="eyebrow">LASKELMIEN OMAT RIVIT</p>
+        <h2>Lomarahat, lisät ja muut rivit</h2>
+        <div id="payRowHighlights" class="metrics"></div>
+        <p id="payRowMissing" class="pay-row-notice" hidden></p>
+        <details class="pay-row-all">
+          <summary>Näytä kaikki palkkalajit</summary>
+          <div id="payRowGroups"></div>
+          <p class="muted">Summat ovat bruttoa, kuten laskelman riveillä. Mukana ovat vain rivit, joilla on palkkalajin numero. Rivejä ei lasketa yhteen bruttopalkaksi, koska osa niistä on vain tietoa.</p>
+        </details>
+        <details class="pay-row-law">
+          <summary>Mitä eroa on lomapalkalla, lomarahalla ja lomakorvauksella?</summary>
+          <p><strong>Lomapalkka</strong> on loman ajan palkka, ja se perustuu vuosilomalakiin. <strong>Lomakorvaus</strong> maksetaan pitämättömästä lomasta, yleensä työsuhteen päättyessä. Myös se perustuu lakiin.</p>
+          <p><strong>Lomaraha</strong> (lomaltapaluuraha) ei perustu lakiin vaan työehtosopimukseen, työsopimukseen tai työpaikan käytäntöön. Se on usein puolet lomapalkasta. Tarkista oma osuutesi työehtosopimuksesta.</p>
+        </details>
+      </section>
+
       <section class="card hidden beta-replaced">
         <p class="eyebrow">PALKKAKAUSI EI OLE MAKSUKUUKAUSI</p>
         <h2>Työn ja palkan aikajana</h2>
@@ -236,10 +253,36 @@
       </section>
 
       <section class="card">
-        <p class="eyebrow">PAIKALLISET HAVAINNOT</p>
-        <h2>Työaikapankin kirjaukset</h2>
+        <p class="eyebrow">LASKELMIEN RIVIT JA OMA SALDO</p>
+        <h2>Työaikapankki</h2>
         <div id="bankSummary" class="metrics"></div>
-        <p class="muted">Nämä ovat palkkalaskelmille kirjatut yksiköt, eivät vahvistettu työaikapankin saldo. Alkusaldo, siirtosäännöt ja mahdolliset muuntokertoimet tarkistetaan myöhemmin.</p>
+        <p id="bankMissingRows" class="pay-row-notice" hidden></p>
+        <div class="bank-balance">
+          <h3>Saldo päivälle</h3>
+          <label class="insight-label">Päivä<input id="bankTargetDate" type="date" /></label>
+          <div id="bankBalance" class="insight-rows" aria-live="polite"></div>
+          <h3>Vahvistetut saldot</h3>
+          <div id="bankAnchors" class="insight-rows"></div>
+          <button id="bankOpenForm" type="button" class="secondary">Kirjaa saldo</button>
+          <p id="bankStatus" class="muted" role="status"></p>
+          <form id="bankForm" hidden>
+            <h3 id="bankFormTitle">Kirjaa saldo</h3>
+            <p class="muted">Katso saldo työpaikan työaikajärjestelmästä ja valitse päivä, jonka lopussa se oli voimassa.</p>
+            <label class="insight-label">Saldo, tuntia<input id="bankBalanceInput" type="text" autocomplete="off" placeholder="esim. 49:15 tai 49,25" required /></label>
+            <label class="insight-label">Saldon päivä<input id="bankDateInput" type="date" required /></label>
+            <label class="insight-label">Muistiinpano (valinnainen)<input id="bankNoteInput" type="text" maxlength="160" autocomplete="off" /></label>
+            <div class="actions">
+              <button id="bankSaveButton" type="submit" class="primary">Tallenna saldo</button>
+              <button id="bankCancelButton" type="button" class="secondary">Peruuta</button>
+            </div>
+            <p id="bankFormStatus" role="alert"></p>
+          </form>
+        </div>
+        <details class="bank-law">
+          <summary>Mitä laki sanoo työaikapankista?</summary>
+          <p>Työaikalain 14 §:n mukaan pankkiin voi siirtää enintään 180 tuntia kalenterivuodessa, ja pankissa voi olla enintään kuuden kuukauden työaikaa vastaava määrä. Vapaata on oikeus saada vähintään kaksi viikkoa vuodessa. Jos pankki perustuu työehtosopimukseen, sen omat ehdot ratkaisevat.</p>
+          <p>Työnantaja pitää kirjaa pankkiin säästetyistä eristä, joten virallinen saldo on aina työnantajan järjestelmässä.</p>
+        </details>
       </section>
 
       <section class="card beta-compact-months">

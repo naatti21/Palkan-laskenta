@@ -1,3 +1,5 @@
+import { installBank } from "./pre-retail/bank.mjs";
+import { installPayRows } from "./pre-retail/pay-rows-view.mjs";
 import { origin, revision, version } from "./pre-retail-config.mjs";
 import { installCompact } from "./beta-compact.mjs";
 import { renderCalendar } from "./beta-ledger.mjs";
@@ -23,6 +25,8 @@ async function start() {
   installCompact();
   installHome();
   installForecastTopic();
+  installPayRows();
+  installBank();
   const startNavigation = installNavigation();
   const empty = document.getElementById("retailWelcome");
   document.addEventListener("compact-payments", ({detail}) => {

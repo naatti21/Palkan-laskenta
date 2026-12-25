@@ -1,4 +1,5 @@
 import { sanitizeRowNames } from "./learning.js";
+import { validateBankAnchors } from "./bank-ledger.js";
 
 export const RECORD_SCHEMA_VERSION = 3;
 export const BACKUP_SCHEMA_VERSION = 4;
@@ -627,6 +628,7 @@ export function makeBackup(records, options = {}) {
     privacy: "Backup contains structured salary data and non-identifying learned layout signals only. Original PDFs, filenames and raw extracted text are not included.",
     incomeSources: normalizeIncomeSources(options.incomeSources || []),
     learnedProfiles: safeLearnedProfiles(options.learnedProfiles),
+    bankSnapshots: validateBankAnchors(options.bankSnapshots || []),
     records: records.map(record => migrateLegacyRecord(record)).filter(Boolean)
   };
 }
@@ -656,6 +658,29 @@ export function parseBackup(payload) {
 export function parseBackupLearnedProfiles(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
   return safeLearnedProfiles(payload.learnedProfiles);
+}
+
+/** Confirmed worktime bank balances. A backup from before them has none. */
+export function parseBackupBankSnapshots(payload) {
+  return validateBankAnchors(payload?.bankSnapshots ?? []);
+}
+
+/**
+ * The same PDF read again by a newer version of the app: adds the pay rows and
+ * values that the earlier reading left out. Nothing that was saved changes.
+ * Returns null when there is nothing to learn from the new reading.
+ */
+export function fillFromSamePdf(existing, incoming) {
+  if (!existing.sourceHash || existing.sourceHash !== incoming.sourceHash || !incoming.parser?.version ||
+      existing.parser?.version === incoming.parser.version) return null;
+  const values = { ...existing.values }, fieldMeta = { ...existing.fieldMeta };
+  for (const key of VALUE_KEYS) {
+    if (values[key] != null || incoming.values[key] == null || existing.corrections?.[key]) continue;
+    values[key] = incoming.values[key];
+    fieldMeta[key] = incoming.fieldMeta[key];
+  }
+  const payLines = incoming.payLines.length >= existing.payLines.length ? incoming.payLines : existing.payLines;
+  return { ...existing, values, fieldMeta, payLines, parser: incoming.parser, updatedAt: nowIso() };
 }
 
 function safeIds(ids) {

@@ -32,7 +32,12 @@ Learning rows (2026-12-24): a payslip whose sums fit but has a row with a strang
 
 Sums that do not fit (2026-12-24, second round): Teemu's January payslip still asked with "eivät täsmää sentilleen" (his screenshot was from the version before #127, but #127 did not cover this either). `proveAmounts` now looks for up to four rows that explain the difference, also rows that look like information, and asks once by name. If none do, it returns `calculation`, which the review shows. An unchanged save sets `readingConfirmed` in the learned profile; after that clearly named amounts (`clearlyNamed` in `payslip-layout.js`) save although the sums do not fit. Which row his real payslip has is not known.
 
+Pay rows and worktime bank (2026-12-24, third round): reader 0.5.0 (#121) deleted every pay row whose hours × price was not the amount (percentage rows such as holiday bonus) and emptied all bank, overtime and Sunday hours with it. Reader 0.5.1 keeps the row and drops only its own hours. `pay-rows.js` reads the saved rows for Analyysi; `fillFromSamePdf` completes a record when the same PDF is chosen again, and a notice shows how many 0.5.0 records remain. `bank-ledger.js` and `pre-retail/bank.mjs` hold confirmed bank balances and compare them with the payslips on a day. Clearing the history now also removes income sources and balances. Rules, limits and law sources: `docs/palkkarivit-ja-tyoaikapankki.md`.
+
 ## Known issues and open work
+
+- Pay rows without a 4–6-digit pay code are not saved, so other payroll systems can show no holiday bonus or bank rows.
+- The "other deductions" rate still needs the codes 90100, 90200, 90400 and 90920 together (Teemu's employer).
 
 - PR #113 (Codex, draft): Laskuri shows all five steps and missing confirmations at the top; awaits Claude's review.
 - PRs #94/#95 (2027 Helsinki tax references) superseded by #100; can be closed, Teemu has not answered. Many stale Oct–Nov stacked PRs remain open.

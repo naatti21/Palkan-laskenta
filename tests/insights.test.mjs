@@ -56,7 +56,7 @@ test("explicit overtime units can be summed without adding sunday and weekly res
   assert.equal(x.overtime.moneyTotal,340.82);
   assert.equal(x.overtime.tiers.length,3);
   assert.equal(x.overtime.explicitDocs,1);
-  assert.deepEqual(x.bank,{useUnits:3.99,useDocs:1,addUnits:-1.12,addDocs:1,docs:1});
+  assert.deepEqual(x.bank,{useHours:3.99,useDocs:1,addHours:1.12,addDocs:1,useAmount:null,addAmount:null,foundDocs:1,unknownDocs:0,docs:1});
 });
 
 test("stored zero does not prove there was an actual overtime line",()=>{
